@@ -16,15 +16,22 @@ ok   refuse refs/tags/v0.0.0-live (exit 1)
        pre-push: refusing refs/tags/v0.0.0-live: only integration and feat/, docs/, fix/ or chore/ branches are pushed (CS-Q101)
        gitleaks (unpushed commits)..............................................Passed
 ok   pass :refs/heads/feat/x (exit 0)
+ok   refuse :refs/heads/integration (exit 1)
+       pre-push: refusing to delete refs/heads/integration: only feat/, docs/, fix/ or chore/ branches are deleted (CO-Q11)
+ok   refuse :refs/heads/main (exit 1)
+       pre-push: refusing to delete refs/heads/main: only feat/, docs/, fix/ or chore/ branches are deleted (CO-Q11)
+ok   refuse :refs/tags/v0.0.1-live (exit 1)
+       pre-push: refusing to delete refs/tags/v0.0.1-live: only feat/, docs/, fix/ or chore/ branches are deleted (CO-Q11)
 ok   refuse HEAD:refs/heads/feat/repo-tooling-stall (exit 1)
        pre-push: refusing to push feat/repo-tooling-stall: it holds agent session captures
-       gitleaks (unpushed commits)..............................................Passed
 ok   refuse HEAD:refs/heads/feat/leak (exit 1)
        gitleaks (unpushed commits)..............................................Failed
        - hook id: gitleaks-push
 remote refs:
-  e1cb4e88a957718f40c32e5fa0406a808ff8cc4d	HEAD
-  2b0b57fc3cfebf4431d12f231f87d317a1fe3d95	refs/heads/chore/x
-  775ed59a7d506428987eab6734683424c59e21b9	refs/heads/docs/x
-  368010b7e7037b9a5d8cd68877ddeae3ea46cea5	refs/heads/fix/x
-  e1cb4e88a957718f40c32e5fa0406a808ff8cc4d	refs/heads/integration
+  4c9dd123e41a3b906d835fd88057f86a7ac0382e	HEAD
+  b181bbc482f92f8586eb06988780f871cc0e4afe	refs/heads/chore/x
+  f52f7d83bfe911d0e9f97f9b0c6c1eb859868afa	refs/heads/docs/x
+  e72ad6847a2ed81812f5f37a06c282301576537c	refs/heads/fix/x
+  4c9dd123e41a3b906d835fd88057f86a7ac0382e	refs/heads/integration
+  54741ad00f197ef767ef38e18b93dd021e1ec779	refs/heads/main
+  54741ad00f197ef767ef38e18b93dd021e1ec779	refs/tags/v0.0.1-live

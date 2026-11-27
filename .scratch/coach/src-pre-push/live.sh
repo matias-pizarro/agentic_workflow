@@ -36,6 +36,11 @@ git tag -a -m live v0.0.0-live
 try refuse refs/tags/v0.0.0-live
 git tag -d v0.0.0-live > /dev/null
 try pass :refs/heads/feat/x
+try refuse :refs/heads/integration
+git push -q --no-verify t HEAD:refs/heads/main 2> /dev/null # a main to try to delete
+try refuse :refs/heads/main
+git tag v0.0.1-live && git push -q --no-verify t refs/tags/v0.0.1-live 2> /dev/null # a tag to try to delete
+try refuse :refs/tags/v0.0.1-live
 git checkout -q -b feat/repo-tooling-stall
 try refuse HEAD:refs/heads/feat/repo-tooling-stall
 git checkout -q -

@@ -3,8 +3,9 @@
 # pre-push hook runs it before gitleaks-push, the secret scan of every push.
 # 1. Only integration and work branches (feat/, docs/, fix/, chore/) are
 #    pushed; any other ref (main, a tag, another name) is refused (the
-#    operator, "CS-Q101: Yes", 27 Nov 2026 21:34). A deletion passes: the
-#    merge step deletes a merged branch from origin.
+#    operator, "CS-Q101: Yes", 27 Nov 2026 21:34). Deleting a work branch
+#    passes, for the merge step's cleanup; deleting integration, main, a tag
+#    or any other ref is refused (CO-Q11, the operator, 27 Nov 22:28).
 # 2. Never feat/repo-tooling-stall, nor any commit that adds the agent session
 #    captures it holds.
 remote=$1
@@ -14,9 +15,14 @@ zero=0000000000000000000000000000000000000000
 
 rc=0
 while read -r local_ref local_sha remote_ref _remote_sha; do
-  [ "$local_sha" = "$zero" ] && continue  # a deletion publishes nothing
-  case $remote_ref in
-  refs/heads/integration | refs/heads/feat/?* | refs/heads/docs/?* | refs/heads/fix/?* | refs/heads/chore/?*) ;;
+  case $local_sha:$remote_ref in
+  "$zero":refs/heads/feat/?* | "$zero":refs/heads/docs/?* | "$zero":refs/heads/fix/?* | "$zero":refs/heads/chore/?*)
+    continue ;; # deleting a work branch publishes nothing
+  "$zero":*)
+    echo "pre-push: refusing to delete $remote_ref: only feat/, docs/, fix/ or chore/ branches are deleted (CO-Q11)" >&2
+    rc=1
+    continue ;;
+  *:refs/heads/integration | *:refs/heads/feat/?* | *:refs/heads/docs/?* | *:refs/heads/fix/?* | *:refs/heads/chore/?*) ;;
   *)
     echo "pre-push: refusing $remote_ref: only integration and feat/, docs/, fix/ or chore/ branches are pushed (CS-Q101)" >&2
     rc=1
