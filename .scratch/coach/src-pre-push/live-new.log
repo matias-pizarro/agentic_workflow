@@ -1,0 +1,30 @@
+ok   pass HEAD:refs/heads/integration (exit 0)
+ok   pass HEAD:refs/heads/feat/x (exit 0)
+ok   pass HEAD:refs/heads/docs/x (exit 0)
+ok   pass HEAD:refs/heads/fix/x (exit 0)
+ok   pass HEAD:refs/heads/chore/x (exit 0)
+ok   refuse HEAD:refs/heads/main (exit 1)
+       pre-push: refusing refs/heads/main: only integration and feat/, docs/, fix/ or chore/ branches are pushed (CS-Q101)
+       gitleaks (unpushed commits)..............................................Passed
+ok   refuse HEAD:refs/heads/other/x (exit 1)
+       pre-push: refusing refs/heads/other/x: only integration and feat/, docs/, fix/ or chore/ branches are pushed (CS-Q101)
+       gitleaks (unpushed commits)..............................................Passed
+ok   refuse HEAD:refs/heads/feat (exit 1)
+       pre-push: refusing refs/heads/feat: only integration and feat/, docs/, fix/ or chore/ branches are pushed (CS-Q101)
+       gitleaks (unpushed commits)..............................................Passed
+ok   refuse refs/tags/v0.0.0-live (exit 1)
+       pre-push: refusing refs/tags/v0.0.0-live: only integration and feat/, docs/, fix/ or chore/ branches are pushed (CS-Q101)
+       gitleaks (unpushed commits)..............................................Passed
+ok   pass :refs/heads/feat/x (exit 0)
+ok   refuse HEAD:refs/heads/feat/repo-tooling-stall (exit 1)
+       pre-push: refusing to push feat/repo-tooling-stall: it holds agent session captures
+       gitleaks (unpushed commits)..............................................Passed
+ok   refuse HEAD:refs/heads/feat/leak (exit 1)
+       gitleaks (unpushed commits)..............................................Failed
+       - hook id: gitleaks-push
+remote refs:
+  e1cb4e88a957718f40c32e5fa0406a808ff8cc4d	HEAD
+  2b0b57fc3cfebf4431d12f231f87d317a1fe3d95	refs/heads/chore/x
+  775ed59a7d506428987eab6734683424c59e21b9	refs/heads/docs/x
+  368010b7e7037b9a5d8cd68877ddeae3ea46cea5	refs/heads/fix/x
+  e1cb4e88a957718f40c32e5fa0406a808ff8cc4d	refs/heads/integration
