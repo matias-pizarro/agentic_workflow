@@ -1,0 +1,75 @@
+<!doctype html>
+<!-- Made by agentic_workflow tools/md-html from /agents/sessions/freebsd/sandbox/worktrees/aw/research/doc-freshness/.scratch/coach/doc-freshness.md; rerun it after each change. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How librarian keeps the documentation fresh as other seats change the ground truth</title>
+<style>
+  :root { color-scheme: light dark; }
+  body { font: 15px/1.55 system-ui, sans-serif; margin: 2rem auto; max-width: 60rem; padding: 0 1rem; }
+  pre, code { font: 13px/1.45 ui-monospace, monospace; }
+  pre { overflow-x: auto; padding: .75rem; border: 1px solid color-mix(in srgb, currentColor 20%, transparent); border-radius: 6px; }
+  pre.mermaid { border: 0; text-align: center; }
+  table { border-collapse: collapse; }
+  th, td { border: 1px solid color-mix(in srgb, currentColor 25%, transparent); padding: .3rem .6rem; text-align: left; vertical-align: top; }
+  blockquote { margin-left: 0; padding-left: 1rem; border-left: 3px solid color-mix(in srgb, currentColor 30%, transparent); }
+  img { max-width: 100%; }
+  .source { color: GrayText; font-size: 13px; margin-top: 3rem; }
+</style>
+</head>
+<body>
+<h1>How librarian keeps the documentation fresh as other seats change the ground truth</h1>
+<p>Research for CS-Q104 (Ceremony: research (the operator, &quot;yes to all&quot;, 27 Nov 2026 21:38)), by coach, 27 Nov 2026 ~21:50. The operator&#39;s contract for librarian (librarian pane, 27 Nov 21:29): &quot;accountable for the freshness of documentation as other seats modify the ground truth. The librarian does not write for them but keeps them honest and up to date&quot;.</p>
+<h2>Answer</h2>
+<p>A doc goes stale when a merge changes a fact the doc states without changing the doc. Today nothing connects the two: librarian learns of a change only when someone asks it to look. In the case below, a stale overview stood for six days. The mechanism I recommend has three parts, cheapest first:</p>
+<ol>
+<li><strong>A gate at merge (the main part).</strong> <code>merge-ready</code> lists the docs that state what the diff changes: names, addresses, ports and interfaces removed or renamed, found by grep across every doc tree. The lead&#39;s authorisation waits on librarian&#39;s doc check whenever that list is not empty, or the diff touches <code>infra/</code>, <code>lib/</code>, <code>scripts/</code>, <code>docs/adr/</code>, <code>CONSTANTS.md</code> or <code>COMPONENTS.md</code>. A stale or false statement is a finding against the owner&#39;s merge. The owner fixes it, or the operator backlogs it. Librarian writes none of it.</li>
+<li><strong>A push from Architecture.</strong> When a change to CONSTANTS, an ADR or COMPONENTS.md merges, architect sends librarian the names and addresses it changed, so librarian can grep the pages that state them, including the playbook&#39;s own pages that restate src.</li>
+<li><strong>A weekly drift read by librarian.</strong> It compares the overview and the components&#39; pages against CONSTANTS and the live inventory (the read-only catalog token). Each stale line goes to its owner as a Vikunja task with a date. A builder that is off is rolled on by the lead (rule 16).</li>
+</ol>
+<p>What changes:</p>
+<ul>
+<li><strong>rules.md rule 16:</strong> one sentence in the Coordinators bullet.</li>
+<li><strong>rules.md rule 9:</strong> the lead&#39;s authorisation names librarian&#39;s doc check when the gate fires.</li>
+<li><strong><code>tools/merge-ready</code>:</strong> a warning listing the docs to check (no exit change).</li>
+<li><strong>src&#39;s <code>lib/check_docs</code>:</strong> no change. It checks structure (links, the nav) and cannot judge facts.</li>
+</ul>
+<p>Proposed rule-16 sentence, after &quot;...and glossaries)&quot;: &quot;Docs keeps what is written current without writing it: a merge that changes a fact a doc states waits on Docs&#39; check, which holds the merge until the doc&#39;s owner fixes it or the operator backlogs it; Docs also reads the docs against the sources of truth weekly and sends each stale line to its owner.&quot;</p>
+<h2>What happens today</h2>
+<ul>
+<li><strong>How librarian learns of a change.</strong> Only by pull: a lead&#39;s relay (&quot;src integration X touches Y: re-import&quot;) or a request for a doc check (librarian, 27 Nov 21:47; architect, 21:47). The playbook has been re-imported from src 78 times since 15 Nov (<code>git log</code> of prod-playbook, <code>chore: import src at</code>), each time on a relay. Nothing fires on a merge to integration.</li>
+<li><strong>The checks that exist look at form, not facts:</strong><ul>
+<li>PA-Q39, the README&#39;s four parts (src <code>infra/CONSTANTS.md</code> &quot;Documentation&quot;: &quot;A README missing a part is a cross-seat finding: the component&#39;s merge waits on the user&#39;s answer&quot;). It has been librarian&#39;s since 26 Nov, run only on request, before a production merge (librarian, 21:47).</li>
+<li>Architect&#39;s fit check: names, labels, addresses, interfaces and shared-lib callers against CONSTANTS, the ADRs and COMPONENTS.md (architect, 21:47).</li>
+<li>src&#39;s <code>lib/check_docs</code>, the strict build at every commit: links and nav only.</li>
+<li>rule 16&#39;s roll-off: a builder leaves its README current, and nothing checks it.</li>
+</ul>
+</li>
+<li><strong>The case that prompted this.</strong> Caddy left the bastion and port 80 closed on 21 Nov (CONSTANTS &quot;Exposure&quot;; <code>.pa-review/constants-exposure-80-2026-11-21.md</code>). The playbook&#39;s overview, its platform diagram, the Vikunja README and three runbooks went on describing the old production, with vikunja-server, Caddy and port 80, until librarian&#39;s sweep of 27 Nov (LB-Q3 to LB-Q8). That is six days. Every page was accurate when it merged. The cutover and the retirement merged without touching them. The stale tunnel name <code>prod-mlp</code> in <code>docs/processes/deploy-a-component.md</code> was fixed the same day (f647883, LB-Q2).</li>
+<li><strong>Docs in the same directory as the code are current.</strong> Measured on src integration 46be7bb1: in every <code>infra/&lt;component&gt;/</code>, the README&#39;s last commit comes after the rest of the directory&#39;s, apart from three diagram-only commits (vikunja 6129c890 and 68984fe3; sandbox-hosts cd92c464, a comment). So the same-directory case is not where freshness breaks. It breaks where a page restates a fact owned somewhere else: the playbook&#39;s own pages, the overview, and cross-component diagrams.</li>
+<li><strong>What librarian may require of an owner, today.</strong> Hold a merge on a gap found in a requested check, send fix-now items, and send owners their stale lines (156 lines in <code>/agents/sessions/freebsd/sandbox/prod-playbook-work/renders/lb-q6/owners-history-lines.txt</code>). Missing: a deadline or a hold on a stale doc found outside a merge (librarian, 21:47).</li>
+</ul>
+<h2>The options weighed</h2>
+<p>Measured against the case above (six days stale):</p>
+<ul>
+<li><strong>(a) The gate at merge: merge-ready lists the docs that state what the diff changes, and the lead&#39;s authorisation names librarian&#39;s check.</strong> It would have caught the cutover: the merge that removed Caddy changed the names and ports the overview states. Effort: low. merge-ready gains a warning, a grep of the removed tokens (<code>git diff -U0</code> minus-lines: host names, addresses, ports, interface names) over each doc tree, about 20 lines and a test; rule 9 gains a clause. Tradeoff: every infra merge waits on one more seat. A grep misses a fact stated in other words, such as &quot;the old server&quot;.</li>
+<li><strong>(b) A trigger on each merge to integration: a hook or cron sends librarian the merged diff&#39;s paths.</strong> It catches the same case one step later, after the merge, so the stale page is live until the owner fixes it. Effort: low. Tradeoff: it adds a message per merge for librarian to read. Without (a), a finding has nothing to hold.</li>
+<li><strong>(c) Architect pushes changed facts to librarian.</strong> It covers changes to the sources of truth (CONSTANTS, ADRs), which (a)&#39;s grep of a diff sees only as text. Effort: very low, a habit written in rule 16. Tradeoff: it depends on the habit.</li>
+<li><strong>(d) A weekly drift read by librarian against CONSTANTS and the live inventory.</strong> It catches what (a) to (c) miss, a fact changed outside git (a host renamed by hand, a tunnel down), within a week. Effort: low, a recurring read through <code>cron-pickup</code>. Tradeoff: up to seven days stale.</li>
+<li><strong>(e) The doc check as a hard gate in <code>lib/check_docs</code>.</strong> Rejected: a build cannot know which facts are true, and a fact check per commit would block every commit.</li>
+</ul>
+<p>➡️ (a), (c) and (d). (b) only if (a) is not taken.</p>
+<h2>Sources</h2>
+<ul>
+<li>The operator&#39;s words: librarian pane 27 Nov 21:29, recorded in <code>/agents/sessions/freebsd/sandbox/prod-playbook/.scratch/prod-playbook/perimeter.md</code> (LB-Q5) and <code>/agents/sessions/freebsd/sandbox/wiki/decision-team-shape.md</code> (27 Nov 21:29 line).</li>
+<li>Librarian&#39;s and architect&#39;s views, their reports to coach, 27 Nov 21:47.</li>
+<li>src integration 46be7bb1: <code>infra/CONSTANTS.md</code> &quot;Documentation&quot; and &quot;Exposure&quot;, <code>lib/check_docs</code>, <code>.pre-commit-config.yaml</code> (<code>docs-build</code>); the per-component commit counts above, from <code>git log</code> and <code>git rev-list --count</code>.</li>
+<li>prod-playbook main e927b99: <code>docs-site/mkdocs.yml</code> (<code>src_commit</code>, PP-Q7), the import commits, f647883.</li>
+<li>agentic_workflow v2.19.0: <code>docs/rules.md</code> rules 9 and 16, <code>tools/merge-ready</code>.</li>
+</ul>
+
+<p class="source">From /agents/sessions/freebsd/sandbox/worktrees/aw/research/doc-freshness/.scratch/coach/doc-freshness.md, 27 Nov 2026, 21:47.</p>
+
+</body>
+</html>
