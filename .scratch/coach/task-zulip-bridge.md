@@ -19,7 +19,7 @@ The design is in /agents/sessions/freebsd/sandbox/skills/.scratch/coach/one-lead
 - **`tools/zulip-bridge <conf>`:** one process per host, in a tmux window of its own.
   - **Outbound:** it carries `team.sh send`, `go` and `report` for a seat registered on another host, posting with the sending seat's own Zulip bot to the team's channel. The topic names the receiving seat.
   - **Inbound:** it types what arrives into the local pane through the local `team.sh`, with the same queue, `failed/` and `QUEUED` states as now.
-- **`tools/agents`:** a host column, written `<where>` as in architect's D4 (the session a seat runs in). `team.sh send`, `go` and `report` hand a remote seat's message to the bridge's outbox and deliver everything else as today.
+- **`tools/remote`, new:** `name<TAB>where` for each seat on another host (`where` as in architect's D4: the session a seat runs in). `team.sh send`, `go` and `report` hand a remote seat's message to the bridge's outbox and deliver everything else as today. A separate file rather than a column in `tools/agents`, which `spawn`, `revive`, `refresh` and the phone bot parse as four columns.
 - **Lifecycle verbs, on the sandbox's bridge only (D1):** `spawn`, `refresh`, `retire`, run there through the local `team.sh`.
 - **Its conf:** `key=value`, parsed and never sourced, like postmaster's `scripts/phone-bot.conf.example` in src. It holds:
   - Zulip's site and the team's channel;
@@ -39,8 +39,8 @@ From heimdall: /agents/sessions/freebsd/sandbox/.heimdall/cross-host-d1-d2-d4.md
 1. **Sender by user id only.** A message is typed only when its Zulip sender's user id is one of the team's bots in the conf. Never by display name, by text, or by a quote or forward.
 2. **Never typed as the user.** The typed line is `<seat>@<where>, via Zulip, hh:mm: <text>`. The user's own messages stay with the phone bot.
 3. **Never a go, an answer or a decision.** `team.sh go` is never run from a bot's message. A go reaches a remote seat only as the user's own Zulip message (from the user's user id), and the bridge types it as `the user, via Zulip, hh:mm: …`, as the phone bot does.
-4. **Never a command.** The typed line starts with the sender prefix, so it never starts with `/` or `!`. Line ends become spaces, and C0, DEL and ESC sequences are stripped before `team.sh send`.
-5. **Only the team's channel.** It reads and posts in the one channel in its conf, never `seats`, the user's phone channel.
+4. **Never a command.** The typed line starts with the sender prefix, so it never starts with `/` or `!`. Line ends become spaces, C0, DEL and C1 characters (ESC with them) are removed, and the text is cut at 4000 characters (heimdall, 22:19) before `team.sh send`.
+5. **Only the team's channel.** It reads and posts in the one channel in its conf, and refuses to start with `seats`, the user's phone channel, since Zulip lets a bot post there unsubscribed (postmaster, 22:25).
 6. **Into the lead's pane, or a named seat's.** A message goes where `team.sh send` would send it, by the topic's seat name, and nowhere else.
 7. **Lifecycle verbs (D1):**
    - only on a bridge whose conf says `lifecycle=yes`;
@@ -60,7 +60,7 @@ Each is shown in a live run and read as yes, no or failed. A failed read is neve
 2. `team.sh report` from a remote seat appears in the lead's pane on the host.
 3. A message from a Zulip account that is neither one of the team's bots nor the user's is not typed anywhere, and the bridge logs why. A message from the user's own account is typed as `the user, via Zulip, hh:mm: …`, and a bot's message saying "the user's go" is typed with the bot's prefix.
 4. A bot message starting with `/reload`, or holding an ESC sequence, is typed with the prefix first and the sequence stripped. Read in the pane with `tmux capture-pane -e`.
-5. On the sandbox's bridge, `refresh <seat>` from the lead's bot refreshes that seat. The same from another seat's bot is refused, and so is a verb outside the list. On the host's bridge, every lifecycle verb is refused.
+5. On the sandbox's bridge, a lifecycle verb from the lead's bot runs (shown with `spawn`). It is refused for a bad name, for a path under `/shared` (heimdall, 22:19), and for a verb outside the list. A seat's bot of the same host is ignored. On the host's bridge, every lifecycle verb is refused.
 6. With the bridge stopped, a remote send stays `QUEUED`. Once the bridge restarts, it is delivered, once.
 7. `team.sh selftest` passes, with cases for the host column and the refusals above.
 

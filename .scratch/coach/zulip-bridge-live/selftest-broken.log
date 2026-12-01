@@ -1,0 +1,191 @@
+# team.sh selftest run from a copy of feat/zulip-bridge's team.sh with enqueue's remote branch removed, 1 Dec 22:4x (rule 14). The st_remote cases: each fails except two: 'report ... is accepted' (its follow-up read fails) and the unreadable-tools/remote refusal, whose read the copy still makes. The other 32 FAILs are st_refresh's and st_doctor's, which need files beside the script that the copy's directory lacks: not about this change.
+ok   an empty input box is found in a real pi pane
+ok   waiting prints a seat with open questions, its count, worst and ask, @open unset
+ok   ... and leaves the lead's own window out
+ok   waiting names a seat waiting on the operator with open=0 as 'no ID'
+ok   waiting takes @open when @status-open is unset
+ok   waiting says the count is unknown when both are unset, not 'no ID'
+ok   ... and an @open of 0 alone is not 'no ID'
+ok   waiting prints nothing when no seat waits
+ok   waiting exits 1 when it cannot read tmux, naming it
+ok   send refuses a text claiming a user's go, showing go's usage
+ok   ... and one claiming it in go's own form
+ok   ... and one claiming it with a colon
+ok   go refuses empty words
+ok   go refuses '...'
+ok   go refuses '…'
+ok   an input box holding text counts as not empty
+ok   go refuses a source without a time
+ok   go is delivered into an empty box, quoting the user's words, source and time
+ok   go quotes the instruction
+queued for to-agent: /tmp/teamtest.5DIFXv/spool/to-agent/q/000000002
+agent is busy: once typed, pi holds the message as steering until the agent's current step ends; while its input box holds text it waits here (team.sh status: QUEUED)
+ok   send passes a text that mentions the user's go without claiming it
+ok   ... and delivers it
+ok   reports wait while the lead's box holds text
+ok   status lists them as QUEUED, with their age
+ok   ... saying the lead's input box holds text
+ok   ... and are not typed
+ok   the reports are delivered once the user's line is submitted
+ok   ... in order, after the user's line
+ok   status flags an agent whose input box holds text
+ok   a deliverer started by a send under timeout(1) outlives it
+ok   ... and delivers the message once the box is empty
+ok   (setup: no deliverer for agent is alive)
+ok   a send whose caller stopped reading still starts a deliverer, which delivers
+ok   status flags a queue with no deliverer
+ok   ... loudly, on a line of its own
+ok   a message waiting past TEAM_WAIT moves to failed/
+ok   status prints the failed message
+ok   status flags a last cron run that exited non-zero
+ok   ... and is silent once a later run succeeds
+ok   status flags a wiki whose last entry outside sources/ is a day old or more, a newer sources/ commit aside
+ok   ... and is silent after a fresh entry
+ok   ... and calls a wiki folder inside another repository unreadable
+ok   send publishes the question-ID registry to pi panes
+ok   ... and its own path, for /draft's relay
+ok   report refuses a ❓ ID registered to another seat, naming it
+ok   report with TEAM_QIDS_SKIP=1 relays quoted IDs as text
+ok   ... and registers none of them
+ok   report registers a new ❓ ID to its seat
+ok   spawn records name, cwd, task file and session id
+ok   spawn starts pi with the session id and the prompt, without TEAM_ROLE
+ok   session ids differ
+ok   spawn refuses a recorded name
+ok   spawn refuses an empty task file
+ok   ... and records nothing
+ok   spawn refuses a task file whose first line names no ceremony
+ok   ... and records nothing
+ok   spawn accepts a task file sized research
+ok   spawn accepts a task file sized write-up
+ok   spawn accepts a task file sized retro
+ok   spawn accepts a task file sized docs
+ok   spawn accepts a task file sized vg
+node:internal/modules/cjs/loader:1568
+  throw err;
+  ^
+
+Error: Cannot find module '/agents/sessions/freebsd/sandbox/worktrees/aw/feat/zulip-bridge/.scratch/coach/zulip-bridge-live/broken/board.mjs'
+    at Module._resolveFilename (node:internal/modules/cjs/loader:1564:15)
+    at wrapResolveFilename (node:internal/modules/cjs/loader:1118:27)
+    at defaultResolveImplForCJSLoading (node:internal/modules/cjs/loader:1142:10)
+    at resolveForCJSWithHooks (node:internal/modules/cjs/loader:1169:12)
+    at Module._load (node:internal/modules/cjs/loader:1341:5)
+    at wrapModuleLoad (node:internal/modules/cjs/loader:261:19)
+    at Module.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:154:5)
+    at node:internal/main/run_main_module:33:47 {
+  code: 'MODULE_NOT_FOUND',
+  requireStack: []
+}
+
+Node.js v24.22.1
+revive: the board or the phone bot's pane was not set up (above): node /agents/sessions/freebsd/sandbox/worktrees/aw/feat/zulip-bridge/.scratch/coach/zulip-bridge-live/broken/board.mjs open failed
+ok   revive re-sets @role=lead on the lead pane
+ok   revive reopens a saved session, with no prompt
+ok   revive restarts an agent with no saved session from its task file
+ok   revive leaves a running agent alone
+ok   status flags an agent whose input box cannot be read
+ok   retire refuses a seat with no check-out, naming where it goes
+ok   ... and leaves its window and record
+ok   retire closes the window and drops the record
+ok   ... and leaves the others
+ok   revive refuses an unrecorded name
+ok   retire refuses an empty check-out, saying it is empty
+ok   retire refuses an unreadable check-out, saying it cannot read it
+ok   retire takes no other seat's check-out for its own (x-a5 is not a5)
+ok   retire --no-checkout refuses an empty reason
+ok   ... and retires nothing
+ok   retire --no-checkout with a reason retires
+ok   ... and logs the reason
+ok   refresh refuses an unknown seat, naming it
+ok   ... and writes no ledger line
+ok   refresh refuses empty words
+ok   refresh refuses a source without a time
+ok   a run that stops unexpectedly logs it
+ok   ... and reports it to the lead
+ok   spawn names the session '<seat> <YYYY-MM-DD hh:mm>'
+ok   (setup: b1 shows busy)
+ok   refresh returns at once while the seat is busy
+ok   ... and logs the request with the user's words
+ok   a second refresh of the seat is refused while one runs
+FAIL a busy seat is deferred, and the reason logged
+ok   ... and is not asked for a handoff
+ok   (setup: b1 shows text in its box)
+FAIL a seat whose input box holds text is deferred, and the new reason logged
+ok   ... and is not asked for a handoff
+FAIL an idle seat is asked once for its handoff
+FAIL ... at a path in the handoff directory
+FAIL after a valid handoff, a new pi with a new session and name holds the pane
+FAIL ... the registry names the new task file
+FAIL ... whose first line is the Ceremony line, quoting the user
+ok   ... and which points at the handoff
+ok   ... the first message is the protocol header and the task file
+FAIL ... the ledger logs the handoff
+FAIL (the lead gets a report)
+FAIL ... naming an old session without a name 'unnamed'
+FAIL ... and the lead gets exactly one report
+ok   ... and the lock is released
+FAIL ... (the next refresh asks again)
+FAIL a seat answering unadvisable is logged with its reason
+FAIL ... reported to the lead
+ok   ... and keeps its session
+ok   (setup: b1's lock released)
+FAIL a refresh in the same minute asks at a new path, not the last one's
+FAIL (b2 is asked)
+FAIL a handoff with a wrong first line fails the refresh
+FAIL ... reported to the lead
+ok   ... and the seat keeps its session
+ok   (setup: b2 shows busy)
+ok   (setup: b2's lock released)
+FAIL a seat still deferred after TEAM_WAIT fails the refresh
+FAIL ... reported to the lead
+FAIL a pane with no input box is unadvisable
+ok   (setup: b1's lock released)
+ok   (setup: b2's lock released)
+ok   (setup: b1 shows busy)
+ok   (setup: b2 shows idle)
+ok   all runs one refresh per recorded seat
+FAIL ... one seat deferred does not hold another
+ok   ... the deferred one is not asked
+FAIL ... the deferred one is asked once idle
+ok   (setup: b1's lock released)
+ok   (setup: b2's lock released)
+ok   refresh with a threshold skips a seat below it, naming its percentage
+ok   ... and refreshes a seat above it
+ok   ... and logs no request for the skipped one
+FAIL (setup: b1 asked)
+ok   (setup: b1's lock released)
+ok   a seat whose context is unknown is skipped, saying so
+ok   ... and nothing is requested
+ok   a decimal threshold is accepted
+ok   a trailing number without --min is a seat name, refused when unrecorded
+ok   a seat equal to the threshold is refreshed (the operator, 26 Nov 23:35)
+FAIL (setup: b2 asked)
+ok   (setup: b2's lock released)
+FAIL the lead is asked for its handoff
+sed: /tmp/teamtest.5DIFXv/got-lead0: No such file or directory
+FAIL the new lead runs with TEAM_ROLE=lead
+ok   ... its pane keeps @role=lead
+grep: /tmp/teamtest.5DIFXv/prompt-: No such file or directory
+FAIL ... its first message names the chief of staff and the handoff
+FAIL (b2 is asked)
+FAIL no pi input box after the respawn fails the refresh
+FAIL ... reported with both session ids
+FAIL the new lead leaves a shell when it exits
+Connection to 127.0.0.1 47431 port [tcp/*] succeeded!
+ok   doctor's refused fails on a port nc rejects, never taking it as refused
+ok   doctor's refused fails on a host name, which it does not resolve
+doctor: all 1 held (/tmp/teamtest.5DIFXv/expect-closed)
+ok   doctor's refused holds on a port nothing answers
+ok   doctor's refused fails on a port that answers
+ok   ... and prints its fix
+FAIL send from the lead to a remote seat says it goes via the bridge
+FAIL ... and leaves it in its outbox, sent by the lead
+FAIL ... and starts no deliverer, queues nothing to type
+queued for lead: /tmp/teamtest.5DIFXv/spool/lead/q/000000023
+ok   report to a remote lead goes to its outbox, from the text's seat
+FAIL ... sent by that seat
+FAIL send to a remote seat with no sender is refused, saying so
+FAIL status lists an outbox message, saying no bridge runs
+ok   send refuses when tools/remote cannot be read, naming it
+selftest: 38 failed
