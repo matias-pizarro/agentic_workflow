@@ -71,7 +71,7 @@ Process rules for every agent on a team run by this playbook: the lead, seats, w
 9. **Live before merge.** A branch merges into the integration branch only after its live checks pass on a real host, with `git merge --no-ff`.
     - **Keeping up:** before each review pass and just before merging, the seat merges the integration branch into its branch and resolves any conflict there, flagging to the lead a shared file that diverged.
     - **Shared files:** a change to a file other seats use (a shared lib) merges into the integration branch on its own, from its owner's branch, before others take it by merging the integration branch; it does not travel between feature branches.
-    - **The ready report** names its branch's head commit and the commit its live checks last ran on, and code changed since then runs live again.
+    - **The ready report:** the seat's ready report names its branch's head commit and the commit its live checks last ran on, and code changed since then runs live again.
     - **The authorisation:** before authorising the merge, the lead runs `<root>/agentic_workflow/tools/merge-ready <worktree> <head> <that commit> <code paths>`, reads its result, and names both commits in the authorisation.
     - **Stale docs:** when merge-ready lists docs that still state what the branch removed (with `MERGE_READY_DOCS` naming the docs of the project's other repos), the authorisation waits on Docs' check of them, and names it; Docs holds the merge until the doc's owner fixes it or the operator backlogs it.
     - **Visual changes:** a visual change is shown to the operator as a render, and their feedback taken, before anything is committed.
@@ -187,7 +187,7 @@ STATUS seat=<name> state=<working|waiting-for-PM|waiting-for-seat|ready-for-lead
 
 - **Pointers, not contents:** messages, task files and reports carry pointers (a path or a commit), never pasted contents.
 - **Full paths:** a path is given in full, from `/`, and reachable from outside the sandbox, so one click selects it and the operator can open it: `/agents/sessions/freebsd/sandbox/worktrees/feat/vikunja-phone/infra/vikunja/README.md`, not `infra/vikunja/architecture.svg` or `/tmp/architecture.svg`; a file meant for the operator is written where they can reach it, not under `/tmp`. In a reply to the operator too.
-- **Nothing after a path** but a space or the end of its line: no full stop, comma, colon or bracket, which a double-click would select with it.
+- **After a path:** nothing follows a path but a space or the end of its line: no full stop, comma, colon or bracket, which a double-click would select with it.
 - **HTML pages:** every Markdown file named to the operator, in a reply, a question or a report, also goes as an HTML page, made or remade with `<root>/agentic_workflow/tools/md-html <file.md>` after the Markdown's last change; the reply names the page's path, which md-html prints, the one to open in a browser. Its pages go under `<root>/html/`, outside every repo; a seat's own deliverable committed with its HTML version (research findings, a spec) keeps that committed copy, made as before.
 - **Mermaid:** a Mermaid diagram meant for the operator also goes in a standalone HTML file, made from `<root>/agentic_workflow/tools/mermaid.html`, at a full path reachable outside the sandbox, named in the reply: a terminal pane shows only Mermaid's code.
 
