@@ -25,7 +25,7 @@ npx skills@latest add matias-pizarro/agentic_workflow -g --skill <name>
 
 ## What the install puts in pi
 
-`node tools/extensions/install.mjs` (below) installs the team's extensions and prompt templates into `~/.pi/agent/`. [docs/commands.md](docs/commands.md) lists each, with where each command is typed and which file provides it. The commands:
+`node tools/extensions/install.mjs` (below) installs the team's extensions and prompt templates into `~/.pi/agent/`, writes the layout guideline ([docs/writing.md](docs/writing.md)) into `~/.pi/agent/AGENTS.md`, and sets `subagents.defaultInheritGlobalContext` in `settings.json` so subagents get it too. [docs/commands.md](docs/commands.md) lists each, with where each command is typed and which file provides it. The commands:
 
 | Command | What it does |
 |---|---|
