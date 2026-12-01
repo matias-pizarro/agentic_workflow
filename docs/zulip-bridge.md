@@ -22,14 +22,14 @@ These are heimdall's conditions (D1, D2 and PM-Q25's five).
   - C0, DEL and C1 characters are removed, ESC with them;
   - text past 4000 characters is cut, with a marker.
 - **Gos:** `team.sh send` refuses a text that claims the user's go, so a bot's message never carries one. A go reaches a seat only as the user's own message.
-- **Channels:** only the conf's channel, and never `seats`, the user's phone channel. Zulip lets a bot post there unsubscribed (postmaster, 1 Dec 2026 22:25), so the bridge refuses it itself.
+- **Channels:** only the conf's channel, and never `seats` in any case, the user's phone channel. Zulip lets a bot post there unsubscribed (postmaster, 1 Dec 2026 22:25), so the bridge refuses it itself.
 - **Lifecycle verbs:** topic `bridge@<where>` takes `spawn <name> <cwd> <task file>`, `refresh <seat>` and `retire <seat>`, run through the local `team.sh`, only where:
   - the conf says `lifecycle=yes` (a sandbox's bridge; never the user's host);
   - the sender is the user or the lead's bot, by user id;
   - a new seat's name is lowercase letters only;
-  - paths resolve under the conf's `root` and never under `/shared`.
+  - paths resolve under the conf's `root` and never under `/shared`: a new seat's, and a recorded seat's for `refresh` and `retire`.
 
-  Nothing else runs.
+  Nothing else runs. A verb's message is marked handled before it runs, so it never runs twice; a message for a pane is marked once `team.sh` has queued it, so a crash in between types it twice rather than losing it.
 
 ## Running it
 
@@ -38,7 +38,7 @@ These are heimdall's conditions (D1, D2 and PM-Q25's five).
    - this host's `where`;
    - the user's Zulip user id;
    - `lead_bot` and `reader` (a seat of this host, whose bot reads the channel and posts the bridge's replies);
-   - one `bot=` line per seat with a bot, on either host, each key in its own file, mode 0600.
+   - one `bot=` line per seat with a bot, on either host. A seat of this host names its key file (mode 0600, the key letters and digits only); a seat on another host carries `-`, so each host holds only its own seats' keys. The bridge refuses to start otherwise.
 2. **The seats elsewhere:** list them in `tools/remote`.
 3. **Start it** in a tmux window of its own:
    ```

@@ -17,7 +17,7 @@ ok   an input box holding text counts as not empty
 ok   go refuses a source without a time
 ok   go is delivered into an empty box, quoting the user's words, source and time
 ok   go quotes the instruction
-queued for to-agent: /tmp/teamtest.AeCTyO/spool/to-agent/q/000000002
+queued for to-agent: /tmp/teamtest.NeYtY2/spool/to-agent/q/000000002
 agent is busy: once typed, pi holds the message as steering until the agent's current step ends; while its input box holds text it waits here (team.sh status: QUEUED)
 ok   send passes a text that mentions the user's go without claiming it
 ok   ... and delivers it
@@ -153,7 +153,7 @@ ok   the new lead leaves a shell when it exits
 Connection to 127.0.0.1 47431 port [tcp/*] succeeded!
 ok   doctor's refused fails on a port nc rejects, never taking it as refused
 ok   doctor's refused fails on a host name, which it does not resolve
-doctor: all 1 held (/tmp/teamtest.AeCTyO/expect-closed)
+doctor: all 1 held (/tmp/teamtest.NeYtY2/expect-closed)
 ok   doctor's refused holds on a port nothing answers
 ok   doctor's refused fails on a port that answers
 ok   ... and prints its fix
@@ -161,7 +161,7 @@ ok   send from the lead to a remote seat says it goes via the bridge
 ok   ... and leaves it in its outbox, sent by the lead
 ok   ... and starts no deliverer, queues nothing to type
 queued for lead via the Zulip bridge (bt-sbx)
-ok   report to a remote lead goes to its outbox, from the text's seat
+ok   report to a remote lead is accepted
 ok   ... sent by that seat
 ok   send to a remote seat with no sender is refused, saying so
 ok   status lists an outbox message, saying no bridge runs

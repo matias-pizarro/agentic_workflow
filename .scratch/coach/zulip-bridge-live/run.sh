@@ -11,7 +11,7 @@
 set -u
 repo=$(pwd)
 ts=$repo/tools/team.sh
-zb=$repo/tools/zulip-bridge
+zb=${ZB:-$repo/tools/zulip-bridge} # ZB: another bridge, to show a check failing on it (rule 14)
 d=$(mktemp -d "$repo/.scratch/coach/zulip-bridge-live/run.XXXX")
 fails=0
 ok() { echo "ok   $*"; }
@@ -19,18 +19,29 @@ bad() { echo "FAIL $*"; fails=$((fails + 1)); }
 waitfor() { _s=$1; shift; _i=0; while [ "$_i" -lt "$_s" ]; do "$@" && return 0; sleep 1; _i=$((_i + 1)); done; return 1; }
 screen() { tmux -L "$1" capture-pane -p -J -S -200 -t "$2"; }
 has() { screen "$1" "$2" | grep -qF -- "$3"; }
-phase() { case " ${PHASES:-1 2 3 4 5 6} " in *" $1 "*) return 0 ;; esac; return 1; }
+phase() { case " ${PHASES:-0 1 2 3 4 5 6} " in *" $1 "*) return 0 ;; esac; return 1; }
 
 site=https://zulip.dkl.cat
 lead_key=/home/mpizarro/.config/sandbox/zulip-lead.key
 arch_key=/home/mpizarro/.config/sandbox/zulip-architect.key
 pi_real='pi --no-session --no-tools -na'
 
-side() { # name where lifecycle
+side() { # name where reader lifecycle lead's key bt-beta's key
   mkdir -p "$d/$1/tools" "$d/$1/state" "$d/$1/root"
   printf '%s\n' "site=$site" channel=sandbox-host-1-1 "where=$2" user_id=8 lead_bot=lead "reader=$3" \
-    "bot=lead lead-bot@zulip.dkl.cat 10 $lead_key" "bot=bt-beta architect-bot@zulip.dkl.cat 11 $arch_key" \
+    "bot=lead lead-bot@zulip.dkl.cat 10 $5" "bot=bt-beta architect-bot@zulip.dkl.cat 11 $6" \
     "lifecycle=$4" "root=$d/$1/root" "team_sh=$ts" "state_dir=$d/$1/state" > "$d/$1/conf"
+}
+# Start-time refusals: the bridge stops before any call to Zulip.
+refuses() { # name text-expected: bridge on that side's conf exits non-zero saying it
+  # In a tmux server of its own, so a bridge ending with kill 0 (a54d953's)
+  # takes nothing else down; a bridge still running after 20 s refused nothing.
+  rm -f "$d/refusal.out" "$d/refusal.rc"
+  tmux -L bt-none new-session -d "env $(envs "$1" bt-none) timeout 20 sh $zb $d/$1/conf > $d/refusal.out 2>&1; echo \$? > $d/refusal.rc"
+  waitfor 30 test -s "$d/refusal.rc"
+  tmux -L bt-none kill-server 2> /dev/null
+  [ "$(cat "$d/refusal.rc" 2> /dev/null)" = 1 ] || return 1
+  grep -qF -- "$2" "$d/refusal.out"
 }
 envs() { # name tmux
   echo "TEAM_TMUX=$2 TEAM_AGENTS=$d/$1/tools/agents TEAM_REMOTE=$d/$1/tools/remote TEAM_SPOOL=$d/$1/tools/spool TEAM_QIDS=$d/$1/tools/qids TEAM_LEDGER=$d/$1/tools/ledger TEAM_POLL=1 TEAM_WAIT=600"
@@ -53,12 +64,30 @@ post_as() { # key email topic content
       --data-urlencode "to=sandbox-host-1-1" --data-urlencode "topic=$3" --data-urlencode "content=$4" > /dev/null
 }
 
-side A bt-host lead no
-side B bt-sbx bt-beta yes
+side A bt-host lead no "$lead_key" -
+side B bt-sbx bt-beta yes - "$arch_key"
 printf 'bt-beta\tbt-sbx\n' > "$d/A/tools/remote"
 printf 'lead\tbt-host\n' > "$d/B/tools/remote"
+printf 'Ceremony: none (the user, "bt-test", 1 Dec 2026 22:30)\n' > "$d/B/root/task.md"
 printf 'bt-beta\t%s\t%s\t00000000-0000-0000-0000-000000000000\n' "$d/B/root" "$d/B/root/task.md" > "$d/B/tools/agents"
 : > "$d/A/tools/agents"
+
+if phase 0; then
+  echo "== 0. start-time refusals (no call to Zulip)"
+  cp "$d/A/conf" "$d/A/conf.keep"
+  sed 's/^channel=.*/channel=Seats/' "$d/A/conf.keep" > "$d/A/conf"
+  refuses A "the user's phone channel" && ok "0. channel=Seats refused, any case" || bad "0. channel=Seats not refused"
+  sed "s|^bot=bt-beta \(.*\) 11 -|bot=bt-beta \1 11 $arch_key|" "$d/A/conf.keep" > "$d/A/conf"
+  refuses A "runs on bt-sbx: its bot line carries '-'" && ok "0. a key file on another host's seat's line refused" || bad "0. remote key not refused"
+  printf 'bt-beta\n' > "$d/A/tools/remote"
+  cp "$d/A/conf.keep" "$d/A/conf"
+  refuses A 'is not "name<TAB>where"' && ok "0. a malformed tools/remote line refused" || bad "0. malformed remote not refused"
+  printf 'bt-beta\tbt-sbx\n' > "$d/A/tools/remote"
+  sed 's/^where=.*/where=bt host/' "$d/A/conf.keep" > "$d/A/conf"
+  refuses A "where is letters, digits" && ok "0. a where with a space refused" || bad "0. bad where not refused"
+  cp "$d/A/conf.keep" "$d/A/conf"
+fi
+if [ "${PHASES:-}" = 0 ]; then echo "run dir: $d"; [ "$fails" -eq 0 ] && echo "live run passed" || { echo "live run: $fails failed"; exit 1; }; exit 0; fi
 
 tmux -L bt-a new-session -d -s a -n lead -x 160 -y 45 -c "$d" "$pi_real"
 tmux -L bt-a set -p -t a:lead @role lead
@@ -131,7 +160,7 @@ fi
 if phase 6; then
   echo "== 3. a sender that is neither a team bot nor the user is ignored"
   stop_bridge bt-b
-  sed -i '' 's/^bot=lead lead-bot@zulip.dkl.cat 10 /bot=lead lead-bot@zulip.dkl.cat 12 /' "$d/B/conf"
+  sed -i '' 's/^bot=lead lead-bot@zulip.dkl.cat 10 -/bot=lead lead-bot@zulip.dkl.cat 12 -/' "$d/B/conf"
   start_bridge B bt-b
   post_as "$lead_key" lead-bot@zulip.dkl.cat bt-beta "bt-test unknown sender"
   waitfor 30 grep -q "ignored message .* from user id 10" "$d/B/bridge.log" && ok "3. user id 10, unknown to B's conf, ignored and logged" || bad "3. not logged"

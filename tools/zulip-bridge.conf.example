@@ -12,8 +12,9 @@ lead_bot=lead
 # The seat whose bot reads the channel and posts the bridge's replies: a seat of this host.
 reader=lead
 # One line per seat with a bot, on either host: bot=<seat> <email> <user id> <key file, mode 0600>.
+# A seat on another host (tools/remote) carries - for its key file: this host holds only its own seats' keys.
 bot=lead lead-bot@zulip.example.org 10 ~/.config/sandbox/zulip-lead.key
-bot=architect architect-bot@zulip.example.org 11 ~/.config/sandbox/zulip-architect.key
+bot=architect architect-bot@zulip.example.org 11 -
 # yes only on a sandbox's bridge (heimdall, D1); the host's takes no lifecycle verb.
 lifecycle=no
 # With lifecycle=yes: a spawned seat's working directory and task file must be under it.

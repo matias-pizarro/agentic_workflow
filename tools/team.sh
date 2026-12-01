@@ -213,7 +213,9 @@ wiki_flag() {
 remote_of() { # target (lead or to-<name>)
   [ -e "$remote" ] || return 0
   [ -r "$remote" ] || die "cannot read $remote"
-  awk -F '\t' -v n="${1#to-}" '$1 == n { print $2; exit }' "$remote"
+  _w=$(awk -F '\t' -v n="${1#to-}" '$1 == n { print (NF == 2 && $2 != "" ? $2 : "?"); exit }' "$remote") || die "cannot read $remote"
+  [ "$_w" != '?' ] || die "$remote: the line for ${1#to-} is not \"name<TAB>where\""
+  printf '%s\n' "$_w"
 }
 
 # Hand a remote target's message to the bridge's outbox.
