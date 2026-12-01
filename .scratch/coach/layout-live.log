@@ -1,0 +1,18 @@
+== 1. no AGENTS.md
+2
+<!-- agentic_workflow:writing:start -->
+## Layout of what you write
+
+== 2. the user's own text kept, block replaced
+My own line.
+2
+== 3. rerun, unchanged
+unchanged
+== 4. a marker twice, refused
+refused: install: /agents/sessions/freebsd/sandbox/worktrees/aw/feat/layout-guideline/.scratch/coach/layout-home.NA3F/.pi/agent/AGENTS.md must hold each writing marker exactly once, start before end
+file left as it was
+home: /agents/sessions/freebsd/sandbox/worktrees/aw/feat/layout-guideline/.scratch/coach/layout-home.NA3F
+
+== live pi (claude-bridge, claude-opus-5-5), 1 Dec 20:4x, throwaway PI_CODING_AGENT_DIR with this AGENTS.md: asked to quote rule 1 of its layout guideline
+with AGENTS.md: Yes. Rule 1: "**The point first.** The first line under the title says the conclusion, the decision asked or what the reader must do. Context comes after."
+without AGENTS.md: NONE

@@ -10,7 +10,11 @@
 // (the session ledger's start and stop lines), refresh.ts (the /refresh
 // command) and beep.ts (/beep-from and /mute), for the main session only too. It also copies
 // the prompt templates in
-// tools/prompts/ (e.g. /open-questions) into ~/.pi/agent/prompts/. Safe to
+// tools/prompts/ (e.g. /open-questions) into ~/.pi/agent/prompts/, and the
+// layout guideline, docs/writing.md's section between its two markers, into
+// ~/.pi/agent/AGENTS.md, Pi's global context file (rules.md rule 17): the
+// block between the same markers there is replaced, or appended when absent,
+// and any other text in that file is kept. Safe to
 // rerun: the copies overwrite, the path is added only once, and what is gone
 // stays gone. pi sessions already running load them at their next start or
 // /reload: it ends by listing the tmux panes running pi, each needing /reload
@@ -47,6 +51,41 @@ mkdirSync(join(agent, "prompts"), { recursive: true });
 const templates = readdirSync(prompts).filter((name) => name.endsWith(".md"));
 for (const name of templates) copyFileSync(join(prompts, name), join(agent, "prompts", name));
 
+const start = "<!-- agentic_workflow:writing:start -->";
+const end = "<!-- agentic_workflow:writing:end -->";
+const between = (text, where) => {
+	const a = text.indexOf(start);
+	const b = text.indexOf(end);
+	if (a < 0 || b < a || text.indexOf(start, a + 1) >= 0 || text.indexOf(end, b + 1) >= 0)
+		throw new Error(`install: ${where} must hold each writing marker exactly once, start before end`);
+	return [a, b + end.length];
+};
+const context = join(agent, "AGENTS.md");
+let guideline = `the layout guideline written to ${context}`;
+try {
+	const writing = readFileSync(join(dirname(fileURLToPath(import.meta.url)), "..", "..", "docs", "writing.md"), "utf8");
+	const [ws, we] = between(writing, "docs/writing.md");
+	const block = writing.slice(ws, we);
+	let current = "";
+	try {
+		current = readFileSync(context, "utf8");
+	} catch (error) {
+		if (error.code !== "ENOENT") throw error;
+	}
+	let next;
+	if (current.includes(start) || current.includes(end)) {
+		const [cs, ce] = between(current, context);
+		next = current.slice(0, cs) + block + current.slice(ce);
+	} else next = current ? `${current.replace(/\n*$/, "\n\n")}${block}\n` : `${block}\n`;
+	writeFileSync(`${context}.new`, next);
+	renameSync(`${context}.new`, context);
+} catch (error) {
+	// The rest still installs; the exit status says this part failed.
+	console.error(error.message);
+	process.exitCode = 1;
+	guideline = `the layout guideline NOT written to ${context}`;
+}
+
 const file = join(agent, "settings.json");
 const settings = JSON.parse(readFileSync(file, "utf8"));
 settings.subagents ??= {};
@@ -56,7 +95,7 @@ settings.subagents.defaultSubagentOnlyExtensions = list;
 writeFileSync(`${file}.new`, `${JSON.stringify(settings, null, 2)}\n`);
 chmodSync(`${file}.new`, statSync(file).mode);
 renameSync(`${file}.new`, file);
-console.log(`install: ${target}, ${colours}, ${draft}, ${unattended}, ${mainOnly.join(", ")} copied, ${heredoc} removed; ${file} lists only guards.ts in subagents.defaultSubagentOnlyExtensions; prompts copied to ${join(agent, "prompts")}: ${templates.join(" ")}`);
+console.log(`install: ${target}, ${colours}, ${draft}, ${unattended}, ${mainOnly.join(", ")} copied, ${heredoc} removed; ${file} lists only guards.ts in subagents.defaultSubagentOnlyExtensions; prompts copied to ${join(agent, "prompts")}: ${templates.join(" ")}; ${guideline}`);
 
 // The panes running pi: the pane's process is pi itself (`exec pi`, as team.sh
 // starts seats), or a direct child of it (pi run from the pane's shell, as in
