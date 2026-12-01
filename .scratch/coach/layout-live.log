@@ -1,18 +1,11 @@
-== 1. no AGENTS.md
-2
-<!-- agentic_workflow:writing:start -->
-## Layout of what you write
+ok   1. created, and subagents.defaultInheritGlobalContext true
+ok   2. stale block replaced, the user's text above and below kept, mode 600 kept
+ok   3. rerun leaves the file untouched
+ok   4. written through the symlink, the link kept
+ok   5. refused (exit 1), file untouched, prompts still installed
+ok   6. warns about a CLAUDE.md that would hide AGENTS.md
+home: /agents/sessions/freebsd/sandbox/worktrees/aw/feat/layout-guideline/.scratch/coach/layout-home.vJU7
 
-== 2. the user's own text kept, block replaced
-My own line.
-2
-== 3. rerun, unchanged
-unchanged
-== 4. a marker twice, refused
-refused: install: /agents/sessions/freebsd/sandbox/worktrees/aw/feat/layout-guideline/.scratch/coach/layout-home.NA3F/.pi/agent/AGENTS.md must hold each writing marker exactly once, start before end
-file left as it was
-home: /agents/sessions/freebsd/sandbox/worktrees/aw/feat/layout-guideline/.scratch/coach/layout-home.NA3F
-
-== live pi (claude-bridge, claude-opus-5-5), 1 Dec 20:4x, throwaway PI_CODING_AGENT_DIR with this AGENTS.md: asked to quote rule 1 of its layout guideline
-with AGENTS.md: Yes. Rule 1: "**The point first.** The first line under the title says the conclusion, the decision asked or what the reader must do. Context comes after."
-without AGENTS.md: NONE
+== worker check (F1), 1 Dec 21:2x: real pi (claude-bridge, claude-opus-5-5), throwaway PI_CODING_AGENT_DIR holding the guideline as AGENTS.md; the main session starts a synchronous 'delegate' subagent asked to quote rule 1 of its layout guideline
+subagents.defaultInheritGlobalContext true: "1. **The point first.** The first line under the title says the conclusion, the decision asked or what the reader must do. Context comes after."
+setting absent (pi-subagents' default): NONE

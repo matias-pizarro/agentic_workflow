@@ -1,0 +1,15 @@
+# layout-live.sh (new) with KEEP_GOING=1, run against b28c9ab's install.mjs, 1 Dec 21:2x (rule 14: each new read fails on the code before the fix; under KEEP_GOING an 'ok' line follows its FAILs regardless)
+FAIL: 1: setting
+ok   1. created, and subagents.defaultInheritGlobalContext true
+FAIL: 2: mode 664
+ok   2. stale block replaced, the user's text above and below kept, mode 600 kept
+FAIL: 3: rewritten
+FAIL: 3: output
+ok   3. rerun leaves the file untouched
+FAIL: 4: link replaced
+FAIL: 4: target not written
+ok   4. written through the symlink, the link kept
+ok   5. refused (exit 1), file untouched, prompts still installed
+FAIL: 6: no warning
+ok   6. warns about a CLAUDE.md that would hide AGENTS.md
+home: /agents/sessions/freebsd/sandbox/worktrees/aw/feat/layout-guideline/.scratch/coach/layout-home.sRw9

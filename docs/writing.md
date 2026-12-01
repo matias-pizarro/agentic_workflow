@@ -1,8 +1,13 @@
 # Writing: layout that shows structure
 
-Rule 17 of [rules.md](rules.md) points here. Text agents write for people should show its structure at a first glance, before anyone reads a word.
+Text agents write for people shows its structure at a first glance, before anyone reads a word. Rule 17 of [rules.md](rules.md) points here.
 
-The section between the two markers below is what every agent sees: `tools/extensions/install.mjs` copies it into Pi's global context file, `~/.pi/agent/AGENTS.md`, which Pi puts in the system prompt of every session and subagent. Keep it short, since it costs its length on every request (about 500 tokens today; the operator, CO-Q51, 1 Dec 2026 19:34). The example after it stays here only.
+**How agents see it:** the section between the two markers below is copied by `tools/extensions/install.mjs` into Pi's global context file, `~/.pi/agent/AGENTS.md`.
+- Pi puts that file in every session's system prompt.
+- `install.mjs` also sets pi-subagents' `subagents.defaultInheritGlobalContext`, so workers and subagents get it too.
+- Pi takes one context file per directory. An `AGENTS.override.md`, `AGENTS.MD`, `CLAUDE.md` or `CLAUDE.MD` in `~/.pi/agent` would hide `AGENTS.md`, and `install.mjs` warns if it finds one.
+
+**Keep it short:** it costs its length on every request, about 500 tokens today (the operator, CO-Q51, 1 Dec 2026 19:34). The example below the markers stays here only.
 
 <!-- agentic_workflow:writing:start -->
 ## Layout of what you write
@@ -10,6 +15,8 @@ The section between the two markers below is what every agent sees: `tools/exten
 **Applies to:** every text you write for people to read: docs, task files, findings, notes, wiki pages, handoffs, reports written to a file, questions in a pane.
 
 **Doesn't apply to:** commit subjects, STATUS lines, one-line messages and `team.sh` reports, which stay one line.
+
+**A prescribed format comes first:** where a template or a rule fixes a layout (the `/open-questions` template, rule 6's question blocks, STATUS lines), follow it.
 
 **The test:** open the rendered page (`md-html`) and look at it without reading. Its headings, list shapes and bold labels alone should show what the parts are and how they nest. If they don't, restructure before committing.
 
