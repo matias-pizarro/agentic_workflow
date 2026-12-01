@@ -119,15 +119,12 @@ post() { # seat topic file
 # One bridge per spool: its pid in spool/bridge.lock, which team.sh status reads.
 mkdir -p "$spool"
 lock=$spool/bridge.lock
-# A lock with no pid yet is a bridge starting: never taken over. One whose pid
-# is gone is renamed away first, so of two bridges taking it over, one wins.
+# Never taken over (DRIFT-CO-Q1 (a)): a bridge that exits removes its lock; one
+# left by a crash is removed by hand, once the message below says its pid is gone.
 if ! mkdir "$lock" 2> /dev/null; then
-  sleep 2
-  owner=$(cat "$lock/pid" 2> /dev/null) || die "$lock is held by a bridge still starting, or holds no pid: remove it if none runs"
-  ! kill -0 "$owner" 2> /dev/null || die "already running, pid $owner"
-  mv "$lock" "$lock.stale.$$" 2> /dev/null || die "another bridge took over $lock"
-  rm -rf "$lock.stale.$$"
-  mkdir "$lock" || die "cannot take the lock $lock"
+  owner=$(cat "$lock/pid" 2> /dev/null) || owner=''
+  if [ -n "$owner" ] && kill -0 "$owner" 2> /dev/null; then die "already running, pid $owner"; fi
+  die "$lock is held${owner:+ by pid $owner, which is gone}: if no bridge runs, remove it (rm -r $lock) and start again"
 fi
 echo $$ > "$lock/pid"
 outpid=''

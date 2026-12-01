@@ -86,6 +86,9 @@ if phase 0; then
   sed 's/^where=.*/where=bt host/' "$d/A/conf.keep" > "$d/A/conf"
   refuses A "where is letters, digits" && ok "0. a where with a space refused" || bad "0. bad where not refused"
   cp "$d/A/conf.keep" "$d/A/conf"
+  mkdir -p "$d/A/tools/spool/bridge.lock" && echo 999999 > "$d/A/tools/spool/bridge.lock/pid"
+  refuses A "held by pid 999999, which is gone" && ok "0. a lock left by a gone bridge is never taken over, its pid named" || bad "0. stale lock taken over"
+  rm -rf "$d/A/tools/spool/bridge.lock"
 fi
 if [ "${PHASES:-}" = 0 ]; then echo "run dir: $d"; [ "$fails" -eq 0 ] && echo "live run passed" || { echo "live run: $fails failed"; exit 1; }; exit 0; fi
 

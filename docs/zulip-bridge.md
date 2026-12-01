@@ -44,7 +44,7 @@ These are heimdall's conditions (D1, D2 and PM-Q25's five).
    ```
    tools/zulip-bridge <conf>
    ```
-   One bridge runs per spool: its pid is in `spool/bridge.lock`.
+   One bridge runs per spool: its pid is in `spool/bridge.lock`. A bridge that exits removes the lock. After a crash, the next start refuses and names the gone pid; remove the lock by hand, then start again.
 
 ## Not covered
 
