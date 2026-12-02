@@ -310,7 +310,7 @@ STATUS seat=<name> state=<working|waiting-for-PM|waiting-for-seat|ready-for-lead
 - **In a sandbox:** a team runs in a sandbox only on one of two conditions:
     - **Shown working:** the Sandboxes builder's mechanism for what is missing there (what carries its pages to the operator, as above; the signal through the attached terminal) has been shown working to the operator;
     - **Or the operator's answer:** the operator answered the lead's question naming what is missing there, for that sandbox session only, recorded with their words and time like a standing go (rule 13).
-    - **On another host, a standing decision:** until the signal through the attached terminal is built (backlogged), every sandbox on a host other than the operator's runs without the signal, its pages through `/shared/<project>/html/`, which was shown working to the operator on 2 Dec 2026 20:28; no question per sandbox session is asked for it (the operator, 2 Dec 2026 20:15 and 20:29).
+- **On another host, a standing decision:** until the signal through the attached terminal is built (backlogged), every sandbox on a host other than the operator's runs without the signal, its pages through `/shared/<project>/html/`, which was shown working to the operator on 2 Dec 2026 20:28; no question per sandbox session is asked for it (the operator, 2 Dec 2026 20:15 and 20:29).
 
 ### The lead's routine
 
