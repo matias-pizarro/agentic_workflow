@@ -38,7 +38,8 @@
 // - At the end of each turn with a STATUS line, the window carries that line's
 //   fields for the team board (TB-Q1, the user, 20 Nov 11:43): @state, @for
 //   (the waited-for party, after state=: TB-Q2, TB-Q3), @worst and @ask, the
-//   last three unset when the line has none; and, every turn, @ctx, the
+//   last three unset when the line has none; @status-line, the whole line,
+//   which team.sh status prints (CS-Q164); and, every turn, @ctx, the
 //   context window's percentage in use, when pi knows it.
 // - While the agent works, its window carries the tmux option @working, which
 //   the tab format in tmux.conf shows as ⚡ after the name (the user, 16 Nov).
@@ -91,18 +92,22 @@ const TABS: Record<string, string> = {
 const STATUS_LINE = /^[ \t]*`?STATUS seat=\S+ state=(\S+)(?: for=(\S+))? open=(\d+)(?: worst=(high|medium|low))?(?=[\s`]|$)/gmu;
 
 // The fields of a reply's last STATUS line, or undefined without one.
-export function statusOf(reply: string): { state: string; for?: string; open: number; worst?: string; ask?: string } | undefined {
+// line: the whole line as written, without the spaces and backticks around it.
+export function statusOf(reply: string): { state: string; for?: string; open: number; worst?: string; ask?: string; line: string } | undefined {
 	const last = [...reply.matchAll(STATUS_LINE)].at(-1);
 	if (!last) return undefined;
 	const line = reply.slice(last.index).split("\n")[0];
 	const ask = line.match(/ ask="([^"]*)"/u)?.[1];
-	return { state: last[1], for: last[2], open: Number(last[3]), worst: last[4], ask };
+	const whole = line.trim().replace(/^`/u, "").replace(/`$/u, "").trim();
+	return { state: last[1], for: last[2], open: Number(last[3]), worst: last[4], ask, line: whole };
 }
 
 // The board's window options (TB-Q1): set each field, unset an absent one.
 function publish(s: NonNullable<ReturnType<typeof statusOf>>) {
 	// @status-open: the line's open=, changed only by a STATUS line (team.sh waiting, CO-Q4).
-	const fields: [string, string | undefined][] = [["@state", s.state], ["@for", s.for], ["@worst", s.worst], ["@ask", s.ask], ["@status-open", String(s.open)]];
+	// @status-line: the whole line, which team.sh status prints: a pane scrolled back
+	// shows an older one (CS-Q164).
+	const fields: [string, string | undefined][] = [["@state", s.state], ["@for", s.for], ["@worst", s.worst], ["@ask", s.ask], ["@status-open", String(s.open)], ["@status-line", s.line]];
 	for (const [option, value] of fields) {
 		if (value === undefined) setWindowOption(["-u"], option);
 		else setWindowOption([], option, value);

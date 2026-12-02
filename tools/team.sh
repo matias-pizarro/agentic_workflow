@@ -14,7 +14,8 @@
 #                                            each "❓ <ID>" it carries in tools/qids (TEAM_QIDS overrides) and
 #                                            refuses an ID registered to another seat, naming it;
 #                                            TEAM_QIDS_SKIP=1 relays the text as is, registering nothing
-#   team.sh status                           last STATUS line of every agent, [busy], [input box holds text] and
+#   team.sh status                           last STATUS line of every agent (its window's @status-line, which
+#                                            open-questions.ts sets; the screen's last one without it), [busy], [input box holds text] and
 #                                            [input box unreadable] flags; queued messages (saying which) and failed ones;
 #                                            a CRON line when the last run in tools/spool/cron.log exited non-zero;
 #                                            a WIKI line when the wiki's last commit outside sources/ is a day old
@@ -1523,8 +1524,12 @@ status)
   done
   tmux list-windows -F '#{window_index} #{window_name}' | while read -r idx name; do
     [ "$idx" = "$leadwin" ] && continue
-    pane=$(tmux capture-pane -p -J -S -300 -t "$idx")
-    line=$(printf '%s\n' "$pane" | grep -o 'STATUS seat=.*' | tail -1)
+    # The line open-questions.ts published at the turn's end; the screen's
+    # last one only without it: a scrolled-back pi shows an older line (CS-Q164).
+    if ! line=$(tmux show -wv -t "$idx" @status-line 2> /dev/null) || [ -z "$line" ]; then
+      pane=$(tmux capture-pane -p -J -S -300 -t "$idx")
+      line=$(printf '%s\n' "$pane" | grep -o 'STATUS seat=.*' | tail -1)
+    fi
     flag=''
     busy "$idx" && flag='[busy] '
     if input_box "$idx" > /dev/null; then
