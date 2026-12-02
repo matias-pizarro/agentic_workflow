@@ -17,7 +17,7 @@ ok   an input box holding text counts as not empty
 ok   go refuses a source without a time
 ok   go is delivered into an empty box, quoting the user's words, source and time
 ok   go quotes the instruction
-queued for to-agent: /tmp/teamtest.ouZ0wW/spool/to-agent/q/000000002
+queued for to-agent: /tmp/teamtest.CHnmyo/spool/to-agent/q/000000002
 agent is busy: once typed, pi holds the message as steering until the agent's current step ends; while its input box holds text it waits here (team.sh status: QUEUED)
 ok   send passes a text that mentions the user's go without claiming it
 ok   ... and delivers it
@@ -156,7 +156,7 @@ ok   the new lead leaves a shell when it exits
 Connection to 127.0.0.1 47431 port [tcp/*] succeeded!
 ok   doctor's refused fails on a port nc rejects, never taking it as refused
 ok   doctor's refused fails on a host name, which it does not resolve
-doctor: all 1 held (/tmp/teamtest.ouZ0wW/expect-closed)
+doctor: all 1 held (/tmp/teamtest.CHnmyo/expect-closed)
 ok   doctor's refused holds on a port nothing answers
 ok   doctor's refused fails on a port that answers
 ok   ... and prints its fix
