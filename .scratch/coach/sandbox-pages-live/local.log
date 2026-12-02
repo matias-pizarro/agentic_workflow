@@ -1,0 +1,9 @@
+ok   MD_HTML_PAGES: the page is written at /agents/sessions/freebsd/sandbox/runs/coach-sandbox-pages/pages/agents/sessions/freebsd/sandbox/runs/coach-sandbox-pages/src/note.html, and printed
+ok   no MD_HTML_PAGES: the page goes to <root>/html as before (/agents/sessions/freebsd/sandbox/worktrees/aw/feat/html/agents/sessions/freebsd/sandbox/runs/coach-sandbox-pages/src/note.html)
+ok   a relative MD_HTML_PAGES is refused (exit 2)
+ok   an MD_HTML_PAGES inside a git work tree is refused (exit 1)
+ok   an MD_HTML_PAGES reaching the work tree through a missing folder and .. is refused (exit 1)
+ok   pageFor with MD_HTML_PAGES names md-html's page
+ok   pageFor without it names <root>/html as before
+ok   pageFor names no page for a relative MD_HTML_PAGES, which md-html refuses (review F2)
+local checks passed

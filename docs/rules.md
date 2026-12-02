@@ -191,15 +191,19 @@ STATUS seat=<name> state=<working|waiting-for-PM|waiting-for-seat|ready-for-lead
 - **Pointers, not contents:** messages, task files and reports carry pointers (a path or a commit), never pasted contents.
 - **Full paths:** a path is given in full, from `/`, and reachable from outside the sandbox, so one click selects it and the operator can open it: `/agents/sessions/freebsd/sandbox/worktrees/feat/vikunja-phone/infra/vikunja/README.md`, not `infra/vikunja/architecture.svg` or `/tmp/architecture.svg`; a file meant for the operator is written where they can reach it, not under `/tmp`. In a reply to the operator too.
 - **After a path:** nothing follows a path but a space or the end of its line: no full stop, comma, colon or bracket, which a double-click would select with it.
-- **HTML pages:** every Markdown file named to the operator, in a reply, a question or a report, also goes as an HTML page, made or remade with `<root>/agentic_workflow/tools/md-html <file.md>` after the Markdown's last change; the reply names the page's path, which md-html prints, the one to open in a browser. Its pages go under `<root>/html/`, outside every repo; a seat's own deliverable committed with its HTML version (research findings, a spec) keeps that committed copy, made as before.
+- **HTML pages:** every Markdown file named to the operator, in a reply, a question or a report, also goes as an HTML page, made or remade with `<root>/agentic_workflow/tools/md-html <file.md>` after the Markdown's last change; the reply names the page's path, which md-html prints, the one to open in a browser.
+    - **Where:** under `<root>/html/`, outside every repo; in a sandbox on another host, under `/shared/<project>/html/`, which `MD_HTML_PAGES` names in the seat's environment.
+    - **Committed copies:** a seat's own deliverable committed with its HTML version (research findings, a spec) keeps that committed copy, made as before.
 - **Mermaid:** a Mermaid diagram meant for the operator also goes in a standalone HTML file, made from `<root>/agentic_workflow/tools/mermaid.html`, at a full path reachable outside the sandbox, named in the reply: a terminal pane shows only Mermaid's code.
 
 ### Where a team runs
 
 - **Pages and signal:** a team runs where the operator can open its pages and hear its signal (SH-Q81).
-    - In a sandbox on the operator's own machine, `<root>/html/` is on the host at the same path, and the browser opens it there; in a remote sandbox nothing carries a page to the operator.
+    - In a sandbox on the operator's own machine, `<root>/html/` is on the host at the same path, and the browser opens it there.
+    - In a sandbox on another host, pages reach the operator's host through the shared volume, at the same path, `/shared/<project>/html/`: within about 10 s, and only while the operator's WireGuard peer laptop and rclone mount are up (the operator, 2 Dec 2026 20:14).
     - A jail has no speaker, so the signal sounds in no sandbox.
-- **In a sandbox:** a team runs in a sandbox only once the Sandboxes builder's mechanism for what is missing there (a mount of `<root>/html/`, the signal through the attached terminal) has been shown working to the operator, or on the operator's answer to the lead's question naming what is missing there, for that sandbox session only, recorded with their words and time like a standing go (rule 13).
+- **In a sandbox:** a team runs in a sandbox only once the Sandboxes builder's mechanism for what is missing there (what carries its pages to the operator, as above; the signal through the attached terminal) has been shown working to the operator, or on the operator's answer to the lead's question naming what is missing there, for that sandbox session only, recorded with their words and time like a standing go (rule 13).
+    - **On another host, a standing decision:** until the signal through the attached terminal is built (backlogged), every sandbox on a host other than the operator's runs without the signal, its pages through `/shared/<project>/html/`, which was shown working to the operator on 2 Dec 2026 20:28; no question per sandbox session is asked for it (the operator, 2 Dec 2026 20:15 and 20:29).
 
 ### The lead's routine
 

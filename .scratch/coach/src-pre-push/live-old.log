@@ -1,0 +1,33 @@
+ok   pass HEAD:refs/heads/integration (exit 0)
+ok   pass HEAD:refs/heads/feat/x (exit 0)
+ok   pass HEAD:refs/heads/docs/x (exit 0)
+ok   pass HEAD:refs/heads/fix/x (exit 0)
+ok   pass HEAD:refs/heads/chore/x (exit 0)
+FAIL   refuse HEAD:refs/heads/main (exit 0)
+     | check for added large files..............................................Passed
+     | check for added large files (diagrams)...............(no files to check)Skipped
+     | check that scripts with shebangs are executable..........................Passed
+     | fix end of files.........................................................Passed
+     | trim trailing whitespace.................................................Passed
+     | gitleaks (unpushed commits)..............................................Passed
+FAIL   refuse HEAD:refs/heads/other/x (exit 0)
+     | 
+ok   refuse HEAD:refs/heads/feat (exit 1)
+FAIL   refuse refs/tags/v0.0.0-live (exit 0)
+     | 
+ok   pass :refs/heads/feat/x (exit 0)
+ok   refuse HEAD:refs/heads/feat/repo-tooling-stall (exit 1)
+       pre-push: refusing to push feat/repo-tooling-stall: it holds agent session captures
+ok   refuse HEAD:refs/heads/feat/leak (exit 1)
+       gitleaks (unpushed commits)..............................................Failed
+       - hook id: gitleaks-push
+remote refs:
+  6de90b05250f3a7a832f3f1fe53e2b959c3d22c3	HEAD
+  381908261ba0eb8b3f456328da50cdaf3d0b33c1	refs/heads/chore/x
+  31a7ed8ec8dc5ba0550ca70364a37f944ed8c7e3	refs/heads/docs/x
+  7ff1ceb6a0cd5b43ccf88e848435153c41e57c5d	refs/heads/fix/x
+  6de90b05250f3a7a832f3f1fe53e2b959c3d22c3	refs/heads/integration
+  c492deb554e603befa2e9cbbbd5975d63c8d359f	refs/heads/main
+  c492deb554e603befa2e9cbbbd5975d63c8d359f	refs/heads/other/x
+  2c6baffe2b5ed7472461567372c24bc8f0f1710d	refs/tags/v0.0.0-live
+  c492deb554e603befa2e9cbbbd5975d63c8d359f	refs/tags/v0.0.0-live^{}

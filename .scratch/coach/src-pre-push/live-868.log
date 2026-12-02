@@ -1,0 +1,35 @@
+ok   pass HEAD:refs/heads/integration (exit 0)
+ok   pass HEAD:refs/heads/feat/x (exit 0)
+ok   pass HEAD:refs/heads/docs/x (exit 0)
+ok   pass HEAD:refs/heads/fix/x (exit 0)
+ok   pass HEAD:refs/heads/chore/x (exit 0)
+ok   refuse HEAD:refs/heads/main (exit 1)
+       pre-push: refusing refs/heads/main: only integration and feat/, docs/, fix/ or chore/ branches are pushed (CS-Q101)
+       gitleaks (unpushed commits)..............................................Passed
+ok   refuse HEAD:refs/heads/other/x (exit 1)
+       pre-push: refusing refs/heads/other/x: only integration and feat/, docs/, fix/ or chore/ branches are pushed (CS-Q101)
+       gitleaks (unpushed commits)..............................................Passed
+ok   refuse HEAD:refs/heads/feat (exit 1)
+       pre-push: refusing refs/heads/feat: only integration and feat/, docs/, fix/ or chore/ branches are pushed (CS-Q101)
+       gitleaks (unpushed commits)..............................................Passed
+ok   refuse refs/tags/v0.0.0-live (exit 1)
+       pre-push: refusing refs/tags/v0.0.0-live: only integration and feat/, docs/, fix/ or chore/ branches are pushed (CS-Q101)
+       gitleaks (unpushed commits)..............................................Passed
+ok   pass :refs/heads/feat/x (exit 0)
+ok   refuse :refs/heads/integration (exit 1)
+FAIL   refuse :refs/heads/main (exit 0)
+     | 
+FAIL   refuse :refs/tags/v0.0.1-live (exit 0)
+     | 
+ok   refuse HEAD:refs/heads/feat/repo-tooling-stall (exit 1)
+       pre-push: refusing to push feat/repo-tooling-stall: it holds agent session captures
+       gitleaks (unpushed commits)..............................................Passed
+ok   refuse HEAD:refs/heads/feat/leak (exit 1)
+       gitleaks (unpushed commits)..............................................Failed
+       - hook id: gitleaks-push
+remote refs:
+  22dd83ab0a6fc83ea4d3d058e09f777a6b28775c	HEAD
+  c3434fb511ab5349a215c98e918c0858ad52e014	refs/heads/chore/x
+  9bbdf3682f605228de6e7a7cd92dbc9f218c8f37	refs/heads/docs/x
+  36c75b5e44a10fc52c046c2fa87e526aa6548657	refs/heads/fix/x
+  22dd83ab0a6fc83ea4d3d058e09f777a6b28775c	refs/heads/integration

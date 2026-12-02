@@ -1,0 +1,18 @@
+Live run of CS-Q171 on the shared volume, by warden in hostcheck_s1_agents on sandbox-host-1, 2 Dec 2026 20:22 CET.
+Source: warden's report to coach, 20:22 (coach's pane). Copied as reported; coach could not read the jail or the user's /shared.
+
+(a) tools/md-html at 14a7725 copied to /tmp/md-html as the jail user: 8167 bytes, sha256 82c6e6bd... equal to the worktree's.
+(b) /tmp/cs-q171/note.md: '# CS-Q171 check' and 'Written Wed Dec 2 19:22:40 UTC 2026'.
+(c) in /tmp: MD_HTML_PAGES=/shared/hostcheck/html node /tmp/md-html /tmp/cs-q171/note.md
+    printed: /shared/hostcheck/html/tmp/cs-q171/note.html
+    exit 0
+(d) ls -l: -rw-rwxr--+ 1 mpizarro shared 1233 Dec 2 19:22 /shared/hostcheck/html/tmp/cs-q171/note.html
+    written 19:22:40 UTC (20:22:40 CET)
+
+Run 2, on 6e696d7 (after review round 1), warden's report, 20:24 CET:
+(a) /tmp/md-html replaced by the 6e696d7 copy, sha256 a4316bf3a60d3f0201b6039ea809d598cadbd264d54ebcad10724e3f879684ce, equal to the worktree's.
+(b) /tmp/cs-q171/note.md: '# CS-Q171 check, run 2', 'Written Wed Dec 2 19:24:29 UTC 2026'.
+(c) printed /shared/hostcheck/html/tmp/cs-q171/note.html, exit 0.
+(d) ls -lT: -rw-rwxr--+ 1 mpizarro shared 1247 Dec 2 19:24:29 2026, written 19:24:29 UTC (20:24:29 CET).
+
+Host side: the user read the page on their host at /shared/hostcheck/html/tmp/cs-q171/note.html, reading "run 2" (the user, "CO-Q99 yes", coach's pane, 2 Dec 2026 20:28).
