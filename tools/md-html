@@ -8,7 +8,9 @@
 // full path: <root>/html/a/b/README.html for /a/b/README.md (AW-Q128, the
 // user, 19 Nov 23:03). <root> is two levels above this file's folder; run
 // from a checkout where that folder is inside a git work tree, it refuses
-// (AW-Q131). Relative links and images are pointed at the Markdown's own
+// (AW-Q131). MD_HTML_PAGES, an absolute path, names another pages folder:
+// /shared/<project>/html in a sandbox on another host, which the user's host
+// mounts at the same path (CS-Q171). Relative links and images are pointed at the Markdown's own
 // folder, so they still open.
 //
 // The Markdown is rendered here, with marked from pi's own install (pi is on
@@ -26,7 +28,10 @@ const path = require("node:path");
 const { execFileSync } = require("node:child_process");
 const { pathToFileURL } = require("node:url");
 
-const PAGES = path.join(path.resolve(__dirname, "..", ".."), "html");
+// Normalised once, so the outside-a-repo check reads the folder the pages are
+// written to, ".." included (review F1).
+const PAGES_SET = process.env.MD_HTML_PAGES || path.join(path.resolve(__dirname, "..", ".."), "html");
+const PAGES = path.resolve(PAGES_SET);
 
 // Refuse when PAGES would be inside a git work tree: read from its nearest
 // existing folder.
@@ -132,6 +137,7 @@ async function main() {
 	if (files.length === 0 || files.some((f) => f.startsWith("-"))) fail(2, "usage: md-html <file.md>...");
 	const notMarkdown = files.filter((f) => !/\.(md|markdown)$/i.test(f));
 	if (notMarkdown.length) fail(2, `not a .md or .markdown file: ${notMarkdown.join(" ")}`);
+	if (!path.isAbsolute(PAGES_SET)) fail(2, `MD_HTML_PAGES is not an absolute path: ${PAGES_SET}`);
 	refuseInsideRepo();
 	const { Marked } = await loadMarked();
 	let failed = false;

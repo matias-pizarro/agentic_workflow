@@ -1,0 +1,7 @@
+FAIL MD_HTML_PAGES: printed '/agents/sessions/freebsd/sandbox/worktrees/aw/feat/html/agents/sessions/freebsd/sandbox/runs/coach-sandbox-pages/src/note.html', wanted /agents/sessions/freebsd/sandbox/runs/coach-sandbox-pages/pages/agents/sessions/freebsd/sandbox/runs/coach-sandbox-pages/src/note.html
+ok   no MD_HTML_PAGES: the page goes to <root>/html as before (/agents/sessions/freebsd/sandbox/worktrees/aw/feat/html/agents/sessions/freebsd/sandbox/runs/coach-sandbox-pages/src/note.html)
+FAIL relative MD_HTML_PAGES: exit 0, /agents/sessions/freebsd/sandbox/worktrees/aw/feat/html/agents/sessions/freebsd/sandbox/runs/coach-sandbox-pages/src/note.html
+FAIL MD_HTML_PAGES in a repo: exit 0, /agents/sessions/freebsd/sandbox/worktrees/aw/feat/html/agents/sessions/freebsd/sandbox/runs/coach-sandbox-pages/src/note.html
+FAIL pageFor with MD_HTML_PAGES: '/agents/sessions/freebsd/sandbox/worktrees/aw/feat/html/agents/sessions/freebsd/sandbox/runs/coach-sandbox-pages/src/note.html', wanted /agents/sessions/freebsd/sandbox/runs/coach-sandbox-pages/pages/agents/sessions/freebsd/sandbox/runs/coach-sandbox-pages/src/note.html
+ok   pageFor without it names <root>/html as before
+local checks FAILED (4)
