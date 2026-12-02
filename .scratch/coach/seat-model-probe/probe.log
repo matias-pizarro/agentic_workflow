@@ -1,0 +1,10 @@
+15:06:31 plain at start: (claude-bridge) claude-fable-5-2 • medium
+15:06:31 slash at start: (claude-bridge) claude-opus-5-5 • high
+15:06:31 ext at start: (claude-bridge) claude-fable-5-2 • high
+15:06:40 slash after /model: (claude-bridge) claude-fable-5-2 • high
+15:07:00 answered: plain    1 "model":"claude-fable-5-2" | slash    1 "model":"claude-fable-5-2" | ext    1 "model":"claude-fable-5-2" 
+15:07:22 plain after /reload-runtime: (claude-bridge) claude-fable-5-2 • medium
+15:07:22 slash after /reload-runtime: (claude-bridge) claude-fable-5-2 • high
+15:07:22 ext after /reload-runtime: (claude-bridge) claude-fable-5-2 • high
+15:07:46 answered, in order: plain    2 "model":"claude-fable-5-2" | slash    2 "model":"claude-fable-5-2" | ext    2 "model":"claude-fable-5-2" 
+15:07:46 done
