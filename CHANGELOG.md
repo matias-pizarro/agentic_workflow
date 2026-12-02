@@ -2,6 +2,13 @@
 
 Every release of this repo, newest first, in the [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) format. Versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as `README.md` defines it for this repo: a major release asks a project to act, and its entries say how.
 
+## [2.26.0] - 2026-12-02
+
+### Added
+
+- The layout guideline: `docs/writing.md` and rule 17, text written for people shows its structure by its headings, lists and bold labels; `install.mjs` writes its rules into Pi's global context file, `~/.pi/agent/AGENTS.md`, and sets `subagents.defaultInheritGlobalContext`, so every session, worker and subagent gets them; rule 6's reviews and rule 16's weekly Docs read check layout (the operator, "CS-Q145: Yes", 1 Dec 20:41; CO-Q50, CO-Q51, CO-Q53, CO-Q54, CO-Q59, CHK-CO-Q2). **Act:** the lead: run `install.mjs`, then ask every seat to reload; seats read rule 17 and `docs/writing.md`. The lead: add to librarian's weekly line in `wiki/crontab` "and each page failing rule 17's test" (review F8), then `cron-pickup`.
+- The Zulip bridge, `tools/zulip-bridge` (`docs/zulip-bridge.md`): `team.sh` hands a message for a seat listed in `tools/remote` to its outbox, and the bridge carries it over one Zulip channel to the other host's `team.sh`, typed `<seat>@<where>, via Zulip`; a go counts only as the user's own Zulip message. rules.md, Team mechanics: a bullet for a seat on another host (the operator, "CS-Q141 yes", 1 Dec 18:55; scope CS-Q148; CO-Q60 to CO-Q70, CO-Q81, CHK-CO-Q3, CHK-CO-Q4, DRIFT-CO-Q1, 2 Dec 17:26; the rules.md bullet, CO-Q82, "yes", 18:04). **Act:** every seat and the lead: reload (`team.sh` changed). Only a host whose team has seats on another host: a conf from `tools/zulip-bridge.conf.example`, the remote seats in `tools/remote`, then start the bridge.
+
 ## [2.25.2] - 2026-11-28
 
 ### Fixed

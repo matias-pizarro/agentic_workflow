@@ -1,0 +1,40 @@
+== 0. start-time refusals (no call to Zulip)
+ok   0. channel=Seats refused, any case
+ok   0. a key file on another host's seat's line refused
+ok   0. a malformed tools/remote line refused
+ok   0. a where with a space refused
+ok   0. a lock left by a gone bridge is never taken over, its pid named
+grep: /agents/sessions/freebsd/sandbox/worktrees/aw/feat/zulip-bridge/.scratch/coach/zulip-bridge-live/run.TQPA/A/bridge.log: No such file or directory
+ok   bridge A started
+grep: /agents/sessions/freebsd/sandbox/worktrees/aw/feat/zulip-bridge/.scratch/coach/zulip-bridge-live/run.TQPA/B/bridge.log: No such file or directory
+ok   bridge B started
+== 1. the lead's send to a remote seat reaches its pane, prefixed
+   queued for to-bt-beta via the Zulip bridge (bt-sbx)
+ok   1. typed in bt-beta's pane as 'lead@bt-host, via Zulip, hh:mm: ...'
+ok   1. ... with the text
+ok   1. A's outbox empty after posting
+== 2. a remote seat's report reaches the lead's pane
+   queued for lead via the Zulip bridge (bt-host)
+ok   2. typed in the lead's pane as 'bt-beta@bt-sbx, via Zulip, ...'
+== 4. a bot message starting /reload with an ESC sequence: prefixed, ESC stripped
+ok   4. delivered on one line
+ok   4. starts with the sender, then '/reload [31m...' as text
+ok   4. no ESC sequence reached the pane (capture-pane -e)
+ok   4. a 4100-character text is cut at 4000, said
+== 5. lifecycle verbs
+ok   5. A (lifecycle=no) refuses a verb
+ok   5. B refuses a name that isn't lowercase letters
+ok   5. B refuses a working directory under /shared
+ok   5. B refuses a verb outside the list
+ok   5. B ignores a verb from a seat's bot of its own host
+ok   5. the lead's bot spawns a seat on B
+== 6. bridge stopped: the message waits, then is posted once on restart
+ok   6. status shows it waiting, NO BRIDGE
+ok   6. not delivered while A's bridge is down
+ok   6. delivered after the restart
+ok   6. delivered once (the echo and pi's line at most)
+== 3. a sender that is neither a team bot nor the user is ignored
+ok   3. user id 10, unknown to B's conf, ignored and logged
+ok   3. nothing typed
+run dir: /agents/sessions/freebsd/sandbox/worktrees/aw/feat/zulip-bridge/.scratch/coach/zulip-bridge-live/run.TQPA (bridge logs A/bridge.log, B/bridge.log)
+live run passed

@@ -68,6 +68,12 @@
 # "<name> <YYYY-MM-DD hh:mm>" (RF-Q8).
 # refresh writes the handoff and task files to wiki/sources/cos-archive
 # (TEAM_HANDOFFS overrides), uncommitted: the lead commits them.
+# A seat or the lead on another host is listed in tools/remote (TEAM_REMOTE
+# overrides) as "name<TAB>where", where is the session it runs in. send, go and
+# report to it write the message to tools/spool/<target>/out instead, its first
+# line "from=<sender>" (the lead with TEAM_ROLE=lead, else the reporter), and
+# start no deliverer: tools/zulip-bridge posts it with the sender's Zulip bot
+# and moves it to failed/ when it can't (docs/zulip-bridge.md).
 # tools/ is the directory of the path the script was invoked by, not of its
 # resolved target: a symlink <root>/wiki/tools/team.sh to
 # <root>/agentic_workflow/tools/team.sh
@@ -80,6 +86,7 @@ wait_max=${TEAM_WAIT:-14400}
 poll=${TEAM_POLL:-3}
 agents=${TEAM_AGENTS:-$here/agents}
 qids=${TEAM_QIDS:-$here/qids}
+remote=${TEAM_REMOTE:-$here/remote}
 ledger=${TEAM_LEDGER:-$here/ledger}
 handoffs=${TEAM_HANDOFFS:-$here/../sources/cos-archive}
 checkouts=${TEAM_CHECKOUTS:-$here/../sources/checkouts}
@@ -200,9 +207,36 @@ wiki_flag() {
     echo "WIKI last entry outside sources/ ${age}h ago (${last#* }): write the decisions since then as dated entries (rules.md rule 11)"
 }
 
+# Where a target runs when it is on another host (tools/remote), else nothing.
+# An unreadable registry stops the caller: read as empty, it would type a
+# remote seat's message into a local window of the same name, or nowhere.
+remote_of() { # target (lead or to-<name>)
+  [ -e "$remote" ] || return 0
+  [ -r "$remote" ] || die "cannot read $remote"
+  _w=$(awk -F '\t' -v n="${1#to-}" '$1 == n { print (NF == 2 && $2 != "" ? $2 : "?"); exit }' "$remote") || die "cannot read $remote"
+  [ "$_w" != '?' ] || die "$remote: the line for ${1#to-} is not \"name<TAB>where\""
+  printf '%s\n' "$_w"
+}
+
+# Hand a remote target's message to the bridge's outbox.
+outbox() { # target text where
+  from=lead
+  [ "${TEAM_ROLE:-}" = lead ] || from=$(reporter "$2")
+  [ -n "$from" ] || die "no sender: run from a seat's window, or start the text with \"<name>: \""
+  d=$spool/$1
+  mkdir -p "$d/out" "$d/failed"
+  tmp=$d/new.$$
+  printf 'from=%s\n%s' "$from" "$2" > "$tmp"
+  mv "$tmp" "$d/out/$(date +%s).$$"
+  log "out for $1@$3 from $from"
+  say "queued for $1 via the Zulip bridge ($3)"
+}
+
 # Append text to the target's queue, then make sure a deliverer runs.
 enqueue() { # target text
   publish_qids
+  w=$(remote_of "$1")
+  if [ -n "$w" ]; then outbox "$1" "$2" "$w"; return; fi
   d=$spool/$1
   mkdir -p "$d/q" "$d/failed"
   tmp=$d/new.$$
@@ -927,6 +961,41 @@ refreshed() { # seat old-id: a new box-pi, named after the seat, holds the pane
   nid=$(id_of "$1")
   [ -n "$nid" ] && [ "$nid" != "$2" ] && has "$1" "box-pi TEAM_ROLE=unset id=$nid name=$1 $(date +%F) "
 }
+# A seat on another host (tools/remote): its messages go to the Zulip
+# bridge's outbox, never typed here (docs/zulip-bridge.md).
+st_remote() {
+  TEAM_REMOTE=$st_dir/remote
+  export TEAM_REMOTE
+  remote=$TEAM_REMOTE
+  printf 'far\tbt-sbx\nlead\tbt-sbx\n' > "$TEAM_REMOTE"
+  check "send from the lead to a remote seat says it goes via the bridge" lead_prints "queued for to-far via the Zulip bridge (bt-sbx)" send far "selftest remote one"
+  check "... and leaves it in its outbox, sent by the lead" outbox_holds to-far "from=lead" "selftest remote one"
+  check "... and starts no deliverer, queues nothing to type" no_queue to-far
+  check "report to a remote lead is accepted" sh "$self" report "a7: selftest remote two"
+  check "... sent by that seat" outbox_holds lead "from=a7" "a7: selftest remote two"
+  check "send to a remote seat with no sender is refused, saying so" refused_with "no sender" send far "selftest remote three"
+  check "status lists an outbox message, saying no bridge runs" status_says_bridge "VIA BRIDGE to-far/out/" "NO BRIDGE"
+  if [ "$(id -u)" != 0 ]; then
+    chmod 000 "$TEAM_REMOTE"
+    check "send refuses when tools/remote cannot be read, naming it" refused_with "cannot read $TEAM_REMOTE" send far "selftest remote four"
+    chmod 644 "$TEAM_REMOTE"
+  fi
+  rm -f "$TEAM_REMOTE"
+  unset TEAM_REMOTE
+}
+lead_prints() { # line command...: as prints_line, run as the lead
+  want=$1; shift
+  TEAM_ROLE=lead sh "$self" "$@" 2>&1 | grep -qxF -- "$want"
+}
+outbox_holds() { # target first-line text
+  for f in "$spool/$1"/out/*; do
+    [ -f "$f" ] && [ "$(head -1 "$f")" = "$2" ] && [ "$(tail -n +2 "$f")" = "$3" ] && return 0
+  done
+  return 1
+}
+no_queue() { ! ls "$spool/$1/q" 2> /dev/null | grep -q . && [ ! -e "$spool/$1/deliver.lock" ]; }
+status_says_bridge() { sh "$self" status 2> /dev/null | grep -F "$1" | grep -qF "$2"; }
+
 st_refresh() {
   cat > "$t/box-pi" <<'BOX'
 #!/usr/bin/env bash
@@ -1307,6 +1376,7 @@ STUB
 
   st_refresh
   st_doctor
+  st_remote
 
   if [ "$st_fails" -eq 0 ]; then echo "selftest passed"; else echo "selftest: $st_fails failed"; return 1; fi
 }
@@ -1440,6 +1510,15 @@ status)
     [ -f "$f" ] && printf 'FAILED %s: %s\n' "${f#"$spool"/}" "$(head -1 "$f" | cut -c1-100)"
   done
   now=$(date +%s)
+  # Messages for seats on another host, waiting for the Zulip bridge.
+  nobridge=' (NO BRIDGE running: tools/zulip-bridge <conf>)'
+  bp=$(cat "$spool/bridge.lock/pid" 2> /dev/null) && kill -0 "$bp" 2> /dev/null && nobridge=''
+  for f in "$spool"/*/out/*; do
+    [ -f "$f" ] || continue
+    age=$(mtime "$f") || age=''
+    case $age in '' | *[!0-9]*) age='age unreadable' ;; *) age="$(((now - age) / 60))m" ;; esac
+    printf 'VIA BRIDGE %s, %s%s\n' "${f#"$spool"/}" "$age" "$nobridge"
+  done
   for f in "$spool"/*/q/*; do
     [ -f "$f" ] || continue
     target=${f#"$spool"/}

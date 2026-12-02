@@ -12,7 +12,7 @@ A way to run software work with a team of [Pi](https://github.com/earendil-works
 Clone it beside the project, at a release tag, and point your agents at it by path ([docs/kickoff.md](docs/kickoff.md) has every step):
 
 ```sh
-git clone --branch v2.25.2 https://github.com/matias-pizarro/agentic_workflow.git <root>/agentic_workflow
+git clone --branch v2.26.0 https://github.com/matias-pizarro/agentic_workflow.git <root>/agentic_workflow
 ```
 
 Install a skill globally with the [skills CLI](https://github.com/vercel-labs/skills), which asks which agents to install it for:
@@ -25,7 +25,7 @@ npx skills@latest add matias-pizarro/agentic_workflow -g --skill <name>
 
 ## What the install puts in pi
 
-`node tools/extensions/install.mjs` (below) installs the team's extensions and prompt templates into `~/.pi/agent/`. [docs/commands.md](docs/commands.md) lists each, with where each command is typed and which file provides it. The commands:
+`node tools/extensions/install.mjs` (below) installs the team's extensions and prompt templates into `~/.pi/agent/`, writes the layout guideline ([docs/writing.md](docs/writing.md)) into `~/.pi/agent/AGENTS.md`, and sets `subagents.defaultInheritGlobalContext` in `settings.json` so subagents get it too. [docs/commands.md](docs/commands.md) lists each, with where each command is typed and which file provides it. The commands:
 
 | Command | What it does |
 |---|---|

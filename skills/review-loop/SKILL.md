@@ -52,10 +52,11 @@ A turn whose review has any finding, low included, is followed by another turn; 
    - the prior response file by path and its finding count, read from the file, with the disposition-table instruction naming that count; on a first run, omit both;
    - the brief's do-not-re-raise list plus any deliberate choice recorded in the prior response and any finding this loop sent to the backlog;
    - a check for whatever this turn changed that the brief's standing checks do not name;
-   - these two checks, verbatim, beside the brief's standing checks:
+   - these three checks, verbatim, beside the brief's standing checks:
      ```
      - over-build, a finding of the same weight as a gap: code, a check, an option, a test or a criterion that the scope the user asked for, or a simpler design, makes unnecessary, above all a check of state before a step that is already idempotent; name what to delete;
      - for every finding, its impact, high, medium or low, by what goes wrong against the threshold that matters, absolute value first, and for whom if it stays; and drift: whether it sits in lines an earlier round of this loop added or changed, or in a check an earlier round of this loop also found a gap in, naming that round;
+     - layout (rules.md rule 17, docs/writing.md): whether each text the change writes for people shows its structure at a glance, by headings, lists and bold labels, with the point first and no paragraph or bullet past about five lines;
      ```
    - the round number, with the instruction to title the report `# Na. <title> (<loop> round <k>)`, N and k written out;
    - the brief's Sources section, its `Read them against:` line and list kept as they are.
