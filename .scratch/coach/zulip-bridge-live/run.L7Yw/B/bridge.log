@@ -1,0 +1,12 @@
+zulip-bridge: 06:31:46 running for bt-sbx on sandbox-host-1-1, pid 94393; lifecycle=yes
+zulip-bridge: 06:31:52 message 1203 from lead@bt-host delivered to bt-beta
+zulip-bridge: 06:31:55 posted lead/out/1796189512.85627 as bt-beta to lead
+zulip-bridge: 06:32:06 message 1205 from lead@bt-host delivered to bt-beta
+zulip-bridge: 06:32:08 message 1206 from lead@bt-host delivered to bt-beta
+zulip-bridge: 06:32:14 lifecycle message 1208 from user id 10: Refused: a new seat's name is lowercase letters only.
+zulip-bridge: 06:32:15 lifecycle message 1211 from user id 10: Refused: the working directory and the task file must be under /agents/sessions/freebsd/sandbox/worktrees/aw/feat/zulip-bridge/.scratch/coach/zulip-bridge-live/run.L7Yw/B/root, never under /shared.
+zulip-bridge: 06:32:17 lifecycle message 1213 from user id 10: Refused: the verbs are "spawn <name> <cwd> <task file>", "refresh <seat>" and "retire <seat>".
+zulip-bridge: 06:32:33 lifecycle message 1216 from user id 10: spawned gamma (session c6609e85-ee11-11f1-8523-dc97ba3db940)
+zulip-bridge: 06:32:47 message 1218 from lead@bt-host delivered to bt-beta
+zulip-bridge: 06:32:59 running for bt-sbx on sandbox-host-1-1, pid 99775; lifecycle=yes
+zulip-bridge: 06:33:00 ignored message 1219 to bt-beta from user id 10: not the user, not a team bot
