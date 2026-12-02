@@ -32,37 +32,47 @@ The repo holds:
 
 ## What the process is
 
-You give a goal. A long-running Pi session, the **lead**, holds it and turns it into work. Each piece of work goes to an agent of its own, a **seat**, which writes the code, runs it for real on a machine you can afford to lose, gets an independent review, and brings every question back to you through the lead. The lead keeps a dated record of every decision in a **wiki**, a git repository of markdown pages. That record lets a restarted lead, or the next project, pick up where things stood.
+You give a goal. A long-running Pi session, the **lead**, holds it and turns it into work. Each piece of work goes to an agent of its own, a **seat**, which writes the code, runs it for real on a machine you can afford to lose, gets an independent review, and brings every question back to you through the lead.
+
+The lead keeps a dated record of every decision in a **wiki**, a git repository of markdown pages. That record lets a restarted lead, or the next project, pick up where things stood.
 
 It produces good work when three things hold:
 
-1. **You size the work before it starts.** Each ticket gets a ceremony tier (the table below). The tier is your call, made on the lead's question.
-2. **Reality checks the work before reviewers do.** Every ticket with something to run first runs for real on an expendable host. The review comes after.
+1. **You size the work before it starts.** Each work item gets a ceremony tier (the table below). The tier is your call, made on the lead's question.
+2. **Reality checks the work before reviewers do.** Every work item with something to run first runs for real on an expendable host. The review comes after.
 3. **Everything stays visible.** Every review finding, every running cost and every sign of drift reaches you. Nothing is hidden to save you time.
 
-It goes wrong in one recognisable way: work grows past what you asked for, one reasonable-sounding "yes" at a time. On the project this playbook comes from, "a script to install Pi" became two tickets and 22 review rounds, with 1,700 lines in the first ticket alone. What was wanted was 15 commands typed by hand. The scope grew through the lead's recommendations, which the operator accepted 53 times out of 53. Most of the rules below exist to stop that.
+It goes wrong in one recognisable way: work grows past what you asked for, one reasonable-sounding "yes" at a time.
+
+On the project this playbook comes from, "a script to install Pi" became two tickets and 22 review rounds, with 1,700 lines in the first ticket alone. What was wanted was 15 commands typed by hand. The scope grew through the lead's recommendations, which the operator accepted 53 times out of 53. Most of the rules below exist to stop that.
 
 ## The roles
 
 | Role | Who | Owns | Never |
 |---|---|---|---|
 | **Operator** | you | the goal, every tier, every scope and spend decision, every review finding's answer, anything outward-facing (a push, a publication, money) | is asked for a fact an agent could look up |
-| **Lead** | one Pi session running the `chief-of-staff` skill, its working directory in the wiki | the wiki and task files; asking you questions, relaying answers, recording decisions | edits project files or commits in the project repo; grows scope |
-| **Seat** | one Pi session per workflow, in its own tmux window, started by the lead: a **coordinator** keeping one dimension of the team consistent (Architecture, Methodology, Docs, Security; the Lead is the fifth), or a **builder** that designs, builds and maintains one area of components (rule 16) | every edit and commit for its task, its review loop, its report | decides for you; claims a choice of its own was yours |
-| **Worker** | a subagent a seat starts (with `pi-subagents`), e.g. one implementer per ticket in its own git worktree | one ticket or one investigation | outlives its task |
+| **Lead** | one Pi session running the `chief-of-staff` skill, its working directory in the wiki | the wiki and briefs; asking you questions, relaying answers, recording decisions | edits project files or commits in the project repo; grows scope |
+| **Seat** | one Pi session per workflow, in its own tmux window, started by the lead: a coordinator or a builder (below the table) | every edit and commit for its task, its review loop, its report | decides for you; claims a choice of its own was yours |
+| **Worker** | a subagent a seat starts (with `pi-subagents`), e.g. one implementer per work item in its own git worktree | one work item or one investigation | outlives its task |
 | **Reviewer** | a different model from the writer's (e.g. GPT reviewing Claude's code), started by the `review-loop` or `code-review` skill | a findings report | edits files |
 
-Why a lead who edits nothing: when the lead fixes things by hand, nobody reviews them and its context fills with detail it needs for deciding. A commit guard enforces it (see [kickoff.md](kickoff.md)).
+Seats are of two kinds (rule 16):
 
-Why a separate reviewer model: a second model has different blind spots, and reading a diff with no exploration to do is cheap.
+- **A coordinator** keeps one dimension of the team consistent: Architecture, Methodology, Docs, Security; the Lead is the fifth.
+- **A builder** designs, builds and maintains one area of components.
+
+The reasons behind two of the roles:
+
+- **Why a lead who edits nothing:** when the lead fixes things by hand, nobody reviews them and its context fills with detail it needs for deciding. A commit guard enforces it (see [kickoff.md](kickoff.md)).
+- **Why a separate reviewer model:** a second model has different blind spots, and reading a diff with no exploration to do is cheap.
 
 ## How work flows
 
 1. **Goal.** You state it; the lead records it, dated, in the wiki's `goal.md`.
 2. **Sizing.** For each piece of work the lead asks `❓ CS-Q1 – Size <work> as <tier>?`, quoting your words and saying what each tier would build. It recommends the lowest tier your words allow. You answer.
-3. **Task file.** The lead writes a short task file whose first line records your choice, `Ceremony: script (the operator, "yes", 14 Nov 09:57)`. The team script refuses a task file without that line. The lead then starts a seat on it.
-4. **Plan, if the work is big.** The seat runs `grill-with-docs` with you to settle the design, then `to-spec` and `to-tickets`, which write a spec and one ticket file per slice, each with its blocking tickets. Small work skips this.
-5. **Build and run.** The seat builds (`implement` for one ticket; `implement-spec` for a spec, with one worker per ticket in parallel) and runs it live on an expendable host, by trial and error, until it works.
+3. **Brief.** The lead writes a short brief, a file whose first line records your choice, `Ceremony: script (the operator, "yes", 14 Nov 09:57)`. The team script refuses a brief without that line. The lead then starts a seat on it.
+4. **Plan, if the work is big.** The seat runs `grill-with-docs` with you to settle the design, then `to-spec` and `to-tickets`, which write a spec and one work item per slice in the project's tracker (`docs/agents/issue-tracker.md`), each with the work items blocking it. Small work skips this.
+5. **Build and run.** The seat builds (`implement` for one work item; `implement-spec` for a spec, with one worker per work item in parallel) and runs it live on an expendable host, by trial and error, until it works.
 6. **Review**, as the tier says: none, one pass, or the review loop. Each round's summary comes to you through the lead.
 7. **Merge.** The seat merges the integration branch into its own and resolves any conflict there, and code changed since its last live run runs live again; then the branch merges into the integration branch. Pushing waits for your go.
 8. **Record.** The lead adds dated lines to the wiki: what you decided, with your words and the time.
@@ -82,7 +92,7 @@ Why a separate reviewer model: a second model has different blind spots, and rea
 | `full` | code an agent can reach or trigger, that runs as root for agents, or that spends money or holds credentials unattended | acceptance criteria, a table of what a failure at each step leaves, reads of system state that say yes, no or failed | the review loop |
 | `none` | other work with no code | the document | as you choose |
 
-A `docs`, `checklist` or `script` ticket says in one sentence what a failure leaves and what to do ("nothing harmful; rerun" is common); a `full` ticket carries the step-by-step failure table instead. Adopting code that already works, by moving it, generalising it or putting it under review, is a ticket of its own with its own tier. Expect to tune the tiers as you learn.
+A `docs`, `checklist` or `script` work item says in one sentence what a failure leaves and what to do ("nothing harmful; rerun" is common); a `full` work item carries the step-by-step failure table instead. Adopting code that already works, by moving it, generalising it or putting it under review, is a work item of its own with its own tier. Expect to tune the tiers as you learn.
 
 ### Reading a review summary
 
@@ -92,7 +102,20 @@ Every round's summary opens with its running cost:
 install-pi · code round 4 · findings so far 9 · questions so far 7
 ```
 
-Then, when it applies, a drift question comes first (see rule 7). Then each finding, rated for impact (high, medium or low, by what goes wrong against the threshold that matters, such as a requirement or a deadline, and for whom, if it stays) and for effort (very low to high). Each finding offers three answers: **fix**, **delete** (remove the code the finding sits in) or **backlog** (park it in the project's `.scratch/backlog.md`). The summary recommends fixing the few findings that carry most of the harm, and fixing now any minor one that costs a word or a line; only minor findings with real effort are recommended for the backlog. You can overrule any of it.
+Then come:
+
+- **A drift question,** first, when it applies (see rule 7).
+- **Each finding,** rated:
+    - for impact: high, medium or low, by what goes wrong against the threshold that matters, such as a requirement or a deadline, and for whom, if it stays;
+    - for effort: very low to high.
+
+Each finding offers three answers:
+
+- **fix**;
+- **delete:** remove the code the finding sits in;
+- **backlog:** park it in the project's `.scratch/backlog.md`.
+
+The summary recommends fixing the few findings that carry most of the harm, and fixing now any minor one that costs a word or a line; only minor findings with real effort are recommended for the backlog. You can overrule any of it.
 
 ## How to answer
 
@@ -108,7 +131,7 @@ It runs as root on agents' behalf (threat model); script would skip the failure 
 - **`no`**, or your own words, rejects or changes it. Answers in your own words are the ones that steer.
 - **`ok`** means "I trust you on this because it sounds reasonable, but I lack a full understanding of the question." The lead records it as such and re-explains it before anything hard to reverse is built on it.
 - **`why?`** is always a valid answer. Asking it has repeatedly turned up a recommendation the lead could not defend.
-- Answer several at once by ID: `CS-Q3: yes, RT-Q2: no, keep both`.
+- **Several at once:** answer by ID: `CS-Q3: yes, RT-Q2: no, keep both`.
 
 You may type into any agent's pane. A go given there counts; the agent quotes your words and the time to the lead.
 
@@ -117,7 +140,7 @@ You may type into any agent's pane. A go given there counts; the agent quotes yo
 [rules.md](rules.md) is the one full statement of the rules, numbered as here. This list gives each rule's reason.
 
 0. **The rules override broader skill defaults.** *Why: the installed skills were written for other teams; some fix every finding, run reviews regardless of tier, or act on retro proposals without asking.*
-1. **You choose each ticket's ceremony tier, before it is written.** *Why: left alone, the full ceremony becomes everyone's habit, and a 15-command job gets two tickets and 22 review rounds.*
+1. **You choose each work item's ceremony tier, before it is written; an agent sets the tier of a work item it creates, for review.** *Why: left alone, the full ceremony becomes everyone's habit, and a 15-command job gets two tickets and 22 review rounds.*
 2. **Live run first, on an expendable host; no fakes where a live test is practical.** *Why: on install-pi the first real run found, in minutes, the one gap six review rounds had missed; and a test against invented tool output passed a check that then rejected a working host.*
 3. **Every sandbox and agent is assumed compromised.** *Why:*
     - *agents did run host commands by accident (a shell heredoc slip ran lines of a file as root commands; none took effect); damage stays small only where the environment is built for it;*
@@ -151,11 +174,10 @@ You may type into any agent's pane. A go given there counts; the agent quotes yo
 13. **Outward-facing steps wait for your go.** *Why: a push, a publication or money spent cannot be taken back.*
 14. **A change to a check, not the code, is flagged loudly and asked; a new check must first fail on the broken code.** *Why: changing a check to make it pass is the easiest way to hide a real failure, and a weakened check silently weakens everything resting on it.*
 15. **An unattended window is opened and ended by you; in it, agents never cross a fixed floor, write each change's undo first, and hold rather than improvise.** *Why:*
-    - *on the project's two overnight rehearsals:*
-        - *the terms were written fresh each night, so you had to widen them at 01:11;*
-        - *a relaxation with no undo kept production reachable from every agent for 21 hours;*
-        - *seats went idle within an hour and a half, held by unanswered questions, with no other work queued;*
-        - *confirming the night's assumptions, gathered pane by pane, and merging its work took the whole morning, 07:27 to 12:34;*
+    - *on the project's two overnight rehearsals, the terms were written fresh each night, so you had to widen them at 01:11;*
+    - *on those rehearsals, a relaxation with no undo kept production reachable from every agent for 21 hours;*
+    - *on those rehearsals, seats went idle within an hour and a half, held by unanswered questions, with no other work queued;*
+    - *on those rehearsals, confirming the night's assumptions, gathered pane by pane, and merging its work took the whole morning, 07:27 to 12:34;*
     - *during the day, a probe that tripped a firewall's brute-force rule locked agents out until you rebooted the server, and a routine rerun upgraded a database under its running server: unattended, the first would have waited for you anyway, and an improvised fix to the second would have been an unreviewed production change at night;*
     - *the stop covers what lasts or is shared, not a seat's own throwaway: stopping trial and error there at the first failing check would end the night's work without protecting anything (the operator, "we should not stop at first failure", 28 Nov 2026 01:22).*
 16. **One seat designs, builds and maintains its component; coordinators keep one dimension each; builders roll on and off with their work.** *Why:*
@@ -163,7 +185,8 @@ You may type into any agent's pane. A go given there counts; the agent quotes yo
     - *a single source of truth per dimension, held by one coordinator, keeps builders from drifting apart on names, interfaces, process, docs and secrets;*
     - *builders on demand keep the team as small as its live work (the operator, 20:58); a builder rolling off leaves its check-out and current READMEs so the next one can pick its components up (21:00);*
     - *your words on a builder's component, given in a coordinator's pane, were asked about by both seats and answered both ways (26 to 27 Nov); the builder, who knows the component, asks;*
-    - *Docs heard of a change only when asked to look: after the 21 Nov 2026 cutover the playbook's overview described the old production for six days, every page accurate when merged; so a merge that removes a fact a doc states waits on Docs' check, Architecture sends Docs the facts it changes, and Docs reads the docs weekly (the operator, "accountable for the freshness of documentation ... does not write for them but keeps them honest and up to date", 27 Nov 21:29).*
+    - *Docs heard of a change only when asked to look: after the 21 Nov 2026 cutover the playbook's overview described the old production for six days, every page accurate when merged;*
+    - *so a merge that removes a fact a doc states waits on Docs' check, Architecture sends Docs the facts it changes, and Docs reads the docs weekly (the operator, "accountable for the freshness of documentation ... does not write for them but keeps them honest and up to date", 27 Nov 21:29).*
 17. **Text shows its structure by its layout, at a glance.** *Why:*
     - *in your words: "text commited by the agents should leverage layout to express structure and hierarchy. A first visual eyeball should convey that structure. It should be easy to read for humans" (29 Nov 2026 19:11);*
     - *agents' texts were too often walls, like a team's goal written as one 14-sentence paragraph;*

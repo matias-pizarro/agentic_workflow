@@ -30,7 +30,12 @@ First, the lead finds out what each seat needs to reach its targets without the 
     - relaxations it needs, each with its undo and who runs it;
     - its fallback queue if blocked.
 3. **Review across seats.** The project's architecture seat, or the lead where there is none, reviews the lists together for conflicts: files two seats change, address or name clashes, steps nobody owns, and anything that would need rule 15's floor. Its findings go to the lead.
-4. **One list for the operator.** The lead consolidates the lists and the review into one, grouped as: things for the operator to do before leaving; answers to give; items that cannot be granted (the floor, or the review's conflicts left open). That list opens the grill, and each item in it is answered there.
+4. **One list for the operator.** The lead consolidates the lists and the review into one, grouped as:
+    - things for the operator to do before leaving;
+    - answers to give;
+    - items that cannot be granted (the floor, or the review's conflicts left open).
+
+    That list opens the grill, and each item in it is answered there.
 
 At the start, every need still unmet is recorded in the ledger's terms as not granted, and that seat's target drops to its fallback queue.
 
@@ -47,7 +52,10 @@ The lead turns the intent and the readiness list into terms with a short grill, 
 - **The queue.** Per seat, where its next independent item comes from when its work is blocked (e.g. the board's Ready column, a named list).
 - **Recovery** allowed beyond a change's own undo, e.g. a server reboot.
 - **Relaxations.** Anything loosened for the window, each with its undo and who runs it.
-- **Temporary credentials.** Which seats may make credentials for their work and tests, of which kind (WireGuard peers, ssh keys, API tokens), on which hosts or accounts, and how narrow (a peer's AllowedIPs, a token's scopes). None unless granted. Made in the agents' environment, they count as compromised (rule 3): for the window only, never kept.
+- **Temporary credentials.** Which seats may make credentials for their work and tests:
+    - of which kind (WireGuard peers, ssh keys, API tokens), on which hosts or accounts, and how narrow (a peer's AllowedIPs, a token's scopes);
+    - none unless granted;
+    - made in the agents' environment, they count as compromised (rule 3): for the window only, never kept.
 
 The floor in rule 15 is not on the list: no answer grants it.
 
@@ -55,11 +63,20 @@ The lead then repeats the terms back as one block, writes them at the top of the
 
 ## Start
 
-The lead records the start time in the ledger and sends each taking-part seat one message: the window has started, rule 15 applies, the terms and the ledger are at `<path>`. Relaxations are made first, each as a ledger line with its undo. A grill question unanswered at the start grants nothing; the lead lists it in the ledger's terms as not granted, as it does each readiness need still unmet, whose seat's target drops to its fallback queue.
+1. **The message:** the lead records the start time in the ledger and sends each taking-part seat one message: the window has started, rule 15 applies, the terms and the ledger are at `<path>`.
+2. **Relaxations** are made first, each as a ledger line with its undo.
+
+A grill question unanswered at the start grants nothing. The lead lists it in the ledger's terms as not granted, as it does each readiness need still unmet, whose seat's target drops to its fallback queue.
 
 ## The ledger
 
-One page per window in the project's wiki, `window-<yyyy-mm-dd>-<hhmm>.md` (the start's date and time), linked from `index.md`. At the top: the intent and the grill's answers, each with the operator's words and time; the terms block; the start, and later the end. Then one line per change, written by the lead from the seat's report at the time of the change:
+One page per window in the project's wiki, `window-<yyyy-mm-dd>-<hhmm>.md` (the start's date and time), linked from `index.md`. At the top:
+
+- the intent and the grill's answers, each with the operator's words and time;
+- the terms block;
+- the start, and later the end.
+
+Then one line per change, written by the lead from the seat's report at the time of the change:
 
 | # | Time | Seat | What changed | Where (commit, resource, host) | Rests on (assumption IDs) | Undo (steps; who) | State (the read; its time) |
 |---|---|---|---|---|---|---|---|
@@ -68,7 +85,10 @@ A later state is added as a dated note on the line; the old one stays (rule 11).
 
 ## Temporary credentials
 
-A seat granted temporary credentials makes each one as a ledger line: what, where, its scope, and its undo (removing the peer or key on the server or account side, then deleting the local copy), written before it is made. Once the work it served is done, the seat retires it with that undo and reports the read showing it gone on the server or account side: a private key left in the jail opens nothing once its peer or key is removed there. A credential shared by several seats is retired at the window's end, never by the first seat to finish. The floor still holds: no WireGuard, ssh or firewall change on a host reached only that way without a second path tested first.
+- **Making one:** a seat granted temporary credentials makes each one as a ledger line: what, where, its scope, and its undo (removing the peer or key on the server or account side, then deleting the local copy), written before it is made.
+- **Retiring it:** once the work it served is done, the seat retires it with that undo and reports the read showing it gone on the server or account side. A private key left in the jail opens nothing once its peer or key is removed there.
+- **Shared credentials:** a credential shared by several seats is retired at the window's end, never by the first seat to finish.
+- **The floor still holds:** no WireGuard, ssh or firewall change on a host reached only that way without a second path tested first.
 
 ## During the window
 
@@ -87,6 +107,9 @@ A seat granted temporary credentials makes each one as a ledger line: what, wher
     4. **Waiting for you**: the `/open-questions` table (pane, IDs), most critical first, then each pane's assumptions, grouped so each pane can take "yes to all".
     5. **Not done**: the queue items left, and why.
     6. **To undo regardless**: the ledger's list.
-4. **Close.** For each open group in "To undo regardless", such as rotating the window's keys, the lead asks `❓ CS-Qn – Size <the undo> as <tier>?` (rule 1). Each group stays in every morning report and every lead handoff until a read closes it. Nothing is rotated unattended, apart from the temporary credentials retired as above. Where the work still needs access after the window, the lead asks the operator to make the long-term credentials outside the agents' environment.
+4. **Close.**
+    - **Each open group** in "To undo regardless", such as rotating the window's keys: the lead asks `❓ CS-Qn – Size <the undo> as <tier>?` (rule 1). Each group stays in every morning report and every lead handoff until a read closes it.
+    - **Nothing is rotated unattended,** apart from the temporary credentials retired as above.
+    - **Access after the window:** where the work still needs it, the lead asks the operator to make the long-term credentials outside the agents' environment.
 
 The window's grants lapse at its end: from then, the attended rules apply, and the rewind of any change is the operator's choice, made from section 3.

@@ -12,7 +12,7 @@ A question is answered when the operator replied to its ID (or to "yes to all", 
 Order them:
 1. most critical first: high, then medium, then low, by what goes wrong, and for whom, while it stays unanswered;
 2. then, among equally critical ones, the one blocking work soonest first (your next step, another seat's, a merge or a release), and the one that blocks nothing yet last;
-3. then, among equally blocking ones, keep related questions together (same topic, same ticket, or one answer depending on another), not in random order.
+3. then, among equally blocking ones, keep related questions together (same topic, same work item, or one answer depending on another), not in random order.
 
 Above each question, print one line with its criticality and what it blocks, starting with 🔴 for high, 🟠 for medium or 🟡 for low, as plain text (not in backticks), e.g. `🔴 high · blocks the production switch` or `🟡 low · blocks nothing yet`. The pane colours that line's text to match.
 
