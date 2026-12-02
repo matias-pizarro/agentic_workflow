@@ -10,7 +10,16 @@
 // (the session ledger's start and stop lines), refresh.ts (the /refresh
 // command) and beep.ts (/beep-from and /mute), for the main session only too. It also copies
 // the prompt templates in
-// tools/prompts/ (e.g. /open-questions) into ~/.pi/agent/prompts/. Safe to
+// tools/prompts/ (e.g. /open-questions) into ~/.pi/agent/prompts/, and the
+// layout guideline, docs/writing.md's section between its two markers, into
+// ~/.pi/agent/AGENTS.md, Pi's global context file (rules.md rule 17): the
+// block between the same markers there is replaced, or appended when absent,
+// and any other text in that file is kept; it is written through a symlink,
+// keeps the file's mode, and is left alone when nothing changes; it warns when
+// another context file in ~/.pi/agent would hide it. settings.json's
+// subagents.defaultInheritGlobalContext is set true, so subagents and workers,
+// which pi-subagents otherwise strips of global context, get it too (CO-Q53).
+// Safe to
 // rerun: the copies overwrite, the path is added only once, and what is gone
 // stays gone. pi sessions already running load them at their next start or
 // /reload: it ends by listing the tmux panes running pi, each needing /reload
@@ -18,7 +27,7 @@
 //
 // Run: node tools/extensions/install.mjs
 import { spawnSync } from "node:child_process";
-import { chmodSync, copyFileSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { chmodSync, copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, realpathSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -47,16 +56,61 @@ mkdirSync(join(agent, "prompts"), { recursive: true });
 const templates = readdirSync(prompts).filter((name) => name.endsWith(".md"));
 for (const name of templates) copyFileSync(join(prompts, name), join(agent, "prompts", name));
 
+const start = "<!-- agentic_workflow:writing:start -->";
+const end = "<!-- agentic_workflow:writing:end -->";
+const between = (text, where) => {
+	const a = text.indexOf(start);
+	const b = text.indexOf(end);
+	if (a < 0 || b < a || text.indexOf(start, a + 1) >= 0 || text.indexOf(end, b + 1) >= 0)
+		throw new Error(`install: ${where} must hold each writing marker exactly once, start before end`);
+	return [a, b + end.length];
+};
+const named = join(agent, "AGENTS.md");
+// Through a symlink, the file it points to is rewritten, and the link kept.
+const context = existsSync(named) ? realpathSync(named) : named;
+let guideline = `the layout guideline written to ${named}`;
+// Pi takes one context file per directory, these before AGENTS.md (its docs/configuration.md).
+const hiding = ["AGENTS.override.md", "AGENTS.MD", "CLAUDE.md", "CLAUDE.MD"].filter((name) => readdirSync(agent).includes(name));
+if (hiding.length) console.error(`install: warning: ${hiding.join(", ")} in ${agent} may hide AGENTS.md from pi; move the guideline there or remove it`);
+try {
+	const writing = readFileSync(join(dirname(fileURLToPath(import.meta.url)), "..", "..", "docs", "writing.md"), "utf8");
+	const [ws, we] = between(writing, "docs/writing.md");
+	const block = writing.slice(ws, we);
+	let current = "";
+	try {
+		current = readFileSync(context, "utf8");
+	} catch (error) {
+		if (error.code !== "ENOENT") throw error;
+	}
+	let next;
+	if (current.includes(start) || current.includes(end)) {
+		const [cs, ce] = between(current, context);
+		next = current.slice(0, cs) + block + current.slice(ce);
+	} else next = current ? `${current.replace(/\n*$/, "\n\n")}${block}\n` : `${block}\n`;
+	if (next === current) guideline = `the layout guideline already in ${named}`;
+	else {
+		writeFileSync(`${context}.new`, next);
+		if (current) chmodSync(`${context}.new`, statSync(context).mode);
+		renameSync(`${context}.new`, context);
+	}
+} catch (error) {
+	// The rest still installs; the exit status says this part failed.
+	console.error(error.message);
+	process.exitCode = 1;
+	guideline = `the layout guideline NOT written to ${context}`;
+}
+
 const file = join(agent, "settings.json");
 const settings = JSON.parse(readFileSync(file, "utf8"));
 settings.subagents ??= {};
 const list = (settings.subagents.defaultSubagentOnlyExtensions ?? []).filter((path) => path !== heredoc);
 if (!list.includes(target)) list.push(target);
 settings.subagents.defaultSubagentOnlyExtensions = list;
+settings.subagents.defaultInheritGlobalContext = true;
 writeFileSync(`${file}.new`, `${JSON.stringify(settings, null, 2)}\n`);
 chmodSync(`${file}.new`, statSync(file).mode);
 renameSync(`${file}.new`, file);
-console.log(`install: ${target}, ${colours}, ${draft}, ${unattended}, ${mainOnly.join(", ")} copied, ${heredoc} removed; ${file} lists only guards.ts in subagents.defaultSubagentOnlyExtensions; prompts copied to ${join(agent, "prompts")}: ${templates.join(" ")}`);
+console.log(`install: ${target}, ${colours}, ${draft}, ${unattended}, ${mainOnly.join(", ")} copied, ${heredoc} removed; ${file} lists only guards.ts in subagents.defaultSubagentOnlyExtensions and sets subagents.defaultInheritGlobalContext; prompts copied to ${join(agent, "prompts")}: ${templates.join(" ")}; ${guideline}`);
 
 // The panes running pi: the pane's process is pi itself (`exec pi`, as team.sh
 // starts seats), or a direct child of it (pi run from the pane's shell, as in

@@ -1,6 +1,6 @@
 # Commands, prompt templates and extensions
 
-What `node tools/extensions/install.mjs` puts in pi, and the commands you type in a pane. Read from the code at integration `54852b7` (18 Nov 2026). The README lists the commands in one line each and links here.
+What `node tools/extensions/install.mjs` puts in pi, and the commands you type in a pane. It also writes the layout guideline ([writing.md](writing.md)) into `~/.pi/agent/AGENTS.md`, and sets `subagents.defaultInheritGlobalContext` in `settings.json` so subagents get it too. Read from the code at integration `54852b7` (18 Nov 2026). The README lists the commands in one line each and links here.
 
 ## Commands and tools
 
