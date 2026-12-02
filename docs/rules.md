@@ -177,6 +177,9 @@ STATUS seat=<name> state=<working|waiting-for-PM|waiting-for-seat|ready-for-lead
 - **A missed message:** before saying a seat missed a message, the lead checks `team.sh status` for it listed as `QUEUED`.
 - **Relaying a wait:** when relaying that a seat waits on the operator, the lead names the question's ID and the pane it is in. It relays only questions the operator can answer now: a question a seat has yet to ask is not relayed.
 - **Reports and sends:** seats report with `team.sh report "<name>: <one or two sentences> <pointer>"`, then end the turn. The lead sends with `team.sh send`, and relays a go only with `team.sh go`.
+- **Seats on another host:** a seat on another host is listed in `tools/remote`. The same commands reach it through the Zulip bridge ([zulip-bridge.md](zulip-bridge.md)):
+    - **Attribution:** what arrives that way is typed as `<seat>@<where>, via Zulip`, and is that seat's claim.
+    - **Gos:** a go over Zulip counts only as the user's own message, typed `the user, via Zulip`, never from a seat's bot.
 - **Releases and reloads:** a seat reads rules.md only when its session starts. After each release of this playbook whose CHANGELOG section has an **Act** line for seats, the lead sends every running seat that line with `team.sh send`, and, when the release changed an extension or a prompt template, asks each to reload in the turn that receives the request, with its `reload_runtime` tool, which takes effect when that turn ends. Any other request to reload (a new token, a changed setting) is taken the same way.
 - **After a host reboot,** the lead runs `team.sh doctor`, hands the operator the one fix block it prints, runs it again until it passes, then `team.sh revive --all`.
 - **Retiring:** before `team.sh retire <seat>`, the seat writes its check-out to `<root>/wiki/sources/checkouts/<yyyy-mm-dd>-<seat>.md`, following `<root>/agentic_workflow/tools/checkout.md`, and commits it in the wiki; then the lead retires it.
