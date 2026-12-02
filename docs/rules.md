@@ -203,7 +203,7 @@ STATUS seat=<name> state=<working|waiting-for-PM|waiting-for-seat|ready-for-lead
     - In a sandbox on another host, pages reach the operator's host through the shared volume, at the same path, `/shared/<project>/html/`: within about 10 s, and only while the operator's WireGuard peer laptop and rclone mount are up (the operator, 2 Dec 2026 20:14).
     - A jail has no speaker, so the signal sounds in no sandbox.
 - **In a sandbox:** a team runs in a sandbox only once the Sandboxes builder's mechanism for what is missing there (what carries its pages to the operator, as above; the signal through the attached terminal) has been shown working to the operator, or on the operator's answer to the lead's question naming what is missing there, for that sandbox session only, recorded with their words and time like a standing go (rule 13).
-    - **On another host, without the signal:** a sandbox on a host other than the operator's is exempt from the signal until the signal through the attached terminal is built (backlogged); its pages still have to reach the operator (the operator, 2 Dec 2026 20:15).
+    - **On another host, a standing decision:** until the signal through the attached terminal is built (backlogged), every sandbox on a host other than the operator's runs without the signal, its pages through `/shared/<project>/html/`, which was shown working to the operator on 2 Dec 2026 20:28; no question per sandbox session is asked for it (the operator, 2 Dec 2026 20:15 and 20:29).
 
 ### The lead's routine
 
