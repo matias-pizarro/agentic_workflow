@@ -2,6 +2,15 @@
 
 Every release of this repo, newest first, in the [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) format. Versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as `README.md` defines it for this repo: a major release asks a project to act, and its entries say how.
 
+## [2.29.0] - 2026-12-02
+
+### Changed
+
+- The playbook's wording is tracker-neutral: "work item" for "ticket", "brief" for "task file", Vikunja named only as an example; the kickoff points at the project's own `docs/agents/issue-tracker.md` (task 123; CO-Q102 (a), the operator, "yta", 2 Dec 22:36; CO-Q109, "yes", 23:43).
+- rules.md rule 1: the Ceremony line names its decider, `Ceremony: <tier> (<decider>, "<words>", <date> hh:mm)`, the operator or, for a fully agentic work item, the seat; a work item an agent creates gets its tier from that agent, recorded as its own choice for review; rule 5 quotes the same form. The operator's form stays valid (CO-Q103, "yta", 22:36; VW-Q35, VW-Q38).
+- Layout only, no claim changed: `README.md`, `docs/index.md`, `docs/kickoff.md`, `docs/rules.md` (each rule now a `### N. Title` section, numbers kept), `docs/unattended-windows.md`, `tools/checkout.md` and `tools/handoff.md` laid out to `docs/writing.md` (CS-Q174 (b), CS-Q175; CO-Q107, CO-Q111, "yes to the rest", 23:39; librarian's audit and doc check).
+- The layout guideline's "Applies to" and `/open-questions`' ordering line say "briefs" and "work item". **Act:** every seat: reload (`reload_runtime`) after the install, and read rules 1 and 5 again.
+
 ## [2.28.0] - 2026-12-02
 
 ### Added
