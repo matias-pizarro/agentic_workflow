@@ -48,6 +48,10 @@
 # tools/agents (git-ignored; TEAM_AGENTS overrides), and starts it without
 # TEAM_ROLE in its environment (the lead runs with TEAM_ROLE=lead, which the
 # untracked pre-commit hook of src refuses).
+# spawn, refresh and revive start a seat's pi with --model <model> when
+# tools/models (git-ignored; TEAM_MODELS overrides) has a line "<seat> <model>",
+# the model as pi's --model takes it (provider/id[:thinking]); # starts a
+# comment; "lead" names the lead. A seat with no line gets pi's default (CS-Q161).
 # send and report never type into a pane whose input box holds text (the user
 # may be mid-sentence there): the message goes to a spool (tools/spool/<target>/q),
 # and a background deliverer, one per target (mkdir lock), types the queued
@@ -79,6 +83,7 @@ spool=${TEAM_SPOOL:-$here/spool}
 wait_max=${TEAM_WAIT:-14400}
 poll=${TEAM_POLL:-3}
 agents=${TEAM_AGENTS:-$here/agents}
+models=${TEAM_MODELS:-$here/models}
 qids=${TEAM_QIDS:-$here/qids}
 ledger=${TEAM_LEDGER:-$here/ledger}
 handoffs=${TEAM_HANDOFFS:-$here/../sources/cos-archive}
@@ -376,14 +381,21 @@ session_exists() { # id
 # gets its content as the first message. TEAM_ROLE is cleared for the agent, and
 # PI_SUBAGENT_CHILD, which would leave its pane-writing extensions idle (CO-Q38).
 open_window() { # name cwd session-id [session name, prompt file]
-  tmux new-window -d -n "$1" -c "$2" "bash -ic $(q "unset TEAM_ROLE PI_SUBAGENT_CHILD; exec $(shift 2; pi_line "$@")")"
+  tmux new-window -d -n "$1" -c "$2" "bash -ic $(q "unset TEAM_ROLE PI_SUBAGENT_CHILD; exec $(n=$1; shift 2; pi_line "$n" "$@")")"
 }
 
-# The pi command line: a session id, then a session name and a first message
-# read from a file, when given.
-pi_line() { # session-id [session name, prompt file]
-  printf '%s --session-id %s' "$(q "$pi_cmd")" "$(q "$1")"
-  [ $# -lt 3 ] || printf ' --name %s "$(cat %s)"' "$(q "$2")" "$(q "$3")"
+# The seat's model in the map; empty when it has no line or there is no map.
+model_of() { # seat
+  [ ! -e "$models" ] || awk -v n="$1" '{ sub(/#.*/, "") } $1 == n && NF > 1 { print $2; exit }' "$models"
+}
+
+# The pi command line: the seat's model from the map, a session id, then a
+# session name and a first message read from a file, when given.
+pi_line() { # seat session-id [session name, prompt file]
+  printf '%s' "$(q "$pi_cmd")"
+  m=$(model_of "$1") && [ -z "$m" ] || printf ' --model %s' "$(q "$m")"
+  printf ' --session-id %s' "$(q "$2")"
+  [ $# -lt 4 ] || printf ' --name %s "$(cat %s)"' "$(q "$3")" "$(q "$4")"
 }
 
 # The session name a seat's new session gets (RF-Q8).
@@ -673,11 +685,11 @@ refresh_run() { # seat words source
   if [ "$seat" = lead ]; then
     cwd=$(tmux display -p -t "$pane" '#{pane_current_path}' 2> /dev/null) && [ -n "$cwd" ] ||
       refresh_end refresh-failed "respawn: the lead pane's directory cannot be read" "failed: respawn: the lead pane's directory cannot be read; old session $old_id kept"
-    cmd="bash -ic $(q "TEAM_ROLE=lead $(pi_line "$new_id" "$name" "$task"); exec bash")"
+    cmd="bash -ic $(q "TEAM_ROLE=lead $(pi_line lead "$new_id" "$name" "$task"); exec bash")"
   else
     r=$(record "$seat") && cwd=$(printf '%s\n' "$r" | cut -f2) && [ -n "$cwd" ] ||
       refresh_end refresh-failed "respawn: $seat's directory cannot be read from $agents" "failed: respawn: $seat's directory cannot be read from $agents; old session $old_id kept; the registry names the new session $new_id: team.sh revive $seat"
-    cmd="bash -ic $(q "unset TEAM_ROLE PI_SUBAGENT_CHILD; exec $(pi_line "$new_id" "$name" "$(compose_prompt "$seat" "$task")")")"
+    cmd="bash -ic $(q "unset TEAM_ROLE PI_SUBAGENT_CHILD; exec $(pi_line "$seat" "$new_id" "$name" "$(compose_prompt "$seat" "$task")")")"
   fi
   both="old session $old_id ($old_shown), new $new_id ($name)"
   err=$(tmux respawn-pane -k -t "$pane" -c "$cwd" "$cmd" 2>&1) ||
