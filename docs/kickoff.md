@@ -37,8 +37,8 @@ The team script runs from `<root>/agentic_workflow/tools/team.sh` and keeps its 
 - **`review-loop`** before v1.0.0 lacks the impact ratings, backlog, drift question and delete option.
 
 **The agent docs (step 5),** each short:
-- `AGENTS.md`, with this line, `<root>` written out as the real path: `Process rules: <root>/agentic_workflow/docs/rules.md, beside this repo's main checkout. Read them before any ticket, review or question.`;
-- `docs/agents/issue-tracker.md`: tickets as `.scratch/<feature>/issues/NN-<slug>.md`, shaped as [rules.md](rules.md) rule 1 says;
+- `AGENTS.md`, with this line, `<root>` written out as the real path: `Process rules: <root>/agentic_workflow/docs/rules.md, beside this repo's main checkout. Read them before any work item, review or question.`;
+- `docs/agents/issue-tracker.md`: where the project keeps its work items and how, each shaped as [rules.md](rules.md) rule 1 says: a tracker's board (Vikunja, for example), or files such as `.scratch/<feature>/issues/NN-<slug>.md`;
 - `.scratch/backlog.md`: an empty backlog;
 - `CODING_STANDARDS.md`: the judgement rules a reviewer enforces; anything mechanical goes in a hook instead;
 - an ADR for the threat model (every agent assumed compromised) and one for simplicity (no option, layer or generality without a concrete second case).
@@ -66,7 +66,7 @@ The same on a host and in a sandbox session, in a tmux window in `<root>/wiki`.
    ```
    /skill:chief-of-staff
    Goal: <one paragraph, in your words>.
-   Follow <root>/agentic_workflow/docs/rules.md. The wiki is <root>/wiki; the project is <root>/src; the team script is <root>/agentic_workflow/tools/team.sh. Every task file names the rules by that absolute path.
+   Follow <root>/agentic_workflow/docs/rules.md. The wiki is <root>/wiki; the project is <root>/src; the team script is <root>/agentic_workflow/tools/team.sh. Every brief names the rules by that absolute path.
    Start the wiki (index.md, goal.md), then ask me the sizing question for the first piece of work.
    ```
 
@@ -80,7 +80,7 @@ The same on a host and in a sandbox session, but for what rules.md's Team mechan
 
 12. 💬 **Name the seats.** Tell the lead the project's builder areas, a name for each (one lowercase, expressive word: GLOSSARY.md, "Seat name"), and which of them stay always on (rules.md rule 16). ⚙️ The lead spawns the coordinators, `architect`, `coach`, `librarian` and `heimdall`, and the always-on builders first; the other builders roll on when their area gets work.
 
-13. ⚙️ **Watch the first seat spawn.** Its task file's first line is `Ceremony: <tier> (the operator, "<your words>", <date> hh:mm)`. This shows its `STATUS` line:
+13. ⚙️ **Watch the first seat spawn.** Its brief's first line is `Ceremony: <tier> (the operator, "<your words>", <date> hh:mm)`. This shows its `STATUS` line:
     ```sh
     <root>/agentic_workflow/tools/team.sh status
     ```
@@ -89,7 +89,7 @@ The same on a host and in a sandbox session, but for what rules.md's Team mechan
 
 ## Signs it is working
 
-- The first ticket ran live on the expendable host before any review.
+- The first work item ran live on the expendable host before any review.
 - Every summary opens with its running-cost line.
 - Questions arrive one ID each, with a `➡️` you can accept with `yes`.
 
