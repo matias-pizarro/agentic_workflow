@@ -1,0 +1,4 @@
+ok   "STATUS seat=a state=idle open=0 pointer=ref;" -> "STATUS seat=a state=idle open=0 pointer=ref;"
+ok   "STATUS seat=a state=idle open=0 pointer=a;b" -> "STATUS seat=a state=idle open=0 pointer=a;b"
+ok   "STATUS seat=a state=waiting-for-PM for=PM open=1 worst=low ask=\"#{pane_id} ~ 'q'\"" -> "STATUS seat=a state=waiting-for-PM for=PM open=1 worst=low ask=\"#{pane_id} ~ 'q'\""
+ok   "STATUS seat=a state=idle open=0" -> "STATUS seat=a state=idle open=0"

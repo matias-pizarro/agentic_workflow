@@ -1,0 +1,6 @@
+ok   plain: "STATUS seat=a state=idle open=0 pointer=abc"
+ok   indented: "STATUS seat=a state=idle open=0"
+ok   backticks: "STATUS seat=a state=waiting-for-PM for=PM open=2 worst=low ask=\"CO-Q1\""
+ok   a literal backtick at the end, unwrapped: "STATUS seat=a state=idle open=0 pointer=ref`"
+ok   last wins: "STATUS seat=a state=done open=0"
+ok   none: undefined

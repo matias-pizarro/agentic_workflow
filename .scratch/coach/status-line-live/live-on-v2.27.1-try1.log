@@ -1,0 +1,6 @@
+19:02:57 FAIL @status-line after turn 1: ''
+19:03:04 FAIL @status-line after turn 2: ''
+19:03:24 FAIL (setup) could not scroll the pane back to the first line
+19:03:24      status row: seat1            STATUS seat=seat1 state=idle open=0 pointer=second-line
+19:03:24 ok   status prints the second, latest, line
+19:03:24 live run FAILED (3)
