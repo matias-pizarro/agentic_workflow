@@ -1,0 +1,9 @@
+15:05:09 plain at start: (claude-bridge) claude-fable-5-2 • medium
+15:05:09 slash at start: (claude-bridge) claude-opus-5-5 • high
+15:05:09 ext at start: (claude-bridge) claude-fable-5-2 • high
+15:05:14 slash after /model: (claude-bridge) claude-opus-5-5 • high
+15:05:17 ext, the model that answered its first message:    1 "model":"claude-fable-5-2" 
+15:05:38 plain after /reload: (claude-bridge) claude-fable-5-2 • medium
+15:05:38 slash after /reload: (claude-bridge) claude-opus-5-5 • high
+15:05:38 ext after /reload: (claude-bridge) claude-fable-5-2 • high
+15:05:38 done
