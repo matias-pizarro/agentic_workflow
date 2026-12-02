@@ -14,11 +14,15 @@
 #                                            each "❓ <ID>" it carries in tools/qids (TEAM_QIDS overrides) and
 #                                            refuses an ID registered to another seat, naming it;
 #                                            TEAM_QIDS_SKIP=1 relays the text as is, registering nothing
-#   team.sh status                           last STATUS line of every agent, [busy], [input box holds text] and
+#   team.sh status                           last STATUS line of every agent (its window's @status-line, which
+#                                            open-questions.ts sets; the screen's last one without it), [busy], [input box holds text] and
 #                                            [input box unreadable] flags; queued messages (saying which) and failed ones;
 #                                            a CRON line when the last run in tools/spool/cron.log exited non-zero;
 #                                            a WIKI line when the wiki's last commit outside sources/ is a day old
 #                                            or more, or unreadable (rules.md rule 11; TEAM_WIKI overrides the wiki)
+#   team.sh waiting                          the rows of the lead's "Waiting for you" table: one per seat whose last
+#                                            STATUS line has open above 0 or says waiting-for-PM, from its window's
+#                                            options (open-questions.ts sets them), never from memory (RT4-Q5 (b))
 #   team.sh refresh <name>…|all|lead [--min <percent>] "<the user's words>" "<pane> <time>"
 #                                            with --min, a seat whose context window (@ctx) is below the percent,
 #                                            or unknown, is skipped and listed, with its percentage when known (CS-Q90)
@@ -32,7 +36,7 @@
 #                                            the directory) is missing, unreadable or empty, unless --no-checkout gives a
 #                                            reason, which goes to the log (rules.md, Team mechanics; AW-Q86)
 #   team.sh revive <name>|--all              after a tmux restart, reopen recorded agents in their sessions;
-#                                            --all also reopens the team board in window 0 (board.mjs open)
+#                                            --all also reopens the team board in window 0, the phone bot's pane below it (board.mjs open)
 #   team.sh queue                            undelivered and failed messages
 #   team.sh selftest                         test delivery, go, spawn and revive on tmux -L teamtest
 #   team.sh doctor                           check the host dependencies in tools/expect; print one fix block
@@ -45,6 +49,14 @@
 # tools/agents (git-ignored; TEAM_AGENTS overrides), and starts it without
 # TEAM_ROLE in its environment (the lead runs with TEAM_ROLE=lead, which the
 # untracked pre-commit hook of src refuses).
+#
+# Model map (CS-Q161): spawn, refresh and revive start a seat's pi with
+# --model <model> from it.
+#   file:     tools/models, git-ignored; TEAM_MODELS overrides
+#   line:     "<seat> <model>", the model as pi's --model takes it
+#             (provider/id[:thinking]); # starts a comment; "lead" is the lead
+#   default:  a seat with no line, or an unreadable map, gets pi's default
+#
 # send and report never type into a pane whose input box holds text (the user
 # may be mid-sentence there): the message goes to a spool (tools/spool/<target>/q),
 # and a background deliverer, one per target (mkdir lock), types the queued
@@ -65,6 +77,12 @@
 # "<name> <YYYY-MM-DD hh:mm>" (RF-Q8).
 # refresh writes the handoff and task files to wiki/sources/cos-archive
 # (TEAM_HANDOFFS overrides), uncommitted: the lead commits them.
+# A seat or the lead on another host is listed in tools/remote (TEAM_REMOTE
+# overrides) as "name<TAB>where", where is the session it runs in. send, go and
+# report to it write the message to tools/spool/<target>/out instead, its first
+# line "from=<sender>" (the lead with TEAM_ROLE=lead, else the reporter), and
+# start no deliverer: tools/zulip-bridge posts it with the sender's Zulip bot
+# and moves it to failed/ when it can't (docs/zulip-bridge.md).
 # tools/ is the directory of the path the script was invoked by, not of its
 # resolved target: a symlink <root>/wiki/tools/team.sh to
 # <root>/agentic_workflow/tools/team.sh
@@ -76,7 +94,9 @@ spool=${TEAM_SPOOL:-$here/spool}
 wait_max=${TEAM_WAIT:-14400}
 poll=${TEAM_POLL:-3}
 agents=${TEAM_AGENTS:-$here/agents}
+models=${TEAM_MODELS:-$here/models}
 qids=${TEAM_QIDS:-$here/qids}
+remote=${TEAM_REMOTE:-$here/remote}
 ledger=${TEAM_LEDGER:-$here/ledger}
 handoffs=${TEAM_HANDOFFS:-$here/../sources/cos-archive}
 checkouts=${TEAM_CHECKOUTS:-$here/../sources/checkouts}
@@ -197,9 +217,36 @@ wiki_flag() {
     echo "WIKI last entry outside sources/ ${age}h ago (${last#* }): write the decisions since then as dated entries (rules.md rule 11)"
 }
 
+# Where a target runs when it is on another host (tools/remote), else nothing.
+# An unreadable registry stops the caller: read as empty, it would type a
+# remote seat's message into a local window of the same name, or nowhere.
+remote_of() { # target (lead or to-<name>)
+  [ -e "$remote" ] || return 0
+  [ -r "$remote" ] || die "cannot read $remote"
+  _w=$(awk -F '\t' -v n="${1#to-}" '$1 "" == n "" { print (NF == 2 && $2 != "" ? $2 : "?"); exit }' "$remote") || die "cannot read $remote"
+  [ "$_w" != '?' ] || die "$remote: the line for ${1#to-} is not \"name<TAB>where\""
+  printf '%s\n' "$_w"
+}
+
+# Hand a remote target's message to the bridge's outbox.
+outbox() { # target text where
+  from=lead
+  [ "${TEAM_ROLE:-}" = lead ] || from=$(reporter "$2")
+  [ -n "$from" ] || die "no sender: run from a seat's window, or start the text with \"<name>: \""
+  d=$spool/$1
+  mkdir -p "$d/out" "$d/failed"
+  tmp=$d/new.$$
+  printf 'from=%s\n%s' "$from" "$2" > "$tmp"
+  mv "$tmp" "$d/out/$(date +%s).$$"
+  log "out for $1@$3 from $from"
+  say "queued for $1 via the Zulip bridge ($3)"
+}
+
 # Append text to the target's queue, then make sure a deliverer runs.
 enqueue() { # target text
   publish_qids
+  w=$(remote_of "$1")
+  if [ -n "$w" ]; then outbox "$1" "$2" "$w"; return; fi
   d=$spool/$1
   mkdir -p "$d/q" "$d/failed"
   tmp=$d/new.$$
@@ -353,7 +400,7 @@ registry_lock() {
 
 # The agent's line in the registry: name, cwd, task file, session id (tabs).
 record() { # name
-  [ -f "$agents" ] && awk -F '\t' -v n="$1" '$1 == n { print; f = 1; exit } END { exit !f }' "$agents"
+  [ -f "$agents" ] && awk -F '\t' -v n="$1" '$1 "" == n "" { print; f = 1; exit } END { exit !f }' "$agents"
 }
 
 window_exists() { # name
@@ -370,16 +417,24 @@ session_exists() { # id
 }
 
 # Open the agent's window running pi in its session; with a prompt file, pi
-# gets its content as the first message. TEAM_ROLE is cleared for the agent.
+# gets its content as the first message. TEAM_ROLE is cleared for the agent, and
+# PI_SUBAGENT_CHILD, which would leave its pane-writing extensions idle (CO-Q38).
 open_window() { # name cwd session-id [session name, prompt file]
-  tmux new-window -d -n "$1" -c "$2" "bash -ic $(q "unset TEAM_ROLE; exec $(shift 2; pi_line "$@")")"
+  tmux new-window -d -n "$1" -c "$2" "bash -ic $(q "unset TEAM_ROLE PI_SUBAGENT_CHILD; exec $(n=$1; shift 2; pi_line "$n" "$@")")"
 }
 
-# The pi command line: a session id, then a session name and a first message
-# read from a file, when given.
-pi_line() { # session-id [session name, prompt file]
-  printf '%s --session-id %s' "$(q "$pi_cmd")" "$(q "$1")"
-  [ $# -lt 3 ] || printf ' --name %s "$(cat %s)"' "$(q "$2")" "$(q "$3")"
+# The seat's model in the map; empty when it has no line or there is no map.
+model_of() { # seat
+  [ ! -e "$models" ] || awk -v n="$1" '{ sub(/#.*/, "") } $1 "" == n "" && NF > 1 { print $2; exit }' "$models"
+}
+
+# The pi command line: the seat's model from the map, a session id, then a
+# session name and a first message read from a file, when given.
+pi_line() { # seat session-id [session name, prompt file]
+  printf '%s' "$(q "$pi_cmd")"
+  if m=$(model_of "$1") && [ -n "$m" ]; then printf ' --model %s' "$(q "$m")"; fi
+  printf ' --session-id %s' "$(q "$2")"
+  [ $# -lt 4 ] || printf ' --name %s "$(cat %s)"' "$(q "$3")" "$(q "$4")"
 }
 
 # The session name a seat's new session gets (RF-Q8).
@@ -454,7 +509,7 @@ seat_pane() { # seat
     printf '%s\n' "$ps" | awk '$1 == "lead" { print $2; exit }'
   else
     ps=$(tmux list-panes -a -F '#{window_name} #{pane_id}' 2> /dev/null) || return 2
-    printf '%s\n' "$ps" | awk -v n="$1" '$1 == n { print $2; exit }'
+    printf '%s\n' "$ps" | awk -v n="$1" '$1 "" == n "" { print $2; exit }'
   fi
 }
 
@@ -653,7 +708,7 @@ refresh_run() { # seat words source
   step=5
   if [ "$seat" != lead ]; then
     registry_lock || refresh_end refresh-failed "registry: cannot lock $agents.lock" "failed: registry: cannot lock $agents.lock"
-    if ! err=$(awk -F '\t' -v OFS='\t' -v n="$seat" -v t="$task" -v i="$new_id" '$1 == n { $3 = t; $4 = i } { print }' "$agents" 2>&1 > "$agents.new.$$") ||
+    if ! err=$(awk -F '\t' -v OFS='\t' -v n="$seat" -v t="$task" -v i="$new_id" '$1 "" == n "" { $3 = t; $4 = i } { print }' "$agents" 2>&1 > "$agents.new.$$") ||
       ! err=$(mv "$agents.new.$$" "$agents" 2>&1); then
       rm -rf "$agents.lock" "$agents.new.$$"
       err=$(printf '%s' "$err" | tr '\n' ' ')
@@ -669,11 +724,11 @@ refresh_run() { # seat words source
   if [ "$seat" = lead ]; then
     cwd=$(tmux display -p -t "$pane" '#{pane_current_path}' 2> /dev/null) && [ -n "$cwd" ] ||
       refresh_end refresh-failed "respawn: the lead pane's directory cannot be read" "failed: respawn: the lead pane's directory cannot be read; old session $old_id kept"
-    cmd="bash -ic $(q "TEAM_ROLE=lead $(pi_line "$new_id" "$name" "$task"); exec bash")"
+    cmd="bash -ic $(q "TEAM_ROLE=lead $(pi_line lead "$new_id" "$name" "$task"); exec bash")"
   else
     r=$(record "$seat") && cwd=$(printf '%s\n' "$r" | cut -f2) && [ -n "$cwd" ] ||
       refresh_end refresh-failed "respawn: $seat's directory cannot be read from $agents" "failed: respawn: $seat's directory cannot be read from $agents; old session $old_id kept; the registry names the new session $new_id: team.sh revive $seat"
-    cmd="bash -ic $(q "unset TEAM_ROLE; exec $(pi_line "$new_id" "$name" "$(compose_prompt "$seat" "$task")")")"
+    cmd="bash -ic $(q "unset TEAM_ROLE PI_SUBAGENT_CHILD; exec $(pi_line "$seat" "$new_id" "$name" "$(compose_prompt "$seat" "$task")")")"
   fi
   both="old session $old_id ($old_shown), new $new_id ($name)"
   err=$(tmux respawn-pane -k -t "$pane" -c "$cwd" "$cmd" 2>&1) ||
@@ -704,7 +759,8 @@ refresh_run() { # seat words source
 # comments. Kinds: sysctl <name> <value>; nonempty <file>; sshcontrolpath
 # <alias> %n (ssh -G <alias> prints a ControlPath holding the alias, so two
 # aliases of one host never share a socket); http <url> <status>, the URL
-# answers with that HTTP status within 5 s (LD-Q2); jail <name>, the jail's
+# answers with that HTTP status within 5 s (LD-Q2); refused <host> <port>, a
+# TCP connect from here fails within 5 s (RT4-Q1 (c)); jail <name>, the jail's
 # name for the fix block, checking nothing. Prints each failure, then one block for the
 # host: one jail -m line with every sysctl fix, then the other fixes. A read
 # that fails is a failure. Exit 1 on any failure.
@@ -745,6 +801,24 @@ doctor() {
       if [ "$rc" = 0 ] && [ "$got" = "$want" ]; then ok=1
       elif [ "$rc" != 0 ]; then got="no answer (curl exit $rc)"
       fi ;;
+    refused)
+      # Held only when nc tried the connect and says it failed; a port or an
+      # address nc rejects, or no nc, is a failure (CO-Q1). -n: an IP address
+      # only, no DNS; timeout 6 bounds the whole probe.
+      case $want in '' | *[!0-9]*) got="port '$want' is not a number" ;; esac
+      if [ -z "$got" ] && { [ "$want" -lt 1 ] || [ "$want" -gt 65535 ]; }; then got="port $want out of range"; fi
+      if [ -n "$got" ]; then :
+      elif ! command -v nc > /dev/null 2>&1; then got='no nc to try the connect'
+      else
+        rc=0
+        out=$(timeout 6 nc -v -n -z -w 5 "$target" "$want" 2>&1) || rc=$?
+        case $rc:$out in
+        0:*) got=connected ;;
+        *"connect to $target port $want "*" failed:"*) ok=1 ;;
+        *) got="no connect tried (exit $rc): $(printf '%s' "$out" | head -1)" ;;
+        esac
+      fi
+      want="port $want refused" ;;
     *) got="unknown kind '$kind'" ;;
     esac
     n=$((n + 1))
@@ -795,6 +869,19 @@ queued() { # target count
 }
 failed_any() { for f in "$spool/$1"/failed/*; do [ -f "$f" ] && return 0; done; return 1; }
 refused() { ! sh "$self" "$@" > /dev/null 2>&1; }
+prints_line() { # line command...: the command prints exactly this line among its output
+  want=$1; shift
+  sh "$self" "$@" 2>&1 | grep -qxF -- "$want"
+}
+not_prints() { # text command...
+  want=$1; shift
+  ! sh "$self" "$@" 2>&1 | grep -qF -- "$want"
+}
+prints_nothing() { [ -z "$(sh "$self" "$@" 2>&1)" ]; }
+waiting_unread() { # waiting against a tmux server that does not run (CO-Q7)
+  out=$(TEAM_TMUX=teamtest-none sh "$self" waiting 2>&1) && return 1
+  printf '%s\n' "$out" | grep -qF "waiting: cannot read the tmux server's windows"
+}
 refused_with() { # text command...
   want=$1; shift
   out=$(sh "$self" "$@" 2>&1) && return 1
@@ -824,6 +911,9 @@ spawned() { # name cwd task
 reports_as_text() { TEAM_QIDS_SKIP=1 TEAM_WAIT=3 sh "$self" report "$1" > /dev/null 2>&1; }
 unregistered() { ! grep -q "^$1$tab" "$TEAM_QIDS"; }
 status_has() { sh "$self" status | grep -qxF -- "$1"; }
+status_prints_line() { # window line: status's row for that window ends with exactly that line
+  sh "$self" status | W=$1 L=$2 awk 'BEGIN { w = ENVIRON["W"]; l = ENVIRON["L"] } $1 == w "" { r = $0; sub(/[ \t]+$/, "", r) } END { n = length(l); exit !(r != "" && substr(r, length(r) - n + 1) == l) }'
+}
 status_lacks() { ! sh "$self" status | grep -q -- "$1"; }
 wiki_flagged() { TEAM_WIKI=$1 sh "$self" status | grep -q '^WIKI last entry outside sources/ [0-9]*h ago'; }
 wiki_silent() { ! TEAM_WIKI=$1 sh "$self" status | grep -q '^WIKI'; }
@@ -839,6 +929,7 @@ st_cleanup() {
   for p in "$st_dir"/spool/*/deliver.lock/pid; do
     [ -f "$p" ] && kill "$(cat "$p")" 2> /dev/null
   done
+  [ -z "${lpid:-}" ] || kill "$lpid" 2> /dev/null # st_doctor's listener (CO-Q5)
   tmux kill-server 2> /dev/null
   rm -rf "$st_dir"
 }
@@ -890,6 +981,41 @@ refreshed() { # seat old-id: a new box-pi, named after the seat, holds the pane
   nid=$(id_of "$1")
   [ -n "$nid" ] && [ "$nid" != "$2" ] && has "$1" "box-pi TEAM_ROLE=unset id=$nid name=$1 $(date +%F) "
 }
+# A seat on another host (tools/remote): its messages go to the Zulip
+# bridge's outbox, never typed here (docs/zulip-bridge.md).
+st_remote() {
+  TEAM_REMOTE=$st_dir/remote
+  export TEAM_REMOTE
+  remote=$TEAM_REMOTE
+  printf 'far\tbt-sbx\nlead\tbt-sbx\n' > "$TEAM_REMOTE"
+  check "send from the lead to a remote seat says it goes via the bridge" lead_prints "queued for to-far via the Zulip bridge (bt-sbx)" send far "selftest remote one"
+  check "... and leaves it in its outbox, sent by the lead" outbox_holds to-far "from=lead" "selftest remote one"
+  check "... and starts no deliverer, queues nothing to type" no_queue to-far
+  check "report to a remote lead is accepted" sh "$self" report "a7: selftest remote two"
+  check "... sent by that seat" outbox_holds lead "from=a7" "a7: selftest remote two"
+  check "send to a remote seat with no sender is refused, saying so" refused_with "no sender" send far "selftest remote three"
+  check "status lists an outbox message, saying no bridge runs" status_says_bridge "VIA BRIDGE to-far/out/" "NO BRIDGE"
+  if [ "$(id -u)" != 0 ]; then
+    chmod 000 "$TEAM_REMOTE"
+    check "send refuses when tools/remote cannot be read, naming it" refused_with "cannot read $TEAM_REMOTE" send far "selftest remote four"
+    chmod 644 "$TEAM_REMOTE"
+  fi
+  rm -f "$TEAM_REMOTE"
+  unset TEAM_REMOTE
+}
+lead_prints() { # line command...: as prints_line, run as the lead
+  want=$1; shift
+  TEAM_ROLE=lead sh "$self" "$@" 2>&1 | grep -qxF -- "$want"
+}
+outbox_holds() { # target first-line text
+  for f in "$spool/$1"/out/*; do
+    [ -f "$f" ] && [ "$(head -1 "$f")" = "$2" ] && [ "$(tail -n +2 "$f")" = "$3" ] && return 0
+  done
+  return 1
+}
+no_queue() { ! ls "$spool/$1/q" 2> /dev/null | grep -q . && [ ! -e "$spool/$1/deliver.lock" ]; }
+status_says_bridge() { sh "$self" status 2> /dev/null | grep -F "$1" | grep -qF "$2"; }
+
 st_refresh() {
   cat > "$t/box-pi" <<'BOX'
 #!/usr/bin/env bash
@@ -1046,6 +1172,37 @@ lead_shell_left() { # new lead id
   waitfor 5 [ "$(tmux display -p -t "$lp" '#{pane_current_command}')" = bash ]
 }
 
+# doctor's refused kind (RT4-Q1 (c)): a real listener on 127.0.0.1 that
+# answers, and a port nothing listens on.
+st_doctor() {
+  dport=47431 cport=47432
+  for p in "$dport" "$cport"; do
+    if nc -z -w 1 127.0.0.1 "$p" 2> /dev/null; then
+      st_bad "doctor: 127.0.0.1:$p already answers before the test listens; free it and rerun"
+      return
+    fi
+  done
+  nc -k -l 127.0.0.1 "$dport" > /dev/null 2>&1 &
+  lpid=$!
+  waitfor 5 nc -z -w 1 127.0.0.1 "$dport" || st_bad "doctor: the listener on 127.0.0.1:$dport never answered"
+  printf 'refused 127.0.0.1 65536 | x\n' > "$t/expect-badport"
+  printf 'refused nosuch.invalid %s | x\n' "$cport" > "$t/expect-name"
+  export TEAM_EXPECT="$t/expect-badport"
+  check "doctor's refused fails on a port nc rejects, never taking it as refused" refused_with "FAIL refused 127.0.0.1: expected port 65536 refused, got port 65536 out of range" doctor
+  export TEAM_EXPECT="$t/expect-name"
+  check "doctor's refused fails on a host name, which it does not resolve" refused_with "FAIL refused nosuch.invalid: expected port $cport refused, got no connect tried" doctor
+  printf 'refused 127.0.0.1 %s | nothing to do\n' "$cport" > "$t/expect-closed"
+  printf 'jail j\nrefused 127.0.0.1 %s | take down what answers there\n' "$dport" > "$t/expect-open"
+  export TEAM_EXPECT="$t/expect-closed"
+  check "doctor's refused holds on a port nothing answers" sh "$self" doctor
+  export TEAM_EXPECT="$t/expect-open"
+  check "doctor's refused fails on a port that answers" refused_with "FAIL refused 127.0.0.1: expected port $dport refused, got connected" doctor
+  check "... and prints its fix" refused_with "  take down what answers there" doctor
+  unset TEAM_EXPECT
+  kill "$lpid" 2> /dev/null
+  lpid=''
+}
+
 selftest() {
   [ -z "${TEAM_TMUX:-}" ] || die "selftest: TEAM_TMUX is set"
   TEAM_TMUX=teamtest
@@ -1074,7 +1231,30 @@ selftest() {
     screen "$lp" | tail -8
     return 1
   fi
+  # waiting: the rows from the windows' options (RT4-Q5 (b)).
+  # @status-open is the STATUS line's open=; @open, the tab's, is unset as the
+  # operator types (CO-Q4).
+  tmux set -w -t "$ap" @status-open 2 && tmux set -w -t "$ap" @worst high && tmux set -w -t "$ap" @ask 'CO-Q1 | CO-Q2'
+  tmux set -w -t "$lp" @status-open 1
+  check "waiting prints a seat with open questions, its count, worst and ask, @open unset" prints_line '| agent | 2 open, worst high: CO-Q1 \| CO-Q2 |' waiting
+  check "... and leaves the lead's own window out" not_prints 'lead' waiting
+  tmux set -w -t "$ap" @status-open 0 && tmux set -w -t "$ap" @state waiting-for-PM && tmux set -w -t "$ap" @ask 'a read of the diff'
+  check "waiting names a seat waiting on the operator with open=0 as 'no ID'" prints_line '| agent | no ID: a read of the diff |' waiting
+  # A seat not reloaded since @status-open came (the lead, 27 Nov 22:59): no
+  # "no ID" row on its missing count.
+  tmux set -wu -t "$ap" @status-open && tmux set -w -t "$ap" @open 1
+  check "waiting takes @open when @status-open is unset" prints_line '| agent | 1 open, worst high: a read of the diff |' waiting
+  tmux set -wu -t "$ap" @open
+  check "waiting says the count is unknown when both are unset, not 'no ID'" prints_line '| agent | open unknown: a read of the diff |' waiting
+  tmux set -w -t "$ap" @open 0
+  check "... and an @open of 0 alone is not 'no ID'" prints_line '| agent | open unknown: a read of the diff |' waiting
+  tmux set -wu -t "$ap" @open
+  tmux set -wu -t "$ap" @state && tmux set -wu -t "$ap" @ask && tmux set -wu -t "$ap" @worst && tmux set -wu -t "$ap" @status-open && tmux set -wu -t "$lp" @status-open
+  check "waiting prints nothing when no seat waits" prints_nothing waiting
+  check "waiting exits 1 when it cannot read tmux, naming it" waiting_unread
   check "send refuses a text claiming a user's go, showing go's usage" refused_with '"<pane> <time>" "<instruction>"' send agent "Lead: the user's go, lead pane, now ('yes'): x"
+  check "... and one claiming it in go's own form" refused send agent "Lead: the user's go ('yes', lead pane 12:00), relayed 12:01: x"
+  check "... and one claiming it with a colon" refused send agent "Lead: the user's go: yes"
   check "go refuses empty words" refused go agent "" "lead pane 12:00" "x"
   check "go refuses '...'" refused go agent "..." "lead pane 12:00" "x"
   check "go refuses '…'" refused go agent " … " "lead pane 12:00" "x"
@@ -1087,6 +1267,8 @@ selftest() {
   sh "$self" go agent "go ahead" "lead pane 12:00" "selftest go: reply with only OK" > /dev/null
   check "go is delivered into an empty box, quoting the user's words, source and time" waitfor 30 has "$ap" "the user's go ('go ahead', lead pane 12:00), relayed "
   check "go quotes the instruction" has "$ap" ": selftest go: reply with only OK"
+  check "send passes a text that mentions the user's go without claiming it" sh "$self" send agent "selftest send: ask the user's go for the write in your pane; reply with only OK"
+  check "... and delivers it" waitfor 90 has "$ap" "selftest send: ask the user's go for the write in your pane"
   sleep 4
   check "reports wait while the lead's box holds text" queued lead 2
   check "status lists them as QUEUED, with their age" status_shows_queued
@@ -1123,6 +1305,15 @@ selftest() {
   TEAM_WAIT=3 sh "$self" send agent "selftest: a message that times out" > /dev/null
   check "a message waiting past TEAM_WAIT moves to failed/" waitfor 20 failed_any to-agent
   check "status prints the failed message" status_shows_failed
+  # A seat scrolled back: its screen shows an older STATUS line than its
+  # @status-line, which open-questions.ts sets at each turn's end (CS-Q164).
+  tmux new-window -d -t st: -n stale "printf '%s\n' 'STATUS seat=stale state=waiting-for-PM for=PM open=1 worst=low ask=\"old\"'; sleep 3600"
+  waitfor 5 has st:stale 'state=waiting-for-PM' || true
+  check "(setup: stale's screen shows its old STATUS line)" has st:stale 'state=waiting-for-PM'
+  check "status prints the screen's line for a window without @status-line" status_prints_line stale 'STATUS seat=stale state=waiting-for-PM for=PM open=1 worst=low ask="old"'
+  tmux set -w -t st:stale @status-line 'STATUS seat=stale state=idle open=0 pointer=abc1234'
+  check "status prints @status-line, not an older line on the screen" status_prints_line stale 'STATUS seat=stale state=idle open=0 pointer=abc1234'
+  tmux kill-window -t st:stale
   printf '2026-11-16 09:00:00 CET run: /w/tools/team.sh spawn lint-1 /w /w/t.md\nspawn: no Ceremony line\n2026-11-16 09:00:00 CET exit 1\n' > "$spool/cron.log"
   check "status flags a last cron run that exited non-zero" status_has "CRON lint-1 exit 1, 16 Nov 09:00: see $spool/cron.log"
   printf '2026-11-23 09:00:00 CET run: /w/tools/team.sh spawn lint-2 /w /w/t.md\n2026-11-23 09:00:01 CET exit 0\n' >> "$spool/cron.log"
@@ -1213,6 +1404,8 @@ STUB
   check "... and logs the reason" grep -q 'retired a5 without a check-out: selftest: never started' "$spool/log"
 
   st_refresh
+  st_doctor
+  st_remote
 
   if [ "$st_fails" -eq 0 ]; then echo "selftest passed"; else echo "selftest: $st_fails failed"; return 1; fi
 }
@@ -1244,7 +1437,8 @@ spawn)
   ;;
 send)
   [ $# -eq 3 ] || { echo "usage: $0 send <name> <text>" >&2; exit 2; }
-  if printf '%s' "$3" | grep -qiE "user('|’)s go"; then
+  # The claim forms only ("the user's go (", ", " or ":"); a mention passes (RT4-Q8 (a)).
+  if printf '%s' "$3" | grep -qiE "user('|’)s go( \(|,|:)"; then
     die "send: the text claims a user's go; use team.sh go <name> \"<the user's exact words>\" \"<pane> <time>\" \"<instruction>\""
   fi
   enqueue "to-$2" "$3"
@@ -1274,6 +1468,38 @@ _box) # pane: show what the delivery check sees
     echo 'no input box'
   fi
   ;;
+waiting)
+  # From the windows' options, which only each seat's last STATUS line sets
+  # (open-questions.ts): @status-open, @worst, @state and @ask; not @open,
+  # which the operator's typing clears (CO-Q4). The lead's window is left out.
+  # A failed read of tmux exits 1, never an empty table (CO-Q7).
+  lead=$(lead_pane)
+  leadwin=''
+  [ -z "$lead" ] || leadwin=$(tmux display -p -t "$lead" '#{window_id}')
+  # A unit separator, not a tab: read joins runs of a whitespace IFS, so an
+  # empty field would shift the rest.
+  us=$(printf '\037')
+  # A seat whose extension predates @status-open (not reloaded since 2.20.0),
+  # or with no STATUS line since, has none: its count is @open if set, else
+  # unknown; only an explicit @status-open of 0 makes a "no ID" row.
+  rows=$(tmux list-windows -a -F "#{window_id}$us#{window_name}$us#{@status-open}$us#{@open}$us#{@worst}$us#{@state}$us#{@ask}") ||
+    die "waiting: cannot read the tmux server's windows"
+  printf '%s\n' "$rows" |
+    while IFS="$us" read -r wid name open tabopen worst state ask; do
+      [ "$wid" = "$leadwin" ] && continue
+      ask=$(printf '%s' "$ask" | sed 's/|/\\|/g')
+      count=${open:-$tabopen} # the STATUS line's count, else the tab's (CO-Q16)
+      if [ -n "$count" ] && [ "$count" -gt 0 ] 2> /dev/null; then
+        echo "| $name | $count open${worst:+, worst $worst}${ask:+: $ask} |"
+      elif [ "$state" != waiting-for-PM ]; then
+        :
+      elif [ "$open" = 0 ]; then
+        echo "| $name | no ID: ${ask:-(no ask)} |"
+      else
+        echo "| $name | open unknown: ${ask:-(no ask)} |"
+      fi
+    done
+  ;;
 queue)
   for f in "$spool"/*/q/* "$spool"/*/failed/*; do
     [ -f "$f" ] && printf '%s: %s\n' "${f#"$spool"/}" "$(head -1 "$f" | cut -c1-100)"
@@ -1298,8 +1524,12 @@ status)
   done
   tmux list-windows -F '#{window_index} #{window_name}' | while read -r idx name; do
     [ "$idx" = "$leadwin" ] && continue
-    pane=$(tmux capture-pane -p -J -S -300 -t "$idx")
-    line=$(printf '%s\n' "$pane" | grep -o 'STATUS seat=.*' | tail -1)
+    # The line open-questions.ts published at the turn's end; the screen's
+    # last one only without it: a scrolled-back pi shows an older line (CS-Q164).
+    if ! line=$(tmux show -wv -t "$idx" @status-line 2> /dev/null) || [ -z "$line" ]; then
+      pane=$(tmux capture-pane -p -J -S -300 -t "$idx")
+      line=$(printf '%s\n' "$pane" | grep -o 'STATUS seat=.*' | tail -1)
+    fi
     flag=''
     busy "$idx" && flag='[busy] '
     if input_box "$idx" > /dev/null; then
@@ -1313,6 +1543,15 @@ status)
     [ -f "$f" ] && printf 'FAILED %s: %s\n' "${f#"$spool"/}" "$(head -1 "$f" | cut -c1-100)"
   done
   now=$(date +%s)
+  # Messages for seats on another host, waiting for the Zulip bridge.
+  nobridge=' (NO BRIDGE running: tools/zulip-bridge <conf>)'
+  bp=$(cat "$spool/bridge.lock/pid" 2> /dev/null) && kill -0 "$bp" 2> /dev/null && nobridge=''
+  for f in "$spool"/*/out/*; do
+    [ -f "$f" ] || continue
+    age=$(mtime "$f") || age=''
+    case $age in '' | *[!0-9]*) age='age unreadable' ;; *) age="$(((now - age) / 60))m" ;; esac
+    printf 'VIA BRIDGE %s, %s%s\n' "${f#"$spool"/}" "$age" "$nobridge"
+  done
   for f in "$spool"/*/q/*; do
     [ -f "$f" ] || continue
     target=${f#"$spool"/}
@@ -1467,10 +1706,11 @@ revive)
     if [ -f "$agents" ]; then
       while IFS="$tab" read -r n _; do revive_one "$n" || rc=1; done < "$agents"
     fi
-    # The team board, back in window 0 unless open (TB-Q29); its failure is
-    # printed, the seats' exit status kept.
+    # The team board, back in window 0 unless open (TB-Q29), and the phone
+    # bot's pane below it (CS-Q117); a failure is printed, the seats' exit
+    # status kept.
     board=$(dirname "$(realpath "$self")")/board.mjs
-    node "$board" open || say_err "revive: the team board was not reopened: node $board open failed"
+    node "$board" open || say_err "revive: the board or the phone bot's pane was not set up (above): node $board open failed"
     exit $rc
   fi
   revive_one "$2"

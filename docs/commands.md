@@ -1,6 +1,6 @@
 # Commands, prompt templates and extensions
 
-What `node tools/extensions/install.mjs` puts in pi, and the commands you type in a pane. Read from the code at integration `54852b7` (18 Nov 2026). The README lists the commands in one line each and links here.
+What `node tools/extensions/install.mjs` puts in pi, and the commands you type in a pane. It also writes the layout guideline ([writing.md](writing.md)) into `~/.pi/agent/AGENTS.md`, and sets `subagents.defaultInheritGlobalContext` in `settings.json` so subagents get it too. Read from the code at integration `54852b7` (18 Nov 2026). The README lists the commands in one line each and links here.
 
 ## Commands and tools
 
@@ -29,7 +29,7 @@ From `tools/extensions/`, installed into `~/.pi/agent/extensions/`.
 | `unattended.ts` | the main session | the four unattended-window commands |
 | `ledger.ts` | the main session | appends each session's start and stop to the ledger, `tools/ledger`; sets the pane's `@session-id` and `@session-name`, which `team.sh refresh` reads |
 | `refresh.ts` | the main session | `/refresh` |
-| `beep.ts` | the main session | `/beep-from`, `/mute`; plays `beep` three times at the end of a turn that asks a new question or newly enters `waiting-for-PM`, unless the seat is muted |
+| `beep.ts` | the main session | `/beep-from`, `/mute`; plays `beep` three times at the end of a turn that asks a new question or newly enters `waiting-for-PM`, unless the seat is muted; marks a turn that ends aborted or in error as blocked, red on its tab and the board, with a signal |
 
 ## Prompt templates
 

@@ -35,11 +35,13 @@
 //   after the name: the seat waits on the team, not on the operator (AW-Q118,
 //   the user, 19 Nov 22:07). Cleared by the seat's next STATUS line saying
 //   another state.
-// - At the end of each turn with a STATUS line, the window carries that line's
-//   fields for the team board (TB-Q1, the user, 20 Nov 11:43): @state, @for
-//   (the waited-for party, after state=: TB-Q2, TB-Q3), @worst and @ask, the
-//   last three unset when the line has none; and, every turn, @ctx, the
-//   context window's percentage in use, when pi knows it.
+// - At the end of each turn with a STATUS line, the window carries:
+//   - for the team board (TB-Q1, the user, 20 Nov 11:43): @state, @for (the
+//     waited-for party, after state=: TB-Q2, TB-Q3), @worst and @ask, the
+//     last three unset when the line has none;
+//   - for team.sh status: @status-line, the whole line (CS-Q164).
+// - At the end of every turn, the window carries @ctx, the context window's
+//   percentage in use, when pi knows it.
 // - While the agent works, its window carries the tmux option @working, which
 //   the tab format in tmux.conf shows as ⚡ after the name (the user, 16 Nov).
 // - At the end of each turn, each new "❓ <ID>" of the reply (an -Q ID, as
@@ -91,20 +93,27 @@ const TABS: Record<string, string> = {
 const STATUS_LINE = /^[ \t]*`?STATUS seat=\S+ state=(\S+)(?: for=(\S+))? open=(\d+)(?: worst=(high|medium|low))?(?=[\s`]|$)/gmu;
 
 // The fields of a reply's last STATUS line, or undefined without one.
-export function statusOf(reply: string): { state: string; for?: string; open: number; worst?: string; ask?: string } | undefined {
+// line: the whole line as written, without the spaces and backticks around it.
+export function statusOf(reply: string): { state: string; for?: string; open: number; worst?: string; ask?: string; line: string } | undefined {
 	const last = [...reply.matchAll(STATUS_LINE)].at(-1);
 	if (!last) return undefined;
 	const line = reply.slice(last.index).split("\n")[0];
 	const ask = line.match(/ ask="([^"]*)"/u)?.[1];
-	return { state: last[1], for: last[2], open: Number(last[3]), worst: last[4], ask };
+	const bare = line.trim();
+	const whole = /^`[^`]*`$/u.test(bare) ? bare.slice(1, -1).trim() : bare;
+	return { state: last[1], for: last[2], open: Number(last[3]), worst: last[4], ask, line: whole };
 }
 
 // The board's window options (TB-Q1): set each field, unset an absent one.
 function publish(s: NonNullable<ReturnType<typeof statusOf>>) {
-	const fields: [string, string | undefined][] = [["@state", s.state], ["@for", s.for], ["@worst", s.worst], ["@ask", s.ask]];
+	// @status-open: the line's open=, changed only by a STATUS line (team.sh waiting, CO-Q4).
+	// @status-line: the whole line, which team.sh status prints: a pane scrolled back
+	// shows an older one (CS-Q164).
+	const fields: [string, string | undefined][] = [["@state", s.state], ["@for", s.for], ["@worst", s.worst], ["@ask", s.ask], ["@status-open", String(s.open)], ["@status-line", s.line]];
 	for (const [option, value] of fields) {
 		if (value === undefined) setWindowOption(["-u"], option);
-		else setWindowOption([], option, value);
+		// A line tmux refuses leaves no older one behind: status then reads the screen.
+		else if (!setWindowOption([], option, value) && option === "@status-line") setWindowOption(["-u"], option);
 	}
 }
 
@@ -157,14 +166,20 @@ function showOpen(n: number) {
 	else setWindowOption(["-u"], "@open");
 }
 
+// A value as tmux set must get it: tmux reads a final ";" as a command
+// separator, so it is escaped (review F2, CS-Q164).
+export function tmuxValue(value: string): string {
+	return value.endsWith(";") ? `${value.slice(0, -1)}\\;` : value;
+}
+
 // Run `tmux set -w <flags> -t <this pane> <option> [value]`; outside tmux, or
-// if tmux fails, nothing.
-function setWindowOption(flags: string[], option: string, value?: string) {
+// if tmux fails, nothing. Whether tmux set it.
+function setWindowOption(flags: string[], option: string, value?: string): boolean {
 	const pane = process.env.TMUX_PANE;
-	if (!pane || !process.env.TMUX) return;
+	if (!pane || !process.env.TMUX) return false;
 	const args = ["set", "-w", ...flags, "-t", pane, option];
-	if (value !== undefined) args.push(value);
-	spawnSync("tmux", args, { stdio: "ignore" });
+	if (value !== undefined) args.push(tmuxValue(value));
+	return spawnSync("tmux", args, { stdio: "ignore" }).status === 0;
 }
 function colourTab(tab: string) {
 	setWindowOption([], "window-status-style", TABS[tab]);
@@ -276,6 +291,16 @@ function registerIds(reply: string): string | undefined {
 	return undefined;
 }
 
+// Whether the session's last message is an assistant message that ended in
+// error or aborted, beep.ts's test (CO-Q2).
+function turnFailed(ctx: ExtensionContext): boolean {
+	const last = ctx.sessionManager
+		.getBranch()
+		.filter((e) => e.type === "message" && (e.message.role === "user" || e.message.role === "assistant"))
+		.at(-1);
+	return last?.type === "message" && last.message.role === "assistant" && ["error", "aborted"].includes((last.message as { stopReason?: string }).stopReason ?? "");
+}
+
 function lastAssistantText(ctx: ExtensionContext): string | undefined {
 	const branch = ctx.sessionManager.getBranch();
 	for (let i = branch.length - 1; i >= 0; i--) {
@@ -362,6 +387,13 @@ function makePages(reply: string): string | undefined {
 }
 
 export default function openQuestions(pi: ExtensionAPI) {
+	// Nothing in a subagent (CS-Q121): pi-subagents runs a background subagent
+	// as a child process with PI_SUBAGENT_CHILD=1, which inherits the seat's
+	// TMUX_PANE and would write the seat's ledger lines and pane options as its
+	// own. A foreground subagent runs in the seat's process without that marker,
+	// but loads only settings.json's subagents.defaultSubagentOnlyExtensions,
+	// which install.mjs keeps to guards.ts, so this file never runs there.
+	if (process.env.PI_SUBAGENT_CHILD === "1") return;
 	pi.registerMarkdownTransformer(
 		(markdown: string) => {
 			const tool = mdHtml();
@@ -421,7 +453,9 @@ export default function openQuestions(pi: ExtensionAPI) {
 
 	pi.on("agent_settled", async (event, ctx) => {
 		markWorking(false);
-		if (!event.aborted) {
+		// A failed turn (error or aborted) has no reply of its own: the last assistant text is an
+		// earlier turn's, and its STATUS line would cover beep.ts's mark (RT4-Q3).
+		if (!event.aborted && !turnFailed(ctx)) {
 			const reply = lastAssistantText(ctx) ?? "";
 			const fields = statusOf(reply);
 			if (fields) publish(fields);

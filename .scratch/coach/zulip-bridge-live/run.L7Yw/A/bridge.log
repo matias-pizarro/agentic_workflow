@@ -1,0 +1,6 @@
+zulip-bridge: 06:31:45 running for bt-host on sandbox-host-1-1, pid 54439; lifecycle=no
+zulip-bridge: 06:31:51 posted to-bt-beta/out/1796189510.20303 as lead to bt-beta
+zulip-bridge: 06:32:03 message 1204 from bt-beta@bt-sbx delivered to lead
+zulip-bridge: 06:32:14 refused a lifecycle verb from 11: lifecycle=no
+zulip-bridge: 06:32:46 running for bt-host on sandbox-host-1-1, pid 76650; lifecycle=no
+zulip-bridge: 06:32:46 posted to-bt-beta/out/1796189556.5890 as lead to bt-beta

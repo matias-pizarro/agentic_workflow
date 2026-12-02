@@ -10,7 +10,9 @@
 //   board.mjs tasks    the tasks table only
 //   board.mjs open     start the board in window 0 of the lead's tmux session, the
 //                      other windows moving up one, unless a window named
-//                      board exists; team.sh revive --all runs it (TB-Q20, TB-Q29)
+//                      board exists; team.sh revive --all runs it (TB-Q20, TB-Q29);
+//                      then moves the pane with @role=phone-bot below the
+//                      board, 4 rows, full width, unless it is there (CS-Q117)
 //
 // Seats (TB-Q1 to TB-Q5, TB-Q16): every seat recorded in team.sh's registry
 // (tools/agents) that has a tmux window, and the lead (the pane with
@@ -22,7 +24,9 @@
 // state working and no waiting-for, as its tab shows only ⚡: its @state and
 // @for are the previous turn's (the user, 21 Nov 2026 16:51). "Created" is the seat's spawn
 // line in the ledger, else its earliest line; "refreshed" the first start
-// line of its current session.
+// line of its current session. The column ✎ marks a seat whose input box
+// holds typed text, so team.sh holds its messages until it's sent or cleared,
+// and shows ? where the box can't be read (CS-Q150).
 // Tasks (TB-Q7 to TB-Q11): the undone tasks of a Vikunja project that have a
 // live seat (a seat:<name> label, else a title ending in "(<name>)"), plus
 // those outside the Backlog bucket; worst status first, then by #. Read by
@@ -82,6 +86,8 @@ export function waitingFor(state, forField, ask, seatNames) {
 		const words = (ask ?? "").split(/[^A-Za-z0-9._-]+/).map((w) => w.replace(/\.+$/, ""));
 		return words.find((w) => seatNames.includes(w)) ?? "seat?";
 	}
+	// A blocked seat waits on the operator; its ask says why, e.g. "turn failed: ..." (CO-Q3).
+	if (state === "blocked") return ask ? `PM: ${ask}` : "PM";
 	return "";
 }
 
@@ -140,6 +146,26 @@ const WINDOW_FORMAT = ["window_index", "window_name", "@state", "@for", "@open",
 
 const capture = (target) => tmux(["capture-pane", "-p", "-J", "-S", "-2000", "-t", target]) ?? "";
 
+// A pi pane's input box, read as team.sh's input_box reads it: the lines
+// between the last line made only of pi's rule (and spaces) and the nearest
+// rule above it, which may carry a label. "typed" when they hold any
+// non-space character, "empty" when not, "unreadable" when the screen can't
+// be read or holds no box: a failed read is never taken as empty (CS-Q150).
+const RULE = "─";
+export function inputBox(screen) {
+	if (screen === undefined) return "unreadable";
+	const lines = screen.split("\n");
+	const isRule = (s) => s.startsWith(RULE);
+	// Only ASCII spaces, tabs and line ends count as blank, as in team.sh (review B1).
+	const pure = (s) => isRule(s) && s.replaceAll(RULE, "").replace(/ /g, "") === "";
+	let b = lines.length - 1;
+	while (b >= 0 && !pure(lines[b])) b--;
+	let t = b - 1;
+	while (t >= 0 && !isRule(lines[t])) t--;
+	if (b < 0 || t < 0) return "unreadable";
+	return lines.slice(t + 1, b).join("").replace(/[ \t\n]/g, "") ? "typed" : "empty";
+}
+
 // The raw reads one poll makes; their text is also the poll's change
 // signature, with the panes scraped because they publish nothing yet (TB-Q26).
 function readSeatsRaw() {
@@ -154,7 +180,14 @@ function readSeatsRaw() {
 		scraped.set(idx, capture(lead && lead[0] === idx ? lead[3] : idx));
 	}
 	const scrapedSig = [...scraped].map(([i, t]) => `${i}:${[...t.matchAll(STATUS_LINE)].at(-1)?.[0] ?? ""}`).join(",");
-	return { agents, ledger, windows, panes, scraped, sig: `${windows}|${panes}|${stamp(agents)}|${stamp(ledger)}|${scrapedSig}` };
+	// Each window's input box: the lead's pane in its window, else the window's active pane.
+	const boxes = new Map();
+	for (const line of (windows ?? "").split("\n").filter(Boolean)) {
+		const idx = line.split(SEP)[0];
+		boxes.set(idx, inputBox(tmux(["capture-pane", "-p", "-t", lead && lead[0] === idx ? lead[3] : idx])));
+	}
+	const boxSig = [...boxes].map(([i, b]) => `${i}:${b}`).join(",");
+	return { agents, ledger, windows, panes, scraped, boxes, sig: `${windows}|${panes}|${stamp(agents)}|${stamp(ledger)}|${scrapedSig}|${boxSig}` };
 }
 
 export function buildSeats(raw, now, scrape = (idx) => raw.scraped?.get(idx) ?? "") {
@@ -182,6 +215,7 @@ export function buildSeats(raw, now, scrape = (idx) => raw.scraped?.get(idx) ?? 
 		rows.push({
 			seat,
 			icon: working ? "⚡" : todo ? "✋" : wait ? "⏳" : "",
+			typed: { typed: "✎", unreadable: "?" }[raw.boxes?.get(idx)] ?? "",
 			ctx: percent ? `${Math.round(Number(percent))}%` : "?",
 			state: f.state || "?",
 			open: f.open === "" ? "?" : f.open,
@@ -330,8 +364,10 @@ export function arrange(rows, cols, view) {
 const SEAT_COLS = [
 	{ key: "seat", title: "SEAT", w: 17 },
 	{ key: "icon", title: "", w: 2 },
+	// ✎: the input box holds typed text, so team.sh holds messages for it; ?: the box can't be read (CS-Q150).
+	{ key: "typed", title: "✎", w: 2 },
 	{ key: "ctx", title: "CTX", w: 4, sortValue: (r) => parseFloat(r.ctx) || -1 },
-	{ key: "state", title: "STATE", w: 16 },
+	{ key: "state", title: "STATE", w: 16, colour: (r) => (r.state === "blocked" ? COLOUR.high : undefined) },
 	{ key: "open", title: "OPEN", w: 4, sortValue: (r) => Number(r.open) || 0, colour: (r) => (r.open === "0" ? COLOUR.green : COLOUR[r.worst || "low"]) },
 	{ key: "for", title: "WAITING FOR", w: 16, flex: true },
 	// By the elapsed time shown, shortest first ascending; unknown last (TB-Q34).
@@ -345,7 +381,7 @@ const TASK_COLS = [
 	{ key: "tier", title: "TIER", w: 9 },
 	{ key: "link", title: "LINK", w: 34 },
 	{ key: "seats", title: "SEATS", w: 16 },
-	{ key: "status", title: "STATUS", w: 16, sortValue: (r) => RANK[r.status], colour: (r) => ({ "waiting for PM": COLOUR.high, blocked: COLOUR.medium, "waiting for seat": COLOUR.low, "pending seat": COLOUR.grey })[r.status] },
+	{ key: "status", title: "STATUS", w: 16, sortValue: (r) => RANK[r.status], colour: (r) => ({ "waiting for PM": COLOUR.high, blocked: COLOUR.high, "waiting for seat": COLOUR.low, "pending seat": COLOUR.grey })[r.status] },
 	{ key: "open", title: "OPEN", w: 4 },
 	{ key: "blockedBy", title: "BLOCKED BY", w: 10 },
 ];
@@ -583,6 +619,32 @@ function loadConf() {
 	}
 }
 
+// The phone bot's pane below the board (CS-Q117): nothing when it is in the
+// board's window already (its size is left as it is), or when no pane has
+// the role. The board is the window at index 0 named board, by its id
+// (CO-Q31). Returns the exit status: 1 when tmux fails.
+function joinPhoneBot(session) {
+	const panes = tmux(["list-panes", "-s", "-t", session, "-F", `#{@role}${SEP}#{pane_id}${SEP}#{window_id}${SEP}#{window_index}${SEP}#{window_name}`]);
+	if (panes === undefined) {
+		console.error("board.mjs open: cannot list the team session's panes, so the phone bot's pane was not moved");
+		return 1;
+	}
+	const rows = panes.split("\n").map((l) => l.split(SEP));
+	const bot = rows.find((p) => p[0] === "phone-bot");
+	if (!bot) {
+		console.log("board: no pane has @role=phone-bot; nothing to move");
+		return 0;
+	}
+	const board = rows.find((p) => p[3] === "0" && p[4] === "board");
+	if (board && bot[2] === board[2]) return 0;
+	if (!board || tmux(["join-pane", "-d", "-v", "-f", "-l", "4", "-s", bot[1], "-t", board[1]]) === undefined) {
+		console.error(`board.mjs open: ${board ? "tmux join-pane failed" : "no board at window 0"}; the phone bot's pane ${bot[1]} stays in window ${bot[4]}`);
+		return 1;
+	}
+	console.log("board: the phone bot's pane joined window 0, below the board");
+	return 0;
+}
+
 const self = fileURLToPath(import.meta.url);
 if (process.argv[1] === self) {
 	const mode = process.argv[2] ?? "both";
@@ -602,14 +664,15 @@ if (process.argv[1] === self) {
 		}
 		if (names.split("\n").includes("board")) {
 			console.log("board: already open");
-			process.exit(0);
+		} else {
+			const env = CONF_KEYS.concat("TEAM_TMUX").filter((v) => process.env[v] !== undefined).flatMap((v) => ["-e", `${v}=${process.env[v]}`]);
+			if (tmux(["new-window", "-b", "-d", "-t", `${session}:0`, "-n", "board", ...env, process.execPath, self]) === undefined) {
+				console.error("board.mjs open: tmux new-window failed");
+				process.exit(1);
+			}
+			console.log("board: opened in window 0");
 		}
-		const env = CONF_KEYS.concat("TEAM_TMUX").filter((v) => process.env[v] !== undefined).flatMap((v) => ["-e", `${v}=${process.env[v]}`]);
-		if (tmux(["new-window", "-b", "-d", "-t", `${session}:0`, "-n", "board", ...env, process.execPath, self]) === undefined) {
-			console.error("board.mjs open: tmux new-window failed");
-			process.exit(1);
-		}
-		console.log("board: opened in window 0");
+		process.exit(joinPhoneBot(session));
 	} else if (mode === "seats") {
 		screen();
 		runSeats();
