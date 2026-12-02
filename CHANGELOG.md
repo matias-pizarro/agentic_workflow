@@ -2,6 +2,12 @@
 
 Every release of this repo, newest first, in the [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) format. Versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as `README.md` defines it for this repo: a major release asks a project to act, and its entries say how.
 
+## [2.27.2] - 2026-12-02
+
+### Fixed
+
+- `team.sh status` printed a seat's older STATUS line when its pi was scrolled back ("Jump to latest message"), since it read the pane's screen: `open-questions.ts` now publishes each turn's whole STATUS line as the window option `@status-line`, and `status` prints that, reading the screen only for a window without it; a final `;` is escaped for tmux, and a line tmux refuses is unset (the lead's finding, 18:43; the operator, "CS-Q164 yes", 18:58; CHK-CO-Q6, CO-Q88 to CO-Q92, CHK-CO-Q7, 19:08 to 19:34; release CO-Q93, "yes", 19:35). **Act:** every seat and the lead: reload in the turn that receives this (open-questions.ts changed); until a seat has reloaded and ended a turn with a STATUS line, `status` reads its screen as before.
+
 ## [2.27.1] - 2026-12-02
 
 ### Added
