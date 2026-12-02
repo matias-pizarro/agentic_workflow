@@ -1,0 +1,7 @@
+19:10:09 ok   @status-line holds the first turn's line
+19:13:10 FAIL @status-line after turn 2: 'STATUS seat=seat1 state=idle open=0 pointer=second-line'
+19:13:12 ok   (setup) the pane is scrolled back: its screen shows the first line, not the second
+19:13:12      the pane shows pi's 'Jump to latest message'
+19:13:12      status row: seat1            STATUS seat=seat1 state=idle open=0 pointer=second-line
+19:13:12 FAIL status does not print the latest line
+19:13:12 live run FAILED (2)
