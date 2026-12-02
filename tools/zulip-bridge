@@ -88,7 +88,7 @@ awk '
     print f[1] "\t" f[2] "\t" f[3] "\t" f[4] }
   END { exit bad }' "$conf" > "$state/bots" || die "$conf: a bot line is not \"bot=<seat> <email> <user id> <key file>\""
 [ -s "$state/bots" ] || die "$conf: no bot= line"
-bot_field() { awk -F '\t' -v s="$1" -v c="$2" '$1 == s { print $c; found = 1; exit } END { exit !found }' "$state/bots"; }
+bot_field() { awk -F '\t' -v s="$1" -v c="$2" '$1 "" == s "" { print $c; found = 1; exit } END { exit !found }' "$state/bots"; }
 seat_of_id() { awk -F '\t' -v i="$1" '$3 == i { print $1; found = 1; exit } END { exit !found }' "$state/bots"; }
 lead_id=$(bot_field "$lead_bot" 3) || die "$conf: lead_bot $lead_bot has no bot= line"
 bot_field "$reader" 1 > /dev/null || die "$conf: reader $reader has no bot= line"
@@ -138,7 +138,7 @@ locate() {
   _loc=$where
   [ -e "$remote" ] || return 0
   [ -r "$remote" ] || die "cannot read $remote"
-  _w=$(awk -F '\t' -v n="$1" '$1 == n { print (NF == 2 && $2 != "" ? $2 : "?"); exit }' "$remote") || die "cannot read $remote"
+  _w=$(awk -F '\t' -v n="$1" '$1 "" == n "" { print (NF == 2 && $2 != "" ? $2 : "?"); exit }' "$remote") || die "cannot read $remote"
   [ "$_w" != '?' ] || die "$remote: the line for $1 is not \"name<TAB>where\""
   [ -z "$_w" ] || { name_ok "$_w" || die "$remote: $1's where is not a name: $_w"; _loc=$_w; }
 }
@@ -149,7 +149,7 @@ local_seat() {
   [ "$_loc" = "$where" ] || return 1
   [ "$1" = lead ] && return 0
   [ -r "$agents" ] || die "cannot read $agents"
-  awk -F '\t' -v s="$1" '$1 == s { found = 1 } END { exit !found }' "$agents"
+  awk -F '\t' -v s="$1" '$1 "" == s "" { found = 1 } END { exit !found }' "$agents"
 }
 hhmm() { date -r "$1" +%H:%M 2> /dev/null || date -d "@$1" +%H:%M; }
 
@@ -219,7 +219,7 @@ allowed_path() {
 
 # A recorded seat's working directory and task file, both inside <root>.
 seat_paths_ok() {
-  _row=$(awk -F '\t' -v s="$1" '$1 == s { print $2 "\t" $3; exit }' "$agents") || return 1
+  _row=$(awk -F '\t' -v s="$1" '$1 "" == s "" { print $2 "\t" $3; exit }' "$agents") || return 1
   allowed_path "${_row%%	*}" > /dev/null && allowed_path "${_row#*	}" > /dev/null
 }
 
