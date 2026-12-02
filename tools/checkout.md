@@ -1,8 +1,16 @@
 # Check-out template
 
-Before `team.sh retire <seat>`, the seat writes its check-out with this file's path (the operator, 18 Nov 2026, LD-Q13, AW-Q85), to `<root>/wiki/sources/checkouts/<yyyy-mm-dd>-<seat>.md`, and commits only that file in the wiki. The lead then retires the seat. A check-out closes a seat for good: it is for whoever later takes up the area, and for retros. A seat that goes on in a new session is refreshed instead (`team.sh refresh`, its handoff template `tools/handoff.md`), not checked out.
+Before `team.sh retire <seat>`, the seat writes its check-out with this file's path (the operator, 18 Nov 2026, LD-Q13, AW-Q85):
 
-Write it short: a few lines per section; pointers (paths, commits, question IDs), not pasted contents; no secrets.
+- **Where:** to `<root>/wiki/sources/checkouts/<yyyy-mm-dd>-<seat>.md`, committing only that file in the wiki. The lead then retires the seat.
+- **What it is for:** a check-out closes a seat for good. It is for whoever later takes up the area, and for retros.
+- **Not for a refresh:** a seat that goes on in a new session is refreshed instead (`team.sh refresh`, its handoff template `tools/handoff.md`), not checked out.
+
+Write it short:
+
+- a few lines per section;
+- pointers (paths, commits, question IDs), not pasted contents;
+- no secrets.
 
 The first line, exactly:
 
