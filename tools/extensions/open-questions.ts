@@ -35,12 +35,13 @@
 //   after the name: the seat waits on the team, not on the operator (AW-Q118,
 //   the user, 19 Nov 22:07). Cleared by the seat's next STATUS line saying
 //   another state.
-// - At the end of each turn with a STATUS line, the window carries that line's
-//   fields for the team board (TB-Q1, the user, 20 Nov 11:43): @state, @for
-//   (the waited-for party, after state=: TB-Q2, TB-Q3), @worst and @ask, the
-//   last three unset when the line has none; @status-line, the whole line,
-//   which team.sh status prints (CS-Q164); and, every turn, @ctx, the
-//   context window's percentage in use, when pi knows it.
+// - At the end of each turn with a STATUS line, the window carries:
+//   - for the team board (TB-Q1, the user, 20 Nov 11:43): @state, @for (the
+//     waited-for party, after state=: TB-Q2, TB-Q3), @worst and @ask, the
+//     last three unset when the line has none;
+//   - for team.sh status: @status-line, the whole line (CS-Q164).
+// - At the end of every turn, the window carries @ctx, the context window's
+//   percentage in use, when pi knows it.
 // - While the agent works, its window carries the tmux option @working, which
 //   the tab format in tmux.conf shows as ⚡ after the name (the user, 16 Nov).
 // - At the end of each turn, each new "❓ <ID>" of the reply (an -Q ID, as
@@ -98,7 +99,8 @@ export function statusOf(reply: string): { state: string; for?: string; open: nu
 	if (!last) return undefined;
 	const line = reply.slice(last.index).split("\n")[0];
 	const ask = line.match(/ ask="([^"]*)"/u)?.[1];
-	const whole = line.trim().replace(/^`/u, "").replace(/`$/u, "").trim();
+	const bare = line.trim();
+	const whole = /^`[^`]*`$/u.test(bare) ? bare.slice(1, -1).trim() : bare;
 	return { state: last[1], for: last[2], open: Number(last[3]), worst: last[4], ask, line: whole };
 }
 
@@ -110,7 +112,8 @@ function publish(s: NonNullable<ReturnType<typeof statusOf>>) {
 	const fields: [string, string | undefined][] = [["@state", s.state], ["@for", s.for], ["@worst", s.worst], ["@ask", s.ask], ["@status-open", String(s.open)], ["@status-line", s.line]];
 	for (const [option, value] of fields) {
 		if (value === undefined) setWindowOption(["-u"], option);
-		else setWindowOption([], option, value);
+		// A line tmux refuses leaves no older one behind: status then reads the screen.
+		else if (!setWindowOption([], option, value) && option === "@status-line") setWindowOption(["-u"], option);
 	}
 }
 
@@ -164,13 +167,14 @@ function showOpen(n: number) {
 }
 
 // Run `tmux set -w <flags> -t <this pane> <option> [value]`; outside tmux, or
-// if tmux fails, nothing.
-function setWindowOption(flags: string[], option: string, value?: string) {
+// if tmux fails, nothing. Whether tmux set it. tmux reads a value's final ";"
+// as a command separator, so it is escaped.
+function setWindowOption(flags: string[], option: string, value?: string): boolean {
 	const pane = process.env.TMUX_PANE;
-	if (!pane || !process.env.TMUX) return;
+	if (!pane || !process.env.TMUX) return false;
 	const args = ["set", "-w", ...flags, "-t", pane, option];
-	if (value !== undefined) args.push(value);
-	spawnSync("tmux", args, { stdio: "ignore" });
+	if (value !== undefined) args.push(value.endsWith(";") ? `${value.slice(0, -1)}\\;` : value);
+	return spawnSync("tmux", args, { stdio: "ignore" }).status === 0;
 }
 function colourTab(tab: string) {
 	setWindowOption([], "window-status-style", TABS[tab]);

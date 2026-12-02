@@ -912,7 +912,7 @@ reports_as_text() { TEAM_QIDS_SKIP=1 TEAM_WAIT=3 sh "$self" report "$1" > /dev/n
 unregistered() { ! grep -q "^$1$tab" "$TEAM_QIDS"; }
 status_has() { sh "$self" status | grep -qxF -- "$1"; }
 status_prints_line() { # window line: status's row for that window ends with exactly that line
-  sh "$self" status | awk -v w="$1" -v l="$2" '$1 == w "" { r = $0; sub(/[ \t]+$/, "", r) } END { n = length(l); exit !(r != "" && substr(r, length(r) - n + 1) == l) }'
+  sh "$self" status | W=$1 L=$2 awk 'BEGIN { w = ENVIRON["W"]; l = ENVIRON["L"] } $1 == w "" { r = $0; sub(/[ \t]+$/, "", r) } END { n = length(l); exit !(r != "" && substr(r, length(r) - n + 1) == l) }'
 }
 status_lacks() { ! sh "$self" status | grep -q -- "$1"; }
 wiki_flagged() { TEAM_WIKI=$1 sh "$self" status | grep -q '^WIKI last entry outside sources/ [0-9]*h ago'; }

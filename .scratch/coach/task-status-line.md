@@ -4,11 +4,9 @@ Ceremony: script (the user, "CS-Q164 yes", 2 Dec 2026 18:58)
 
 `open-questions.ts` publishes each turn's whole STATUS line as the window option `@status-line`, and `team.sh status` prints that option; it reads the screen only for a window without it.
 
-**Seat:** coach.
-
-**Branch:** `fix/status-line` in agentic_workflow, worktree `/agents/sessions/freebsd/sandbox/worktrees/aw/fix/status-line`, off `integration` e9d81ac.
-
-**Relayed by:** the lead, 2 Dec 18:58 (the user's go, "CS-Q164 yes", lead pane 18:58).
+- **Seat:** coach.
+- **Branch:** `fix/status-line` in agentic_workflow, worktree `/agents/sessions/freebsd/sandbox/worktrees/aw/fix/status-line`, off `integration` e9d81ac.
+- **Relayed by:** the lead, 2 Dec 18:58 (the user's go, "CS-Q164 yes", lead pane 18:58).
 
 ## Why
 
@@ -22,7 +20,7 @@ Ceremony: script (the user, "CS-Q164 yes", 2 Dec 2026 18:58)
 
 ## Checks
 
-- **Selftest:** a new case, a window whose screen shows an old STATUS line and whose `@status-line` holds a newer one: `status` prints the newer. Shown failing on today's code first (rule 14, a CHK question).
+- **Selftest:** a new case, a window whose screen shows an old STATUS line and whose `@status-line` holds a newer one: `status` prints the newer. Shown failing on today's code first (rule 14), and accepted as CHK-CO-Q6 (the user, "yes", 2 Dec 19:08).
 - **Live:** a throwaway tmux server with a real pi running the branch's extension; it answers with a STATUS line twice, the pane is scrolled back past the second, and `status` prints the second. The same on today's code prints the first.
 - **If it fails:** `status` shows a seat's older STATUS line, and the lead may relay a question already answered.
 - **Review:** one `code-review` pass.

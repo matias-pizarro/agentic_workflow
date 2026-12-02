@@ -29,7 +29,8 @@ screen_has() { t capture-pane -p -J -t sll:seat1 | grep -qF -- "$1"; }
 typein() { t send-keys -t sll:seat1 -l -- "$1"; sleep 1; t send-keys -t sll:seat1 Enter; }
 
 first='STATUS seat=seat1 state=waiting-for-PM for=PM open=1 worst=low ask="first line"'
-second='STATUS seat=seat1 state=idle open=0 pointer=second-line'
+# The second ends in ";", which tmux reads as a separator unless escaped (review F2).
+second='STATUS seat=seat1 state=idle open=0 pointer=second-line;'
 
 t kill-server 2> /dev/null && sleep 1
 t new-session -d -s sll -n lead -x 160 -y 40 'sleep 3600'
