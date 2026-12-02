@@ -166,14 +166,19 @@ function showOpen(n: number) {
 	else setWindowOption(["-u"], "@open");
 }
 
+// A value as tmux set must get it: tmux reads a final ";" as a command
+// separator, so it is escaped (review F2, CS-Q164).
+export function tmuxValue(value: string): string {
+	return value.endsWith(";") ? `${value.slice(0, -1)}\\;` : value;
+}
+
 // Run `tmux set -w <flags> -t <this pane> <option> [value]`; outside tmux, or
-// if tmux fails, nothing. Whether tmux set it. tmux reads a value's final ";"
-// as a command separator, so it is escaped.
+// if tmux fails, nothing. Whether tmux set it.
 function setWindowOption(flags: string[], option: string, value?: string): boolean {
 	const pane = process.env.TMUX_PANE;
 	if (!pane || !process.env.TMUX) return false;
 	const args = ["set", "-w", ...flags, "-t", pane, option];
-	if (value !== undefined) args.push(value.endsWith(";") ? `${value.slice(0, -1)}\\;` : value);
+	if (value !== undefined) args.push(tmuxValue(value));
 	return spawnSync("tmux", args, { stdio: "ignore" }).status === 0;
 }
 function colourTab(tab: string) {
