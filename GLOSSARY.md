@@ -6,7 +6,15 @@
 
 **Seat name**: one lowercase word, expressive of what the seat does, used everywhere the seat is named: its tmux window, the registry, its Vikunja bot `bot-<name>`, the `seat:<name>` label and STATUS's `for=<name>`; in prose, the name alone ("the coach", "heimdall").
 
-**Builder**: a seat that designs, builds and maintains one area of components, named by the project. Always deployed if the project says so; otherwise it rolls on and off on demand. In the project this playbook comes from: `postmaster` (comms: the board, the messenger, the comms bot; always on), `ops` (systems: monitoring, storage, backups, SRE, identity and access), `warden` (sandboxes), `beekeeper` (clusters: Sylve), `forgemaster` (forges: Forgejo with its CI/CD, Poudriere, artifact stores), `tinguely` (data pipelines) and `engineer` (applications) (AW-Q173).
+**Builder**: a seat that designs, builds and maintains one area of components, named by the project. Always deployed if the project says so; otherwise it rolls on and off on demand. In the project this playbook comes from (AW-Q173):
+
+- `postmaster` (comms: the board, the messenger, the comms bot; always on);
+- `ops` (systems: monitoring, storage, backups, SRE, identity and access);
+- `warden` (sandboxes);
+- `beekeeper` (clusters: Sylve);
+- `forgemaster` (forges: Forgejo with its CI/CD, Poudriere, artifact stores);
+- `tinguely` (data pipelines);
+- and `engineer` (applications).
 
 **Roll on, roll off**: starting a builder seat when its area has work, from a task file naming its last check-out and its components' READMEs; retiring it, with its check-out written and those READMEs current, when it has none. While it is off, the Lead triages incidents on its components.
 
