@@ -48,10 +48,14 @@
 # tools/agents (git-ignored; TEAM_AGENTS overrides), and starts it without
 # TEAM_ROLE in its environment (the lead runs with TEAM_ROLE=lead, which the
 # untracked pre-commit hook of src refuses).
-# spawn, refresh and revive start a seat's pi with --model <model> when
-# tools/models (git-ignored; TEAM_MODELS overrides) has a line "<seat> <model>",
-# the model as pi's --model takes it (provider/id[:thinking]); # starts a
-# comment; "lead" names the lead. A seat with no line gets pi's default (CS-Q161).
+#
+# Model map (CS-Q161): spawn, refresh and revive start a seat's pi with
+# --model <model> from it.
+#   file:     tools/models, git-ignored; TEAM_MODELS overrides
+#   line:     "<seat> <model>", the model as pi's --model takes it
+#             (provider/id[:thinking]); # starts a comment; "lead" is the lead
+#   default:  a seat with no line, or an unreadable map, gets pi's default
+#
 # send and report never type into a pane whose input box holds text (the user
 # may be mid-sentence there): the message goes to a spool (tools/spool/<target>/q),
 # and a background deliverer, one per target (mkdir lock), types the queued
@@ -361,7 +365,7 @@ registry_lock() {
 
 # The agent's line in the registry: name, cwd, task file, session id (tabs).
 record() { # name
-  [ -f "$agents" ] && awk -F '\t' -v n="$1" '$1 == n { print; f = 1; exit } END { exit !f }' "$agents"
+  [ -f "$agents" ] && awk -F '\t' -v n="$1" '$1 "" == n "" { print; f = 1; exit } END { exit !f }' "$agents"
 }
 
 window_exists() { # name
@@ -386,14 +390,14 @@ open_window() { # name cwd session-id [session name, prompt file]
 
 # The seat's model in the map; empty when it has no line or there is no map.
 model_of() { # seat
-  [ ! -e "$models" ] || awk -v n="$1" '{ sub(/#.*/, "") } $1 == n && NF > 1 { print $2; exit }' "$models"
+  [ ! -e "$models" ] || awk -v n="$1" '{ sub(/#.*/, "") } $1 "" == n "" && NF > 1 { print $2; exit }' "$models"
 }
 
 # The pi command line: the seat's model from the map, a session id, then a
 # session name and a first message read from a file, when given.
 pi_line() { # seat session-id [session name, prompt file]
   printf '%s' "$(q "$pi_cmd")"
-  m=$(model_of "$1") && [ -z "$m" ] || printf ' --model %s' "$(q "$m")"
+  if m=$(model_of "$1") && [ -n "$m" ]; then printf ' --model %s' "$(q "$m")"; fi
   printf ' --session-id %s' "$(q "$2")"
   [ $# -lt 4 ] || printf ' --name %s "$(cat %s)"' "$(q "$3")" "$(q "$4")"
 }
@@ -470,7 +474,7 @@ seat_pane() { # seat
     printf '%s\n' "$ps" | awk '$1 == "lead" { print $2; exit }'
   else
     ps=$(tmux list-panes -a -F '#{window_name} #{pane_id}' 2> /dev/null) || return 2
-    printf '%s\n' "$ps" | awk -v n="$1" '$1 == n { print $2; exit }'
+    printf '%s\n' "$ps" | awk -v n="$1" '$1 "" == n "" { print $2; exit }'
   fi
 }
 
@@ -669,7 +673,7 @@ refresh_run() { # seat words source
   step=5
   if [ "$seat" != lead ]; then
     registry_lock || refresh_end refresh-failed "registry: cannot lock $agents.lock" "failed: registry: cannot lock $agents.lock"
-    if ! err=$(awk -F '\t' -v OFS='\t' -v n="$seat" -v t="$task" -v i="$new_id" '$1 == n { $3 = t; $4 = i } { print }' "$agents" 2>&1 > "$agents.new.$$") ||
+    if ! err=$(awk -F '\t' -v OFS='\t' -v n="$seat" -v t="$task" -v i="$new_id" '$1 "" == n "" { $3 = t; $4 = i } { print }' "$agents" 2>&1 > "$agents.new.$$") ||
       ! err=$(mv "$agents.new.$$" "$agents" 2>&1); then
       rm -rf "$agents.lock" "$agents.new.$$"
       err=$(printf '%s' "$err" | tr '\n' ' ')
