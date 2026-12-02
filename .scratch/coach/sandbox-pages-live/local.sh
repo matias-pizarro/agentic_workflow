@@ -35,11 +35,19 @@ MD_HTML_PAGES=pages node "$MH" "$md" > "$out/rel.out" 2>&1; rc=$?
 MD_HTML_PAGES=$wt/.scratch/pages node "$MH" "$md" > "$out/repo.out" 2>&1; rc=$?
 [ "$rc" = 1 ] && grep -q 'inside a git work tree' "$out/repo.out" && ok "an MD_HTML_PAGES inside a git work tree is refused (exit 1)" || bad "MD_HTML_PAGES in a repo: exit $rc, $(cat "$out/repo.out")"
 
+# 4b. A missing folder, then "..", leading into the work tree is refused too
+#     (review F1): the check reads the folder the page would be written to.
+MD_HTML_PAGES=$out/missing/../../../worktrees/aw/feat/sandbox-pages/.scratch/pages node "$MH" "$md" > "$out/dots.out" 2>&1; rc=$?
+[ "$rc" = 1 ] && grep -q 'inside a git work tree' "$out/dots.out" && ok "an MD_HTML_PAGES reaching the work tree through a missing folder and .. is refused (exit 1)" || bad "MD_HTML_PAGES with ..: exit $rc, $(cat "$out/dots.out")"
+rm -rf "$wt/.scratch/pages"
+
 # 5. pageFor names what md-html wrote, with and without the variable.
 p1=$(MD_HTML_PAGES=$out/pages node -e 'import(process.argv[1]).then((m) => console.log(m.pageFor(process.argv[2], process.argv[3])))' "$OQ" "$md" "$MH" 2>&1)
 [ "$p1" = "$want" ] && ok "pageFor with MD_HTML_PAGES names md-html's page" || bad "pageFor with MD_HTML_PAGES: '$p1', wanted $want"
 p2=$(env -u MD_HTML_PAGES node -e 'import(process.argv[1]).then((m) => console.log(m.pageFor(process.argv[2], process.argv[3])))' "$OQ" "$md" "$MH" 2>&1)
 [ "$p2" = "$want2" ] && ok "pageFor without it names <root>/html as before" || bad "pageFor without: '$p2', wanted $want2"
+p3=$(MD_HTML_PAGES=pages node -e 'import(process.argv[1]).then((m) => console.log(String(m.pageFor(process.argv[2], process.argv[3]))))' "$OQ" "$md" "$MH" 2>&1)
+[ "$p3" = undefined ] && ok "pageFor names no page for a relative MD_HTML_PAGES, which md-html refuses (review F2)" || bad "pageFor with a relative MD_HTML_PAGES: '$p3'"
 
 rm -rf "$out"
 [ "$fails" -eq 0 ] && echo "local checks passed" || echo "local checks FAILED ($fails)"

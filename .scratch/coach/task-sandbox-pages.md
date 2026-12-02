@@ -10,7 +10,7 @@ Ceremony: script (the user, "yta" to CS-Q171, 2 Dec 2026 20:19)
 
 ## What the user decided
 
-- **Delay and availability** (the user, architect pane, 2 Dec 2026 20:14): a page written in a sandbox appears on the user's host within about 10 s, and only while their WireGuard peer laptop and rclone mount are up.
+- **Delay and availability:** the user, architect pane, "I'm fine with those 2, mark this as a decision: - a page written in a sandbox appears on your host within about 10 s - pages appear only while your WireGuard peer laptop and your rclone mount are up", 2 Dec 2026 20:14 (relayed by architect, 20:14).
 - **The volume** (D4, architect and heimdall, 1 Dec 18:53): `/shared/<project>/`, the same path on every host and sandbox; `html/` is read-only and noexec on the user's machine.
 
 ## What it changes

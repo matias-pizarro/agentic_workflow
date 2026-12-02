@@ -58,7 +58,7 @@
 //   /reload-runtime once the agent has settled (pi docs, extensions.md).
 import { spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, realpathSync, rmSync, statSync, writeFileSync, appendFileSync } from "node:fs";
-import { dirname, join, resolve } from "node:path";
+import { dirname, isAbsolute, join, resolve } from "node:path";
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
 
 const COLOURS: Record<string, string> = {
@@ -336,9 +336,11 @@ export function mdPaths(text: string, exists: (p: string) => boolean = isFile): 
 }
 
 // The page md-html writes for a Markdown file, given md-html's own path and
-// MD_HTML_PAGES, which md-html inherits from this process.
-export function pageFor(md: string, mdHtml: string, pagesDir: string | undefined = process.env.MD_HTML_PAGES): string {
-	const dir = pagesDir || join(resolve(dirname(mdHtml), "..", ".."), "html");
+// MD_HTML_PAGES, which md-html inherits from this process; undefined when
+// md-html refuses that folder as relative, so the pane lists no page (review F2).
+export function pageFor(md: string, mdHtml: string, pagesDir: string | undefined = process.env.MD_HTML_PAGES): string | undefined {
+	if (pagesDir && !isAbsolute(pagesDir)) return undefined;
+	const dir = resolve(pagesDir || join(resolve(dirname(mdHtml), "..", ".."), "html"));
 	return join(dir, `${md.replace(/\.(md|markdown)$/i, "")}.html`);
 }
 
@@ -400,7 +402,7 @@ export default function openQuestions(pi: ExtensionAPI) {
 	pi.registerMarkdownTransformer(
 		(markdown: string) => {
 			const tool = mdHtml();
-			const pages = tool ? mdPaths(markdown).map((md) => pageFor(md, tool)) : [];
+			const pages = tool ? mdPaths(markdown).flatMap((md) => pageFor(md, tool) ?? []) : [];
 			return withPages(markdown, pages)
 				.replace(MARKED_LINE, (_m: string, indent: string, dot: string, rest: string) =>
 					`${indent}${dot}${COLOURS[dot]}${rest.replaceAll("`", "")}${FG_RESET}`,
