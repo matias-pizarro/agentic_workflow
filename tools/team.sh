@@ -910,6 +910,9 @@ spawned() { # name cwd task
 reports_as_text() { TEAM_QIDS_SKIP=1 TEAM_WAIT=3 sh "$self" report "$1" > /dev/null 2>&1; }
 unregistered() { ! grep -q "^$1$tab" "$TEAM_QIDS"; }
 status_has() { sh "$self" status | grep -qxF -- "$1"; }
+status_prints_line() { # window line: status's row for that window ends with exactly that line
+  sh "$self" status | awk -v w="$1" -v l="$2" '$1 == w "" { r = $0; sub(/[ \t]+$/, "", r) } END { n = length(l); exit !(r != "" && substr(r, length(r) - n + 1) == l) }'
+}
 status_lacks() { ! sh "$self" status | grep -q -- "$1"; }
 wiki_flagged() { TEAM_WIKI=$1 sh "$self" status | grep -q '^WIKI last entry outside sources/ [0-9]*h ago'; }
 wiki_silent() { ! TEAM_WIKI=$1 sh "$self" status | grep -q '^WIKI'; }
@@ -1301,6 +1304,15 @@ selftest() {
   TEAM_WAIT=3 sh "$self" send agent "selftest: a message that times out" > /dev/null
   check "a message waiting past TEAM_WAIT moves to failed/" waitfor 20 failed_any to-agent
   check "status prints the failed message" status_shows_failed
+  # A seat scrolled back: its screen shows an older STATUS line than its
+  # @status-line, which open-questions.ts sets at each turn's end (CS-Q164).
+  tmux new-window -d -t st: -n stale "printf '%s\n' 'STATUS seat=stale state=waiting-for-PM for=PM open=1 worst=low ask=\"old\"'; sleep 3600"
+  waitfor 5 has st:stale 'state=waiting-for-PM' || true
+  check "(setup: stale's screen shows its old STATUS line)" has st:stale 'state=waiting-for-PM'
+  check "status prints the screen's line for a window without @status-line" status_prints_line stale 'STATUS seat=stale state=waiting-for-PM for=PM open=1 worst=low ask="old"'
+  tmux set -w -t st:stale @status-line 'STATUS seat=stale state=idle open=0 pointer=abc1234'
+  check "status prints @status-line, not an older line on the screen" status_prints_line stale 'STATUS seat=stale state=idle open=0 pointer=abc1234'
+  tmux kill-window -t st:stale
   printf '2026-11-16 09:00:00 CET run: /w/tools/team.sh spawn lint-1 /w /w/t.md\nspawn: no Ceremony line\n2026-11-16 09:00:00 CET exit 1\n' > "$spool/cron.log"
   check "status flags a last cron run that exited non-zero" status_has "CRON lint-1 exit 1, 16 Nov 09:00: see $spool/cron.log"
   printf '2026-11-23 09:00:00 CET run: /w/tools/team.sh spawn lint-2 /w /w/t.md\n2026-11-23 09:00:01 CET exit 0\n' >> "$spool/cron.log"
