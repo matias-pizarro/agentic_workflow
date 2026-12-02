@@ -1,0 +1,12 @@
+site=https://zulip.dkl.cat
+channel=sandbox-host-1-1
+where=bt-sbx
+user_id=8
+lead_bot=lead
+reader=bt-beta
+bot=lead lead-bot@zulip.dkl.cat 10 /home/mpizarro/.config/sandbox/zulip-lead.key
+bot=bt-beta architect-bot@zulip.dkl.cat 11 /home/mpizarro/.config/sandbox/zulip-architect.key
+lifecycle=yes
+root=/agents/sessions/freebsd/sandbox/worktrees/aw/feat/zulip-bridge/.scratch/coach/zulip-bridge-live/run.TPzR/B/root
+team_sh=/agents/sessions/freebsd/sandbox/worktrees/aw/feat/zulip-bridge/tools/team.sh
+state_dir=/agents/sessions/freebsd/sandbox/worktrees/aw/feat/zulip-bridge/.scratch/coach/zulip-bridge-live/run.TPzR/B/state
