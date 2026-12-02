@@ -319,7 +319,8 @@ function lastAssistantText(ctx: ExtensionContext): string | undefined {
 // full path to an existing .md or .markdown file gets its md-html page, made at
 // the end of the turn, and the pane lists the pages under the reply. md-html is
 // the one beside team.sh (the tmux option @team-sh); its pages go under
-// <root>/html/, mirroring the Markdown's full path, as md-html writes them.
+// <root>/html/, or the folder MD_HTML_PAGES names (CS-Q171), mirroring the
+// Markdown's full path, as md-html writes them.
 const MD_PATH = /(?<![\w./-])\/[^\s`'"<>()[\]{}|*]+\.(?:md|markdown)(?![\w-]|\.\w)/gu;
 
 // The full paths to existing Markdown files a text names, each once, in order.
@@ -334,9 +335,11 @@ export function mdPaths(text: string, exists: (p: string) => boolean = isFile): 
 	return [...new Set(text.match(MD_PATH) ?? [])].filter((p) => exists(p));
 }
 
-// The page md-html writes for a Markdown file, given md-html's own path.
-export function pageFor(md: string, mdHtml: string): string {
-	return join(resolve(dirname(mdHtml), "..", ".."), "html", `${md.replace(/\.(md|markdown)$/i, "")}.html`);
+// The page md-html writes for a Markdown file, given md-html's own path and
+// MD_HTML_PAGES, which md-html inherits from this process.
+export function pageFor(md: string, mdHtml: string, pagesDir: string | undefined = process.env.MD_HTML_PAGES): string {
+	const dir = pagesDir || join(resolve(dirname(mdHtml), "..", ".."), "html");
+	return join(dir, `${md.replace(/\.(md|markdown)$/i, "")}.html`);
 }
 
 // The reply as the pane shows it, with a "Pages" list before its STATUS line
