@@ -1,0 +1,8 @@
+== 0. start-time refusals (no call to Zulip)
+ok   0. channel=Seats refused, any case
+ok   0. a key file on another host's seat's line refused
+ok   0. a malformed tools/remote line refused
+ok   0. a where with a space refused
+ok   0. a lock left by a gone bridge is never taken over, its pid named
+run dir: /agents/sessions/freebsd/sandbox/worktrees/aw/feat/zulip-bridge/.scratch/coach/zulip-bridge-live/run.x8fj
+live run passed

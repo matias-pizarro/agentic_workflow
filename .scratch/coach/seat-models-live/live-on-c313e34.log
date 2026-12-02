@@ -1,0 +1,25 @@
+14:26:45 phase 1: spawn fab (mapped to fable-5-2) and def (no line)
+spawned fab (session 05180131-ee54-11f1-8af0-00e04cba8934)
+spawned def (session 051fd049-ee54-11f1-8af0-00e04cba8934)
+14:26:47 PASS fab shows claude-fable-5-2: 0.0%/1.0M (auto)                                                                                                                                               (claude-bridge) claude-fable-5-2 • medium
+14:26:47 PASS def shows claude-opus-5-5: 0.0%/1.0M (auto)                                                                                                                                                  (claude-bridge) claude-opus-5-5 • high
+14:26:53 def answered
+14:26:53 fab answered
+14:26:53 phase 2: revive def on its saved session after mapping it to fable-5-2
+revived def in session 051fd049-ee54-11f1-8af0-00e04cba8934
+14:26:56 PASS def shows claude-fable-5-2: ↑2 ↓164 R16k W7.3k CH69.0% 2.4%/1.0M (auto)                                                                                                                      (claude-bridge) claude-fable-5-2 • high
+14:26:56 PASS def holds its old session 051fd049-ee54-11f1-8af0-00e04cba8934 (its reply's token count shows)
+14:27:16 def's session 051fd049-ee54-11f1-8af0-00e04cba8934, the models that answered, in order:
+   1 "model":"claude-opus-5-5"
+   1 "model":"claude-fable-5-2"
+14:27:16 phase 3: refresh fab; the new session starts on fable-5-2
+refresh of fab started; the lead gets a report when it ends
+14:27:36 fab refreshed: 05180131-ee54-11f1-8af0-00e04cba8934 -> 22854503-ee54-11f1-8af0-00e04cba8934
+14:27:36 PASS fab shows claude-fable-5-2: 0.0%/1.0M (auto)                                                                                                                                               (claude-bridge) claude-fable-5-2 • medium
+14:28:06 fab's new session 22854503-ee54-11f1-8af0-00e04cba8934, the models that answered:
+   3 "model":"claude-fable-5-2"
+2026-12-02 14:27:16 queued /agents/sessions/freebsd/sandbox/worktrees/aw/feat/seat-models/.scratch/coach/seat-models-live/work/spool/to-fab/q/000000001
+2026-12-02 14:27:16 delivered /agents/sessions/freebsd/sandbox/worktrees/aw/feat/seat-models/.scratch/coach/seat-models-live/work/spool/to-fab/q/000000001 to %1
+2026-12-02 14:27:35 queued /agents/sessions/freebsd/sandbox/worktrees/aw/feat/seat-models/.scratch/coach/seat-models-live/work/spool/lead/q/000000001
+2026-12-02 14:27:44 queued /agents/sessions/freebsd/sandbox/worktrees/aw/feat/seat-models/.scratch/coach/seat-models-live/work/spool/lead/q/000000002
+14:28:06 done

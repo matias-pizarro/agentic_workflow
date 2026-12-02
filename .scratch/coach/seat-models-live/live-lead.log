@@ -1,0 +1,13 @@
+14:41:14 the lead starts on the default model, session 0acca98e-ee56-11f1-8af0-00e04cba8934
+14:41:16 PASS lead shows claude-opus-5-5: 0.0%/1.0M (auto)                                                                                                                                                  (claude-bridge) claude-opus-5-5 • high
+14:41:16 refresh lead
+refresh of lead started; the lead gets a report when it ends
+14:41:42 lead refreshed: 0acca98e-ee56-11f1-8af0-00e04cba8934 -> 1a62c8f4-ee56-11f1-8af0-00e04cba8934
+14:41:42 PASS lead shows claude-fable-5-2: 0.0%/1.0M (auto)                                                                                                                                               (claude-bridge) claude-fable-5-2 • medium
+14:41:44 the new lead session's model, as recorded:
+   1 "modelId":"claude-fable-5-2"
+2026-12-02 14:41:16 queued /agents/sessions/freebsd/sandbox/worktrees/aw/feat/seat-models/.scratch/coach/seat-models-live/work-lead/spool/lead/q/000000001
+2026-12-02 14:41:16 delivered /agents/sessions/freebsd/sandbox/worktrees/aw/feat/seat-models/.scratch/coach/seat-models-live/work-lead/spool/lead/q/000000001 to %0
+2026-12-02 14:41:42 queued /agents/sessions/freebsd/sandbox/worktrees/aw/feat/seat-models/.scratch/coach/seat-models-live/work-lead/spool/lead/q/000000002
+2026-12-02 14:41:42 delivered /agents/sessions/freebsd/sandbox/worktrees/aw/feat/seat-models/.scratch/coach/seat-models-live/work-lead/spool/lead/q/000000002 to %0
+14:41:44 done

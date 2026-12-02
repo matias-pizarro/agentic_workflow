@@ -48,6 +48,14 @@
 # tools/agents (git-ignored; TEAM_AGENTS overrides), and starts it without
 # TEAM_ROLE in its environment (the lead runs with TEAM_ROLE=lead, which the
 # untracked pre-commit hook of src refuses).
+#
+# Model map (CS-Q161): spawn, refresh and revive start a seat's pi with
+# --model <model> from it.
+#   file:     tools/models, git-ignored; TEAM_MODELS overrides
+#   line:     "<seat> <model>", the model as pi's --model takes it
+#             (provider/id[:thinking]); # starts a comment; "lead" is the lead
+#   default:  a seat with no line, or an unreadable map, gets pi's default
+#
 # send and report never type into a pane whose input box holds text (the user
 # may be mid-sentence there): the message goes to a spool (tools/spool/<target>/q),
 # and a background deliverer, one per target (mkdir lock), types the queued
@@ -68,6 +76,12 @@
 # "<name> <YYYY-MM-DD hh:mm>" (RF-Q8).
 # refresh writes the handoff and task files to wiki/sources/cos-archive
 # (TEAM_HANDOFFS overrides), uncommitted: the lead commits them.
+# A seat or the lead on another host is listed in tools/remote (TEAM_REMOTE
+# overrides) as "name<TAB>where", where is the session it runs in. send, go and
+# report to it write the message to tools/spool/<target>/out instead, its first
+# line "from=<sender>" (the lead with TEAM_ROLE=lead, else the reporter), and
+# start no deliverer: tools/zulip-bridge posts it with the sender's Zulip bot
+# and moves it to failed/ when it can't (docs/zulip-bridge.md).
 # tools/ is the directory of the path the script was invoked by, not of its
 # resolved target: a symlink <root>/wiki/tools/team.sh to
 # <root>/agentic_workflow/tools/team.sh
@@ -79,7 +93,9 @@ spool=${TEAM_SPOOL:-$here/spool}
 wait_max=${TEAM_WAIT:-14400}
 poll=${TEAM_POLL:-3}
 agents=${TEAM_AGENTS:-$here/agents}
+models=${TEAM_MODELS:-$here/models}
 qids=${TEAM_QIDS:-$here/qids}
+remote=${TEAM_REMOTE:-$here/remote}
 ledger=${TEAM_LEDGER:-$here/ledger}
 handoffs=${TEAM_HANDOFFS:-$here/../sources/cos-archive}
 checkouts=${TEAM_CHECKOUTS:-$here/../sources/checkouts}
@@ -200,9 +216,36 @@ wiki_flag() {
     echo "WIKI last entry outside sources/ ${age}h ago (${last#* }): write the decisions since then as dated entries (rules.md rule 11)"
 }
 
+# Where a target runs when it is on another host (tools/remote), else nothing.
+# An unreadable registry stops the caller: read as empty, it would type a
+# remote seat's message into a local window of the same name, or nowhere.
+remote_of() { # target (lead or to-<name>)
+  [ -e "$remote" ] || return 0
+  [ -r "$remote" ] || die "cannot read $remote"
+  _w=$(awk -F '\t' -v n="${1#to-}" '$1 "" == n "" { print (NF == 2 && $2 != "" ? $2 : "?"); exit }' "$remote") || die "cannot read $remote"
+  [ "$_w" != '?' ] || die "$remote: the line for ${1#to-} is not \"name<TAB>where\""
+  printf '%s\n' "$_w"
+}
+
+# Hand a remote target's message to the bridge's outbox.
+outbox() { # target text where
+  from=lead
+  [ "${TEAM_ROLE:-}" = lead ] || from=$(reporter "$2")
+  [ -n "$from" ] || die "no sender: run from a seat's window, or start the text with \"<name>: \""
+  d=$spool/$1
+  mkdir -p "$d/out" "$d/failed"
+  tmp=$d/new.$$
+  printf 'from=%s\n%s' "$from" "$2" > "$tmp"
+  mv "$tmp" "$d/out/$(date +%s).$$"
+  log "out for $1@$3 from $from"
+  say "queued for $1 via the Zulip bridge ($3)"
+}
+
 # Append text to the target's queue, then make sure a deliverer runs.
 enqueue() { # target text
   publish_qids
+  w=$(remote_of "$1")
+  if [ -n "$w" ]; then outbox "$1" "$2" "$w"; return; fi
   d=$spool/$1
   mkdir -p "$d/q" "$d/failed"
   tmp=$d/new.$$
@@ -356,7 +399,7 @@ registry_lock() {
 
 # The agent's line in the registry: name, cwd, task file, session id (tabs).
 record() { # name
-  [ -f "$agents" ] && awk -F '\t' -v n="$1" '$1 == n { print; f = 1; exit } END { exit !f }' "$agents"
+  [ -f "$agents" ] && awk -F '\t' -v n="$1" '$1 "" == n "" { print; f = 1; exit } END { exit !f }' "$agents"
 }
 
 window_exists() { # name
@@ -376,14 +419,21 @@ session_exists() { # id
 # gets its content as the first message. TEAM_ROLE is cleared for the agent, and
 # PI_SUBAGENT_CHILD, which would leave its pane-writing extensions idle (CO-Q38).
 open_window() { # name cwd session-id [session name, prompt file]
-  tmux new-window -d -n "$1" -c "$2" "bash -ic $(q "unset TEAM_ROLE PI_SUBAGENT_CHILD; exec $(shift 2; pi_line "$@")")"
+  tmux new-window -d -n "$1" -c "$2" "bash -ic $(q "unset TEAM_ROLE PI_SUBAGENT_CHILD; exec $(n=$1; shift 2; pi_line "$n" "$@")")"
 }
 
-# The pi command line: a session id, then a session name and a first message
-# read from a file, when given.
-pi_line() { # session-id [session name, prompt file]
-  printf '%s --session-id %s' "$(q "$pi_cmd")" "$(q "$1")"
-  [ $# -lt 3 ] || printf ' --name %s "$(cat %s)"' "$(q "$2")" "$(q "$3")"
+# The seat's model in the map; empty when it has no line or there is no map.
+model_of() { # seat
+  [ ! -e "$models" ] || awk -v n="$1" '{ sub(/#.*/, "") } $1 "" == n "" && NF > 1 { print $2; exit }' "$models"
+}
+
+# The pi command line: the seat's model from the map, a session id, then a
+# session name and a first message read from a file, when given.
+pi_line() { # seat session-id [session name, prompt file]
+  printf '%s' "$(q "$pi_cmd")"
+  if m=$(model_of "$1") && [ -n "$m" ]; then printf ' --model %s' "$(q "$m")"; fi
+  printf ' --session-id %s' "$(q "$2")"
+  [ $# -lt 4 ] || printf ' --name %s "$(cat %s)"' "$(q "$3")" "$(q "$4")"
 }
 
 # The session name a seat's new session gets (RF-Q8).
@@ -458,7 +508,7 @@ seat_pane() { # seat
     printf '%s\n' "$ps" | awk '$1 == "lead" { print $2; exit }'
   else
     ps=$(tmux list-panes -a -F '#{window_name} #{pane_id}' 2> /dev/null) || return 2
-    printf '%s\n' "$ps" | awk -v n="$1" '$1 == n { print $2; exit }'
+    printf '%s\n' "$ps" | awk -v n="$1" '$1 "" == n "" { print $2; exit }'
   fi
 }
 
@@ -657,7 +707,7 @@ refresh_run() { # seat words source
   step=5
   if [ "$seat" != lead ]; then
     registry_lock || refresh_end refresh-failed "registry: cannot lock $agents.lock" "failed: registry: cannot lock $agents.lock"
-    if ! err=$(awk -F '\t' -v OFS='\t' -v n="$seat" -v t="$task" -v i="$new_id" '$1 == n { $3 = t; $4 = i } { print }' "$agents" 2>&1 > "$agents.new.$$") ||
+    if ! err=$(awk -F '\t' -v OFS='\t' -v n="$seat" -v t="$task" -v i="$new_id" '$1 "" == n "" { $3 = t; $4 = i } { print }' "$agents" 2>&1 > "$agents.new.$$") ||
       ! err=$(mv "$agents.new.$$" "$agents" 2>&1); then
       rm -rf "$agents.lock" "$agents.new.$$"
       err=$(printf '%s' "$err" | tr '\n' ' ')
@@ -673,11 +723,11 @@ refresh_run() { # seat words source
   if [ "$seat" = lead ]; then
     cwd=$(tmux display -p -t "$pane" '#{pane_current_path}' 2> /dev/null) && [ -n "$cwd" ] ||
       refresh_end refresh-failed "respawn: the lead pane's directory cannot be read" "failed: respawn: the lead pane's directory cannot be read; old session $old_id kept"
-    cmd="bash -ic $(q "TEAM_ROLE=lead $(pi_line "$new_id" "$name" "$task"); exec bash")"
+    cmd="bash -ic $(q "TEAM_ROLE=lead $(pi_line lead "$new_id" "$name" "$task"); exec bash")"
   else
     r=$(record "$seat") && cwd=$(printf '%s\n' "$r" | cut -f2) && [ -n "$cwd" ] ||
       refresh_end refresh-failed "respawn: $seat's directory cannot be read from $agents" "failed: respawn: $seat's directory cannot be read from $agents; old session $old_id kept; the registry names the new session $new_id: team.sh revive $seat"
-    cmd="bash -ic $(q "unset TEAM_ROLE PI_SUBAGENT_CHILD; exec $(pi_line "$new_id" "$name" "$(compose_prompt "$seat" "$task")")")"
+    cmd="bash -ic $(q "unset TEAM_ROLE PI_SUBAGENT_CHILD; exec $(pi_line "$seat" "$new_id" "$name" "$(compose_prompt "$seat" "$task")")")"
   fi
   both="old session $old_id ($old_shown), new $new_id ($name)"
   err=$(tmux respawn-pane -k -t "$pane" -c "$cwd" "$cmd" 2>&1) ||
@@ -927,6 +977,41 @@ refreshed() { # seat old-id: a new box-pi, named after the seat, holds the pane
   nid=$(id_of "$1")
   [ -n "$nid" ] && [ "$nid" != "$2" ] && has "$1" "box-pi TEAM_ROLE=unset id=$nid name=$1 $(date +%F) "
 }
+# A seat on another host (tools/remote): its messages go to the Zulip
+# bridge's outbox, never typed here (docs/zulip-bridge.md).
+st_remote() {
+  TEAM_REMOTE=$st_dir/remote
+  export TEAM_REMOTE
+  remote=$TEAM_REMOTE
+  printf 'far\tbt-sbx\nlead\tbt-sbx\n' > "$TEAM_REMOTE"
+  check "send from the lead to a remote seat says it goes via the bridge" lead_prints "queued for to-far via the Zulip bridge (bt-sbx)" send far "selftest remote one"
+  check "... and leaves it in its outbox, sent by the lead" outbox_holds to-far "from=lead" "selftest remote one"
+  check "... and starts no deliverer, queues nothing to type" no_queue to-far
+  check "report to a remote lead is accepted" sh "$self" report "a7: selftest remote two"
+  check "... sent by that seat" outbox_holds lead "from=a7" "a7: selftest remote two"
+  check "send to a remote seat with no sender is refused, saying so" refused_with "no sender" send far "selftest remote three"
+  check "status lists an outbox message, saying no bridge runs" status_says_bridge "VIA BRIDGE to-far/out/" "NO BRIDGE"
+  if [ "$(id -u)" != 0 ]; then
+    chmod 000 "$TEAM_REMOTE"
+    check "send refuses when tools/remote cannot be read, naming it" refused_with "cannot read $TEAM_REMOTE" send far "selftest remote four"
+    chmod 644 "$TEAM_REMOTE"
+  fi
+  rm -f "$TEAM_REMOTE"
+  unset TEAM_REMOTE
+}
+lead_prints() { # line command...: as prints_line, run as the lead
+  want=$1; shift
+  TEAM_ROLE=lead sh "$self" "$@" 2>&1 | grep -qxF -- "$want"
+}
+outbox_holds() { # target first-line text
+  for f in "$spool/$1"/out/*; do
+    [ -f "$f" ] && [ "$(head -1 "$f")" = "$2" ] && [ "$(tail -n +2 "$f")" = "$3" ] && return 0
+  done
+  return 1
+}
+no_queue() { ! ls "$spool/$1/q" 2> /dev/null | grep -q . && [ ! -e "$spool/$1/deliver.lock" ]; }
+status_says_bridge() { sh "$self" status 2> /dev/null | grep -F "$1" | grep -qF "$2"; }
+
 st_refresh() {
   cat > "$t/box-pi" <<'BOX'
 #!/usr/bin/env bash
@@ -1307,6 +1392,7 @@ STUB
 
   st_refresh
   st_doctor
+  st_remote
 
   if [ "$st_fails" -eq 0 ]; then echo "selftest passed"; else echo "selftest: $st_fails failed"; return 1; fi
 }
@@ -1440,6 +1526,15 @@ status)
     [ -f "$f" ] && printf 'FAILED %s: %s\n' "${f#"$spool"/}" "$(head -1 "$f" | cut -c1-100)"
   done
   now=$(date +%s)
+  # Messages for seats on another host, waiting for the Zulip bridge.
+  nobridge=' (NO BRIDGE running: tools/zulip-bridge <conf>)'
+  bp=$(cat "$spool/bridge.lock/pid" 2> /dev/null) && kill -0 "$bp" 2> /dev/null && nobridge=''
+  for f in "$spool"/*/out/*; do
+    [ -f "$f" ] || continue
+    age=$(mtime "$f") || age=''
+    case $age in '' | *[!0-9]*) age='age unreadable' ;; *) age="$(((now - age) / 60))m" ;; esac
+    printf 'VIA BRIDGE %s, %s%s\n' "${f#"$spool"/}" "$age" "$nobridge"
+  done
   for f in "$spool"/*/q/*; do
     [ -f "$f" ] || continue
     target=${f#"$spool"/}
