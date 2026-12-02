@@ -2,6 +2,20 @@
 
 Every release of this repo, newest first, in the [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) format. Versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as `README.md` defines it for this repo: a major release asks a project to act, and its entries say how.
 
+## [2.27.0] - 2026-12-02
+
+### Added
+
+- A model per seat: `team.sh` reads `tools/models` (git-ignored; `TEAM_MODELS` overrides), one line `<seat> <model>` with the model as pi's `--model` takes it (`provider/id[:thinking]`), and starts that seat's pi with `--model` on spawn, refresh and revive; `lead` names the lead; a seat with no line, or an unreadable map, gets pi's default (the operator, "CS-Q161 yes, script and switch already", 2 Dec 14:19; CO-Q75 to CO-Q78, CHK-CO-Q5, CO-Q80, 17:26). **Act:** the lead: keep `wiki/tools/models`; each mapped seat starts on its model at its next spawn, refresh or revive. Seats: nothing.
+
+### Changed
+
+- `docs/rules.md` and `docs/index.md` laid out to rule 17: labelled bullets, and Team mechanics in sections; no rule's meaning changed (the operator, "CS-Q146: Yes", 1 Dec 20:41; CO-Q74 and CO-Q84, 2 Dec 17:26 and 18:26; librarian's check, 18:32). **Act:** nothing; each seat reads the new layout at its next start.
+
+### Fixed
+
+- `team.sh` and `tools/zulip-bridge` compare seat names as text: awk compared digit-only names as numbers, so seat `1` matched a line for `01` (CO-Q76, 17:26; CO-Q83, 18:26). **Act:** a running bridge: restart it.
+
 ## [2.26.0] - 2026-12-02
 
 ### Added
