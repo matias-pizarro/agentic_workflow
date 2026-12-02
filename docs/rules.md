@@ -200,6 +200,7 @@ STATUS seat=<name> state=<working|waiting-for-PM|waiting-for-seat|ready-for-lead
     - In a sandbox on the operator's own machine, `<root>/html/` is on the host at the same path, and the browser opens it there; in a remote sandbox nothing carries a page to the operator.
     - A jail has no speaker, so the signal sounds in no sandbox.
 - **In a sandbox:** a team runs in a sandbox only once the Sandboxes builder's mechanism for what is missing there (a mount of `<root>/html/`, the signal through the attached terminal) has been shown working to the operator, or on the operator's answer to the lead's question naming what is missing there, for that sandbox session only, recorded with their words and time like a standing go (rule 13).
+    - **On another host, without the signal:** a sandbox on a host other than the operator's is exempt from the signal until the signal through the attached terminal is built (backlogged); its pages still have to reach the operator (the operator, 2 Dec 2026 20:15).
 
 ### The lead's routine
 
