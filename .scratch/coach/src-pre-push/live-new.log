@@ -1,0 +1,37 @@
+ok   pass HEAD:refs/heads/integration (exit 0)
+ok   pass HEAD:refs/heads/feat/x (exit 0)
+ok   pass HEAD:refs/heads/docs/x (exit 0)
+ok   pass HEAD:refs/heads/fix/x (exit 0)
+ok   pass HEAD:refs/heads/chore/x (exit 0)
+ok   refuse HEAD:refs/heads/main (exit 1)
+       pre-push: refusing refs/heads/main: only integration and feat/, docs/, fix/ or chore/ branches are pushed (CS-Q101)
+       gitleaks (unpushed commits)..............................................Passed
+ok   refuse HEAD:refs/heads/other/x (exit 1)
+       pre-push: refusing refs/heads/other/x: only integration and feat/, docs/, fix/ or chore/ branches are pushed (CS-Q101)
+       gitleaks (unpushed commits)..............................................Passed
+ok   refuse HEAD:refs/heads/feat (exit 1)
+       pre-push: refusing refs/heads/feat: only integration and feat/, docs/, fix/ or chore/ branches are pushed (CS-Q101)
+       gitleaks (unpushed commits)..............................................Passed
+ok   refuse refs/tags/v0.0.0-live (exit 1)
+       pre-push: refusing refs/tags/v0.0.0-live: only integration and feat/, docs/, fix/ or chore/ branches are pushed (CS-Q101)
+       gitleaks (unpushed commits)..............................................Passed
+ok   pass :refs/heads/feat/x (exit 0)
+ok   refuse :refs/heads/integration (exit 1)
+       pre-push: refusing to delete refs/heads/integration: only feat/, docs/, fix/ or chore/ branches are deleted (CO-Q11)
+ok   refuse :refs/heads/main (exit 1)
+       pre-push: refusing to delete refs/heads/main: only feat/, docs/, fix/ or chore/ branches are deleted (CO-Q11)
+ok   refuse :refs/tags/v0.0.1-live (exit 1)
+       pre-push: refusing to delete refs/tags/v0.0.1-live: only feat/, docs/, fix/ or chore/ branches are deleted (CO-Q11)
+ok   refuse HEAD:refs/heads/feat/repo-tooling-stall (exit 1)
+       pre-push: refusing to push feat/repo-tooling-stall: it holds agent session captures
+ok   refuse HEAD:refs/heads/feat/leak (exit 1)
+       gitleaks (unpushed commits)..............................................Failed
+       - hook id: gitleaks-push
+remote refs:
+  4c9dd123e41a3b906d835fd88057f86a7ac0382e	HEAD
+  b181bbc482f92f8586eb06988780f871cc0e4afe	refs/heads/chore/x
+  f52f7d83bfe911d0e9f97f9b0c6c1eb859868afa	refs/heads/docs/x
+  e72ad6847a2ed81812f5f37a06c282301576537c	refs/heads/fix/x
+  4c9dd123e41a3b906d835fd88057f86a7ac0382e	refs/heads/integration
+  54741ad00f197ef767ef38e18b93dd021e1ec779	refs/heads/main
+  54741ad00f197ef767ef38e18b93dd021e1ec779	refs/tags/v0.0.1-live
