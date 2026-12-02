@@ -24,7 +24,9 @@
 // state working and no waiting-for, as its tab shows only ⚡: its @state and
 // @for are the previous turn's (the user, 21 Nov 2026 16:51). "Created" is the seat's spawn
 // line in the ledger, else its earliest line; "refreshed" the first start
-// line of its current session.
+// line of its current session. The column ✎ marks a seat whose input box
+// holds typed text, so team.sh holds its messages until it's sent or cleared,
+// and shows ? where the box can't be read (CS-Q150).
 // Tasks (TB-Q7 to TB-Q11): the undone tasks of a Vikunja project that have a
 // live seat (a seat:<name> label, else a title ending in "(<name>)"), plus
 // those outside the Backlog bucket; worst status first, then by #. Read by
@@ -144,6 +146,26 @@ const WINDOW_FORMAT = ["window_index", "window_name", "@state", "@for", "@open",
 
 const capture = (target) => tmux(["capture-pane", "-p", "-J", "-S", "-2000", "-t", target]) ?? "";
 
+// A pi pane's input box, read as team.sh's input_box reads it: the lines
+// between the last line made only of pi's rule (and spaces) and the nearest
+// rule above it, which may carry a label. "typed" when they hold any
+// non-space character, "empty" when not, "unreadable" when the screen can't
+// be read or holds no box: a failed read is never taken as empty (CS-Q150).
+const RULE = "─";
+export function inputBox(screen) {
+	if (screen === undefined) return "unreadable";
+	const lines = screen.split("\n");
+	const isRule = (s) => s.startsWith(RULE);
+	// Only ASCII spaces, tabs and line ends count as blank, as in team.sh (review B1).
+	const pure = (s) => isRule(s) && s.replaceAll(RULE, "").replace(/ /g, "") === "";
+	let b = lines.length - 1;
+	while (b >= 0 && !pure(lines[b])) b--;
+	let t = b - 1;
+	while (t >= 0 && !isRule(lines[t])) t--;
+	if (b < 0 || t < 0) return "unreadable";
+	return lines.slice(t + 1, b).join("").replace(/[ \t\n]/g, "") ? "typed" : "empty";
+}
+
 // The raw reads one poll makes; their text is also the poll's change
 // signature, with the panes scraped because they publish nothing yet (TB-Q26).
 function readSeatsRaw() {
@@ -158,7 +180,14 @@ function readSeatsRaw() {
 		scraped.set(idx, capture(lead && lead[0] === idx ? lead[3] : idx));
 	}
 	const scrapedSig = [...scraped].map(([i, t]) => `${i}:${[...t.matchAll(STATUS_LINE)].at(-1)?.[0] ?? ""}`).join(",");
-	return { agents, ledger, windows, panes, scraped, sig: `${windows}|${panes}|${stamp(agents)}|${stamp(ledger)}|${scrapedSig}` };
+	// Each window's input box: the lead's pane in its window, else the window's active pane.
+	const boxes = new Map();
+	for (const line of (windows ?? "").split("\n").filter(Boolean)) {
+		const idx = line.split(SEP)[0];
+		boxes.set(idx, inputBox(tmux(["capture-pane", "-p", "-t", lead && lead[0] === idx ? lead[3] : idx])));
+	}
+	const boxSig = [...boxes].map(([i, b]) => `${i}:${b}`).join(",");
+	return { agents, ledger, windows, panes, scraped, boxes, sig: `${windows}|${panes}|${stamp(agents)}|${stamp(ledger)}|${scrapedSig}|${boxSig}` };
 }
 
 export function buildSeats(raw, now, scrape = (idx) => raw.scraped?.get(idx) ?? "") {
@@ -186,6 +215,7 @@ export function buildSeats(raw, now, scrape = (idx) => raw.scraped?.get(idx) ?? 
 		rows.push({
 			seat,
 			icon: working ? "⚡" : todo ? "✋" : wait ? "⏳" : "",
+			typed: { typed: "✎", unreadable: "?" }[raw.boxes?.get(idx)] ?? "",
 			ctx: percent ? `${Math.round(Number(percent))}%` : "?",
 			state: f.state || "?",
 			open: f.open === "" ? "?" : f.open,
@@ -334,6 +364,8 @@ export function arrange(rows, cols, view) {
 const SEAT_COLS = [
 	{ key: "seat", title: "SEAT", w: 17 },
 	{ key: "icon", title: "", w: 2 },
+	// ✎: the input box holds typed text, so team.sh holds messages for it; ?: the box can't be read (CS-Q150).
+	{ key: "typed", title: "✎", w: 2 },
 	{ key: "ctx", title: "CTX", w: 4, sortValue: (r) => parseFloat(r.ctx) || -1 },
 	{ key: "state", title: "STATE", w: 16, colour: (r) => (r.state === "blocked" ? COLOUR.high : undefined) },
 	{ key: "open", title: "OPEN", w: 4, sortValue: (r) => Number(r.open) || 0, colour: (r) => (r.open === "0" ? COLOUR.green : COLOUR[r.worst || "low"]) },

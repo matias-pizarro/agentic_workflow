@@ -1,0 +1,5 @@
+FAIL typer: typer                0%   ?                ?                                                                                                                                    ?           ?
+ok   the lead's row shows nothing: its box is empty
+FAIL noapp: noapp                ?    ?                ?                                                                                                                                    ?           ?
+ok   typer's mark goes once the text is cleared
+live run: 2 failed

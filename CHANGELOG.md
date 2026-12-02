@@ -2,6 +2,12 @@
 
 Every release of this repo, newest first, in the [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) format. Versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as `README.md` defines it for this repo: a major release asks a project to act, and its entries say how.
 
+## [2.27.1] - 2026-12-02
+
+### Added
+
+- `board.mjs`: a narrow column in the seats table marks a seat whose pi input box holds typed text (`✎`), behind which `team.sh` holds its messages, or whose box can't be read (`?`); blank means empty, counted as `team.sh` counts it (the operator, "CS-Q150: Yes", 1 Dec 21:20; CO-Q71 to CO-Q73, 2 Dec 17:26; release CO-Q86, "yes", 18:42). **Act:** the lead: reopen the board in window 0 to see the column. Seats: nothing.
+
 ## [2.27.0] - 2026-12-02
 
 ### Added
