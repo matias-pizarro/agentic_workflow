@@ -1,0 +1,5 @@
+ok   typer's row shows ✎ while its box holds text
+ok   the lead's row shows nothing: its box is empty
+ok   noapp's row shows ?: no input box to read
+ok   typer's mark goes once the text is cleared
+live run passed
