@@ -38,8 +38,8 @@ The lead keeps a dated record of every decision in a **wiki**, a git repository 
 
 It produces good work when three things hold:
 
-1. **You size the work before it starts.** Each ticket gets a ceremony tier (the table below). The tier is your call, made on the lead's question.
-2. **Reality checks the work before reviewers do.** Every ticket with something to run first runs for real on an expendable host. The review comes after.
+1. **You size the work before it starts.** Each work item gets a ceremony tier (the table below). The tier is your call, made on the lead's question.
+2. **Reality checks the work before reviewers do.** Every work item with something to run first runs for real on an expendable host. The review comes after.
 3. **Everything stays visible.** Every review finding, every running cost and every sign of drift reaches you. Nothing is hidden to save you time.
 
 It goes wrong in one recognisable way: work grows past what you asked for, one reasonable-sounding "yes" at a time.
@@ -51,9 +51,9 @@ On the project this playbook comes from, "a script to install Pi" became two tic
 | Role | Who | Owns | Never |
 |---|---|---|---|
 | **Operator** | you | the goal, every tier, every scope and spend decision, every review finding's answer, anything outward-facing (a push, a publication, money) | is asked for a fact an agent could look up |
-| **Lead** | one Pi session running the `chief-of-staff` skill, its working directory in the wiki | the wiki and task files; asking you questions, relaying answers, recording decisions | edits project files or commits in the project repo; grows scope |
+| **Lead** | one Pi session running the `chief-of-staff` skill, its working directory in the wiki | the wiki and briefs; asking you questions, relaying answers, recording decisions | edits project files or commits in the project repo; grows scope |
 | **Seat** | one Pi session per workflow, in its own tmux window, started by the lead: a coordinator or a builder (below the table) | every edit and commit for its task, its review loop, its report | decides for you; claims a choice of its own was yours |
-| **Worker** | a subagent a seat starts (with `pi-subagents`), e.g. one implementer per ticket in its own git worktree | one ticket or one investigation | outlives its task |
+| **Worker** | a subagent a seat starts (with `pi-subagents`), e.g. one implementer per work item in its own git worktree | one work item or one investigation | outlives its task |
 | **Reviewer** | a different model from the writer's (e.g. GPT reviewing Claude's code), started by the `review-loop` or `code-review` skill | a findings report | edits files |
 
 Seats are of two kinds (rule 16):
@@ -70,9 +70,9 @@ The reasons behind two of the roles:
 
 1. **Goal.** You state it; the lead records it, dated, in the wiki's `goal.md`.
 2. **Sizing.** For each piece of work the lead asks `❓ CS-Q1 – Size <work> as <tier>?`, quoting your words and saying what each tier would build. It recommends the lowest tier your words allow. You answer.
-3. **Task file.** The lead writes a short task file whose first line records your choice, `Ceremony: script (the operator, "yes", 14 Nov 09:57)`. The team script refuses a task file without that line. The lead then starts a seat on it.
-4. **Plan, if the work is big.** The seat runs `grill-with-docs` with you to settle the design, then `to-spec` and `to-tickets`, which write a spec and one ticket file per slice, each with its blocking tickets. Small work skips this.
-5. **Build and run.** The seat builds (`implement` for one ticket; `implement-spec` for a spec, with one worker per ticket in parallel) and runs it live on an expendable host, by trial and error, until it works.
+3. **Brief.** The lead writes a short brief, a file whose first line records your choice, `Ceremony: script (the operator, "yes", 14 Nov 09:57)`. The team script refuses a brief without that line. The lead then starts a seat on it.
+4. **Plan, if the work is big.** The seat runs `grill-with-docs` with you to settle the design, then `to-spec` and `to-tickets`, which write a spec and one work item per slice in the project's tracker (`docs/agents/issue-tracker.md`), each with the work items blocking it. Small work skips this.
+5. **Build and run.** The seat builds (`implement` for one work item; `implement-spec` for a spec, with one worker per work item in parallel) and runs it live on an expendable host, by trial and error, until it works.
 6. **Review**, as the tier says: none, one pass, or the review loop. Each round's summary comes to you through the lead.
 7. **Merge.** The seat merges the integration branch into its own and resolves any conflict there, and code changed since its last live run runs live again; then the branch merges into the integration branch. Pushing waits for your go.
 8. **Record.** The lead adds dated lines to the wiki: what you decided, with your words and the time.
@@ -92,7 +92,7 @@ The reasons behind two of the roles:
 | `full` | code an agent can reach or trigger, that runs as root for agents, or that spends money or holds credentials unattended | acceptance criteria, a table of what a failure at each step leaves, reads of system state that say yes, no or failed | the review loop |
 | `none` | other work with no code | the document | as you choose |
 
-A `docs`, `checklist` or `script` ticket says in one sentence what a failure leaves and what to do ("nothing harmful; rerun" is common); a `full` ticket carries the step-by-step failure table instead. Adopting code that already works, by moving it, generalising it or putting it under review, is a ticket of its own with its own tier. Expect to tune the tiers as you learn.
+A `docs`, `checklist` or `script` work item says in one sentence what a failure leaves and what to do ("nothing harmful; rerun" is common); a `full` work item carries the step-by-step failure table instead. Adopting code that already works, by moving it, generalising it or putting it under review, is a work item of its own with its own tier. Expect to tune the tiers as you learn.
 
 ### Reading a review summary
 
@@ -140,7 +140,7 @@ You may type into any agent's pane. A go given there counts; the agent quotes yo
 [rules.md](rules.md) is the one full statement of the rules, numbered as here. This list gives each rule's reason.
 
 0. **The rules override broader skill defaults.** *Why: the installed skills were written for other teams; some fix every finding, run reviews regardless of tier, or act on retro proposals without asking.*
-1. **You choose each ticket's ceremony tier, before it is written.** *Why: left alone, the full ceremony becomes everyone's habit, and a 15-command job gets two tickets and 22 review rounds.*
+1. **You choose each work item's ceremony tier, before it is written; an agent sets the tier of a work item it creates, for review.** *Why: left alone, the full ceremony becomes everyone's habit, and a 15-command job gets two tickets and 22 review rounds.*
 2. **Live run first, on an expendable host; no fakes where a live test is practical.** *Why: on install-pi the first real run found, in minutes, the one gap six review rounds had missed; and a test against invented tool output passed a check that then rejected a working host.*
 3. **Every sandbox and agent is assumed compromised.** *Why:*
     - *agents did run host commands by accident (a shell heredoc slip ran lines of a file as root commands; none took effect); damage stays small only where the environment is built for it;*

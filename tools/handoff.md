@@ -14,8 +14,8 @@ The first line, exactly as the request gives it:
 
 Then these sections, each kept, with "None." where it is empty:
 
-- **What the seat owns**: the component, repo, branch and worktree; the ticket and its tier, with the operator's words.
-- **Read first**: the files the next session reads before acting, in order (rules.md, the ticket, the perimeter, the README of the work), each with why.
+- **What the seat owns**: the component, repo, branch and worktree; the work item and its tier, with the operator's words.
+- **Read first**: the files the next session reads before acting, in order (rules.md, the work item, the perimeter, the README of the work), each with why.
 - **State as it stands**: what is merged, pushed, released, deployed, each with its commit; what was last run live, on which commit, with its result.
 - **Work in progress**: what is half done, where (files, branch, uncommitted changes), and the next step.
 - **Open questions**: every question to the operator still unanswered, in full, in rule 6's form, under its ID, as `/open-questions` prints it, so the next session asks it again under the same ID. Assumptions awaiting the operator's confirmation count.

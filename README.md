@@ -179,9 +179,9 @@ It also installs, for the main session only, `tools/extensions/ledger.ts` and `t
 - **Its steps,** for each seat:
     1. it waits while the seat is busy, its input box holds text or a message is queued for it;
     2. it asks the seat for a handoff following `tools/handoff.md`, or for `REFRESH-UNADVISABLE: <reason>`;
-    3. then it stops its pi and starts a new one in the same pane, named `<seat> <YYYY-MM-DD hh:mm>`, on a task file pointing at the handoff.
+    3. then it stops its pi and starts a new one in the same pane, named `<seat> <YYYY-MM-DD hh:mm>`, on a brief pointing at the handoff.
 - **Reports:** the lead's pane is free at once; each seat's refresh reports to the lead when it ends, and logs its steps in the ledger.
-- **Files:** the handoff and task files go to the wiki's `sources/cos-archive/`, uncommitted.
+- **Files:** the handoff and the brief go to the wiki's `sources/cos-archive/`, uncommitted.
 - **Elsewhere:** typed in any other pane, `/refresh` is refused there.
 - **Its template:** `tools/prompts/refresh.md` makes pi's autocomplete list it; refresh.ts handles the line before the template expands.
 - **Tests:** `node tests/refresh/run.mjs` and `team.sh selftest`.

@@ -12,7 +12,7 @@ Text agents write for people shows its structure at a first glance, before anyon
 <!-- agentic_workflow:writing:start -->
 ## Layout of what you write
 
-**Applies to:** every text you write for people to read: docs, task files, findings, notes, wiki pages, handoffs, reports written to a file, questions in a pane.
+**Applies to:** every text you write for people to read: docs, briefs, findings, notes, wiki pages, handoffs, reports written to a file, questions in a pane.
 
 **Doesn't apply to:** commit subjects, STATUS lines, one-line messages and `team.sh` reports, which stay one line.
 

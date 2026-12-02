@@ -20,7 +20,7 @@ The first line, exactly:
 
 Then one line saying when and by whom it was written, and on whose word the seat retires. Then these sections, each kept, with "None." where it is empty:
 
-- **Brief**: the task file, with the operator's words and time, and the brief in a sentence or two.
+- **Brief**: the brief's path, with the operator's words and time, and the brief in a sentence or two.
 - **Delivered (with commits)**: what was merged, released, deployed or written, each with its commit, tag or path.
 - **Challenges**: what made the work harder than planned, and what was done about it.
 - **Key events (dated)**: the decisions, answers and turns of the work, each with its date and time.

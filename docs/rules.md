@@ -6,16 +6,19 @@ Process rules for every agent on a team run by this playbook: the lead, seats, w
 
 ### 0. Precedence
 
-Where a skill prescribes broader or automatic action than these rules (fixing every finding, a review the tier doesn't call for, acting on retro candidates, `review-loop`'s `auto` mode), these rules and the ticket's tier govern. Run `review-loop` without `auto`.
+Where a skill prescribes broader or automatic action than these rules (fixing every finding, a review the tier doesn't call for, acting on retro candidates, `review-loop`'s `auto` mode), these rules and the work item's tier govern. Run `review-loop` without `auto`.
 
 ### 1. Tier
 
-Every ticket's ceremony tier, `research`, `write-up`, `retro`, `docs`, `vg`, `checklist`, `script` or `full` (`none` for other work with no code), is the operator's choice, made before the ticket is written.
+Every work item's ceremony tier, `research`, `write-up`, `retro`, `docs`, `vg`, `checklist`, `script` or `full` (`none` for other work with no code), is the operator's choice, made before the work item is written, except for a work item an agent creates (below). A work item is the unit the project's tracker holds (`docs/agents/issue-tracker.md`): a task on a board such as Vikunja's, or a ticket file.
 
 - **Asking:** the lead asks `❓ CS-Qn – Size <work> as <tier>?`, quotes the operator's words, says what each tier builds and recommends the lowest those words allow; a higher tier names its reason.
-- **Recording:** the task file's first line is `Ceremony: <tier> (the operator, "<words>", <date> hh:mm)`.
+- **Recording:** the brief's first line is `Ceremony: <tier> (<decider>, "<words>", <date> hh:mm)`. The decider is the operator, or, for a fully agentic work item, the seat, by its name.
+- **Agent-created work items:** a work item an agent creates gets its tier from that agent, the lowest the work allows, recorded as its own choice for review (rule 5).
+    - Live runs, merges and outward steps keep their rules.
+    - A work item the operator creates keeps the operator's tier.
 - **Building:** build and review what the tier says and no more (below).
-- **Adopting existing code** is a ticket of its own.
+- **Adopting existing code** is a work item of its own.
 
 What each tier builds:
 
@@ -52,7 +55,7 @@ What each tier builds:
 
 ### 2. Live first
 
-Verify every ticket whose tier has a live check (all but `research`, `write-up` and `retro`) by running it for real on an expendable host (a disposable container or jail, a test VM, a cloud sandbox), by trial and error, before any review. Throw the host away after.
+Verify every work item whose tier has a live check (all but `research`, `write-up` and `retro`) by running it for real on an expendable host (a disposable container or jail, a test VM, a cloud sandbox), by trial and error, before any review. Throw the host away after.
 
 - **Real runs:** verification is real runs: build no fixture, fake or dry run where a live test is practical.
 - **Fixtures:** a fixture standing in for a tool's output is copied from a real run and says where from.
@@ -71,14 +74,14 @@ Treat every sandbox and agent, yourself included, as able to do the worst its en
 
 Each question is a block: `❓ <ID> – <question>?`, the context under it, then `➡️ <recommended answer>`, worded so `yes` accepts it.
 
-- **IDs:** IDs are unique for the life of the project: a prefix per thread plus a number. A ticket's number is claimed by committing its file on the seat's branch, before the number is announced.
+- **IDs:** IDs are unique for the life of the project: a prefix per thread plus a number. A work item's number is claimed by creating it in the project's tracker (a ticket file: by committing it on the seat's branch), before the number is announced.
 - **What to ask:** ask for decisions, and for every step only the operator can take (a read of a diff, a look at a render, an approval, a go); look facts up yourself.
 - **`ok`:** record `ok` as "trusts the recommendation without full understanding", and re-explain that decision before anything hard to reverse follows from it.
 - **Withdrawing:** a question settled by an answer given elsewhere is withdrawn in its own pane, naming that answer ("PV-Q13 withdrawn: settled by PA-Q22"). A question of yours whose recommended answer a newer question contradicts is withdrawn or re-asked in the turn that asks the newer one.
 
 ### 5. Words and time
 
-- **The operator's choices:** a deliberate choice (the operator accepting a risk or cost) is recorded where the project keeps decisions, quoting the operator: `(the operator, "<words>", <date> hh:mm)`. A go relayed from the operator is quoted the same way. Your own choice goes to review, never under the operator's name.
+- **The operator's choices:** a deliberate choice (the operator accepting a risk or cost) is recorded where the project keeps decisions, quoting its decider: `(<decider>, "<words>", <date> hh:mm)`. The decider is the operator, or, for a fully agentic work item, the seat, by its name (rule 1). A go relayed from the operator is quoted the same way. Your own choice goes to review, never under the operator's name.
 - **Times:** the time quoted is the stamp on the operator's message, or the time a seat's report quotes; never an estimate.
 - **Edits:** each edit you claim names a commit whose diff touches the file you name; an entry that changes nothing says "No change".
 - **State:** a claim about state (exists, absent, kept, deleted, intact, tested, the cause of a failure), by anyone, names the read it rests on, made after the last step that could change it.
@@ -138,7 +141,7 @@ A branch merges into the integration branch only after its live checks pass on a
 
 ### 10. Lead: delegate, stay small
 
-The lead decides nothing for the operator, edits nothing in the project, and writes only the wiki and task files; seats make every edit and commit.
+The lead decides nothing for the operator, edits nothing in the project, and writes only the wiki and briefs; seats make every edit and commit.
 
 - **Gos:** a go is relayed as given; a condition the lead would add goes to the operator as a question.
 - **Claims:** the lead passes on a seat's claim about state with the read the seat names (rule 5). A truncated, partial, remembered or second-hand read is passed on as `unverified: <claim>; <who> checks`, and a brief carries such facts as checks to run.
@@ -161,7 +164,7 @@ The lead keeps the wiki as history: every claim dated, every claim about code ci
     - cite sources, never edit them;
     - lint for contradictions, orphans and stale claims periodically.
 - **The operator's decisions:** write each of the operator's decisions as a dated wiki entry in the turn that records or relays it; a handoff of the lead's lists every entry still owed. `team.sh status` flags a wiki whose last commit outside `sources/` is a day old or more.
-- **Not the wiki:** specs, ADRs and ticket bodies, unlike the wiki, state the current decision only; git and the wiki hold their history.
+- **Not the wiki:** specs, ADRs and work items' bodies, unlike the wiki, state the current decision only; git and the wiki hold their history.
 
 ### 12. Retros
 
@@ -230,11 +233,11 @@ The seat that designs a component also builds and maintains it: no component pas
     - **The operator's words about a builder's component,** given in a coordinator's pane, go to that builder as given; any question about what they mean for the component is the builder's to ask, and the coordinator asks only about its own dimension.
 - **Builders** each design, build and maintain one area of components, which the project names, each seat by one lowercase, expressive word (GLOSSARY.md, "Seat name"). An area becomes a seat only while it has work being built.
 - **Deployment:** the coordinators, and the builders the project names as always on, are always deployed; the other builders roll on and off on demand.
-- **Rolling off and on:** a builder rolls off with its check-out written and each of its components' README current, and rolls on from a task file naming both. While it is off, the Lead triages incidents on its components and rolls it on to handle them.
+- **Rolling off and on:** a builder rolls off with its check-out written and each of its components' README current, and rolls on from a brief naming both. While it is off, the Lead triages incidents on its components and rolls it on to handle them.
 
 ### 17. Layout shows structure
 
-Text written for people (docs, task files, findings, notes, wiki pages, handoffs, questions) follows [writing.md](writing.md):
+Text written for people (docs, briefs, findings, notes, wiki pages, handoffs, questions) follows [writing.md](writing.md):
 
 - **The test:** the rendered page, looked at without reading, shows its parts and how they nest by its headings, lists and bold labels alone.
 - **Where agents see it:** `install.mjs` puts its rules in Pi's global context file, `~/.pi/agent/AGENTS.md`, and has pi-subagents pass that file to children, so they are in every session's, worker's and subagent's system prompt.
@@ -290,7 +293,7 @@ STATUS seat=<name> state=<working|waiting-for-PM|waiting-for-seat|ready-for-lead
 
 ### Pointers and pages
 
-- **Pointers, not contents:** messages, task files and reports carry pointers (a path or a commit), never pasted contents.
+- **Pointers, not contents:** messages, briefs and reports carry pointers (a path or a commit), never pasted contents.
 - **Full paths:** a path is given in full, from `/`, and reachable from outside the sandbox, so one click selects it and the operator can open it: `/agents/sessions/freebsd/sandbox/worktrees/feat/vikunja-phone/infra/vikunja/README.md`, not `infra/vikunja/architecture.svg` or `/tmp/architecture.svg`; a file meant for the operator is written where they can reach it, not under `/tmp`. In a reply to the operator too.
 - **After a path:** nothing follows a path but a space or the end of its line: no full stop, comma, colon or bracket, which a double-click would select with it.
 - **HTML pages:** every Markdown file named to the operator, in a reply, a question or a report, also goes as an HTML page, made or remade with `<root>/agentic_workflow/tools/md-html <file.md>` after the Markdown's last change; the reply names the page's path, which md-html prints, the one to open in a browser.
