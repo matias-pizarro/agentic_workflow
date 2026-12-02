@@ -15,7 +15,7 @@ Add a column to the board's seat table: an icon on each seat whose pi input box 
 - **`tools/board.mjs`:** a narrow column in `SEAT_COLS`, showing an icon when the seat's input box holds text. It reads this the way `team.sh status` already does for its `[input box holds text]` flag: the lines between pi's input-box rules (`team.sh`, `input_lines`).
   - An unreadable box shows its own mark, never blank, since a failed read is not taken as empty.
   - A busy pane is read as it is today.
-- **Docs:** README's board section, one line.
+- **Docs:** one sentence in `board.mjs`'s header, where the board's columns are described. The README has no board section.
 
 ## Checks
 

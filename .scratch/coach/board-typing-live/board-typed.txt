@@ -1,0 +1,40 @@
+Seats 3 · 23:18
+↑↓ select  < > sort  s reverse  / filter  r refresh  R retire
+SEAT▲                ✎  CTX  STATE            OPEN WAITING FOR                                                                                                                  CREATED     REFRESHED
+lead                    0%   ?                ?                                                                                                                                 ?           ?
+noapp                ?  ?    ?                ?                                                                                                                                 ?           ?
+typer                ✎  0%   ?                ?                                                                                                                                 ?           ?
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
