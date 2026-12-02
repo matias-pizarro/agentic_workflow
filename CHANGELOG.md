@@ -2,6 +2,16 @@
 
 Every release of this repo, newest first, in the [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) format. Versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as `README.md` defines it for this repo: a major release asks a project to act, and its entries say how.
 
+## [2.28.0] - 2026-12-02
+
+### Added
+
+- A sandbox seat's pages reach the operator through the shared volume: `md-html` writes under the folder `MD_HTML_PAGES` names (absolute; normalised before its outside-a-repo check), else `<root>/html` as before, and `open-questions.ts` lists the same paths. In a sandbox on another host it is `/shared/<project>/html`, which the operator's host mounts at the same path: a page appears there within about 10 s, only while the operator's WireGuard peer laptop and rclone mount are up (the operator, 2 Dec 20:14; "yta" to CS-Q171, 20:19; CO-Q95 to CO-Q98, CHK-CO-Q8, 20:32; shown working, CO-Q99, 20:28). **Act:** warden: set `MD_HTML_PAGES=/shared/<project>/html` in each remote sandbox's team environment. Every seat and the lead: reload in the turn that receives this (open-questions.ts changed).
+
+### Changed
+
+- rules.md, Team mechanics, "Pointers and pages" and "Where a team runs": pages of a sandbox on another host go under `/shared/<project>/html/`; until the signal through the attached terminal is built (backlogged), every remote sandbox runs without the signal, its pages through the volume, with no question per sandbox session, as a standing decision (the operator, 20:15; CO-Q94, 20:16; CS-Q173, 20:29; CO-Q100, 20:33; release CO-Q101, "yes", 20:35). **Act:** every seat: read "Where a team runs"; the lead: no per-session question for a remote sandbox's signal or pages.
+
 ## [2.27.2] - 2026-12-02
 
 ### Fixed
