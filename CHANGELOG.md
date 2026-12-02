@@ -2,6 +2,104 @@
 
 Every release of this repo, newest first, in the [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) format. Versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as `README.md` defines it for this repo: a major release asks a project to act, and its entries say how.
 
+## [2.27.2] - 2026-12-02
+
+### Fixed
+
+- `team.sh status` printed a seat's older STATUS line when its pi was scrolled back ("Jump to latest message"), since it read the pane's screen: `open-questions.ts` now publishes each turn's whole STATUS line as the window option `@status-line`, and `status` prints that, reading the screen only for a window without it; a final `;` is escaped for tmux, and a line tmux refuses is unset (the lead's finding, 18:43; the operator, "CS-Q164 yes", 18:58; CHK-CO-Q6, CO-Q88 to CO-Q92, CHK-CO-Q7, 19:08 to 19:34; release CO-Q93, "yes", 19:35). **Act:** every seat and the lead: reload in the turn that receives this (open-questions.ts changed); until a seat has reloaded and ended a turn with a STATUS line, `status` reads its screen as before.
+
+## [2.27.1] - 2026-12-02
+
+### Added
+
+- `board.mjs`: a narrow column in the seats table marks a seat whose pi input box holds typed text (`✎`), behind which `team.sh` holds its messages, or whose box can't be read (`?`); blank means empty, counted as `team.sh` counts it (the operator, "CS-Q150: Yes", 1 Dec 21:20; CO-Q71 to CO-Q73, 2 Dec 17:26; release CO-Q86, "yes", 18:42). **Act:** the lead: reopen the board in window 0 to see the column. Seats: nothing.
+
+## [2.27.0] - 2026-12-02
+
+### Added
+
+- A model per seat: `team.sh` reads `tools/models` (git-ignored; `TEAM_MODELS` overrides), one line `<seat> <model>` with the model as pi's `--model` takes it (`provider/id[:thinking]`), and starts that seat's pi with `--model` on spawn, refresh and revive; `lead` names the lead; a seat with no line, or an unreadable map, gets pi's default (the operator, "CS-Q161 yes, script and switch already", 2 Dec 14:19; CO-Q75 to CO-Q78, CHK-CO-Q5, CO-Q80, 17:26). **Act:** the lead: keep `wiki/tools/models`; each mapped seat starts on its model at its next spawn, refresh or revive. Seats: nothing.
+
+### Changed
+
+- `docs/rules.md` and `docs/index.md` laid out to rule 17: labelled bullets, and Team mechanics in sections; no rule's meaning changed (the operator, "CS-Q146: Yes", 1 Dec 20:41; CO-Q74 and CO-Q84, 2 Dec 17:26 and 18:26; librarian's check, 18:32). **Act:** nothing; each seat reads the new layout at its next start.
+
+### Fixed
+
+- `team.sh` and `tools/zulip-bridge` compare seat names as text: awk compared digit-only names as numbers, so seat `1` matched a line for `01` (CO-Q76, 17:26; CO-Q83, 18:26). **Act:** a running bridge: restart it.
+
+## [2.26.0] - 2026-12-02
+
+### Added
+
+- The layout guideline: `docs/writing.md` and rule 17, text written for people shows its structure by its headings, lists and bold labels; `install.mjs` writes its rules into Pi's global context file, `~/.pi/agent/AGENTS.md`, and sets `subagents.defaultInheritGlobalContext`, so every session, worker and subagent gets them; rule 6's reviews and rule 16's weekly Docs read check layout (the operator, "CS-Q145: Yes", 1 Dec 20:41; CO-Q50, CO-Q51, CO-Q53, CO-Q54, CO-Q59, CHK-CO-Q2). **Act:** the lead: run `install.mjs`, then ask every seat to reload; seats read rule 17 and `docs/writing.md`. The lead: add to librarian's weekly line in `wiki/crontab` "and each page failing rule 17's test" (review F8), then `cron-pickup`.
+- The Zulip bridge, `tools/zulip-bridge` (`docs/zulip-bridge.md`): `team.sh` hands a message for a seat listed in `tools/remote` to its outbox, and the bridge carries it over one Zulip channel to the other host's `team.sh`, typed `<seat>@<where>, via Zulip`; a go counts only as the user's own Zulip message. rules.md, Team mechanics: a bullet for a seat on another host (the operator, "CS-Q141 yes", 1 Dec 18:55; scope CS-Q148; CO-Q60 to CO-Q70, CO-Q81, CHK-CO-Q3, CHK-CO-Q4, DRIFT-CO-Q1, 2 Dec 17:26; the rules.md bullet, CO-Q82, "yes", 18:04). **Act:** every seat and the lead: reload (`team.sh` changed). Only a host whose team has seats on another host: a conf from `tools/zulip-bridge.conf.example`, the remote seats in `tools/remote`, then start the bridge.
+
+## [2.25.2] - 2026-11-28
+
+### Fixed
+
+- `docs/kickoff-setup.svg`, sandbox side: the team's Claude token goes in `/agents/users/<user>/credentials/teams/<project>/<session>/env`, the only file `sandbox start` reads since the sandbox project's team credentials (src 38e54343), and is written in step 0, before `sandbox start`, which mounts the team directory only if it exists then; step 2 has nothing left to do for Claude (librarian's H2 and K1; the operator, CO-Q46 to CO-Q48, 28 Nov 17:21 to 17:30; release CO-Q49, "yes", 17:35). **Act:** nothing; a new sandbox team follows the new step 0.
+
+## [2.25.1] - 2026-11-28
+
+### Changed
+
+- `docs/kickoff.md`: steps 0 to 7 drawn in `docs/kickoff-setup.svg` (source `docs/kickoff-setup.reladraw`), each step with your own host and a sandbox session side by side, every line an action or a note, every command in a box of its own; the page says again how a release reaches a sandbox team (the sandbox tooling's pin); step 6 says what to do when `ln` finds the pre-commit tool's hook. `docs/index.md`: `<root>/html` in `<root>`'s layout (CS-Q96 follow-up; the operator, CO-Q34 and CO-Q41 to CO-Q44, 28 Nov 14:38 to 15:02; release CO-Q45, "yes", 16:34). **Act:** nothing; new teams read the new kickoff.
+
+## [2.25.0] - 2026-11-28
+
+### Fixed
+
+- ledger.ts, refresh.ts, beep.ts and open-questions.ts register nothing in a subagent (`PI_SUBAGENT_CHILD=1`): a subagent run from a seat's pane inherits that pane, and wrote the seat's ledger lines, session id and tab state, which misnamed postmaster's refresh at 13:04; `team.sh` clears `PI_SUBAGENT_CHILD` for a seat's own pi (the operator, "CS-Q121: Yes", 28 Nov 13:20; review CO-Q37 to CO-Q39; release CO-Q40, "CO-Q40 yes", 28 Nov 14:38). **Act:** every seat and the lead: reload in the turn that receives this (ledger.ts, refresh.ts, beep.ts and open-questions.ts changed).
+
+## [2.24.0] - 2026-11-28
+
+### Added
+
+- `board.mjs open`, and so `team.sh revive --all`: after opening the board in window 0, or finding it open, it joins the pane with `@role=phone-bot` below the board, 4 rows, full width, unless it is in the board's window already; with no such pane it moves nothing (the operator, 28 Nov 09:45, 09:46; CS-Q117; CO-Q31 to CO-Q33). The bot's start sets the role (src `feat/phone-bot-role`, postmaster). **Act:** the lead: after a tmux restart, start the phone bot (postmaster's start line), then `team.sh revive --all`; the running board picks this up the next time it is opened. Seats: nothing.
+
+## [2.23.0] - 2026-11-28
+
+### Changed
+
+- Rule 15 and `docs/unattended-windows.md`: in an unattended window, the stop at a failing check (the change's own undo, once, then stop and report 🔴) covers a change on anything the window did not create for that seat alone; on an expendable host the seat made for the window, it keeps trying fixes and reruns within the grill's time and spend caps, and destroys the host after (the operator, "we should not stop at first failure", 28 Nov 01:22; CS-Q116, CO-Q29). **Act:** every seat: from its next window; the lead: name each seat's throwaway in the grill's terms.
+
+## [2.22.0] - 2026-11-28
+
+### Changed
+
+- A team in a sandbox session (CS-Q96; task 200's SH-Q81, SH-Q82, SH-Q84; the operator, CO-Q27, 28 Nov 00:55): index.md, `<root>` is the session's workspace, at the same path inside the jail as on the host; kickoff step 4 lays it out there, and step 6 is skipped where `sandbox start` installs the extensions itself, from the host's copy at the release the tooling names; rules.md Team mechanics: a team runs in a sandbox only where the operator can open its pages and hear its signal, or on the operator's answer to the lead's question naming what is missing there, for that session only, recorded like a standing go. **Act:** the lead: ask that question before starting a team in a sandbox; every seat: from its next turn.
+
+## [2.21.0] - 2026-11-28
+
+### Added
+
+- Doc freshness (CS-Q108; the research on branch research/doc-freshness, CO-Q10; review CO-Q18 to CO-Q23): `tools/merge-ready` lists, without changing its exit status, the docs (`*.md` outside `.scratch/`, plus the directories of `MERGE_READY_DOCS`) that still state a name or IPv4 address the branch removed and no other file holds; rule 9: the authorisation then waits on Docs' check and names it; rule 16: Docs keeps docs current without writing them, Architecture sends Docs the facts it changes, Docs reads the docs weekly and sends stale lines to their owners. `tests/merge-ready`: a missing `MERGE_READY_DOCS` directory is named and skipped, no longer a refusal (CO-Q20, the check changed on the operator's answer). **Act:** the lead: run merge-ready for src branches with `MERGE_READY_DOCS=<root>/prod-playbook/docs`, and hold an authorisation on librarian's check when docs are listed; add to `wiki/crontab`, then `cron-pickup`: `0 9 * * 1 /usr/bin/env PATH=/usr/local/bin:/usr/bin:/bin sh <root>/wiki/tools/team.sh send librarian "Lead (cron, weekly): the drift read (rules.md rule 16): ..." >> <root>/wiki/tools/spool/cron.log 2>&1`. librarian: check the docs merge-ready lists; the weekly drift read; stale lines to their owners through the lead. architect: after each merged change to CONSTANTS, an ADR or COMPONENTS.md, send librarian the names, addresses and interfaces it changed.
+- Team mechanics: the lead runs `npx skills check -g` once a day, prompted by the wiki's crontab, updates the global skills only on the operator's go, then asks every seat to reload (CS-Q112, CO-Q24, CO-Q25). **Act:** the lead: the daily line in `wiki/crontab` (`30 8 * * * ... team.sh send lead "Cron (daily): check the global skills: npx skills check -g; ..."`), then `cron-pickup`.
+
+## [2.20.1] - 2026-11-28
+
+### Fixed
+
+- `team.sh waiting`: a seat whose extension has not published `@status-open` (not reloaded since 2.20.0, or no STATUS line since) was shown as "no ID"; it now takes the tab's `@open`, else says "open unknown"; "no ID" only when a STATUS line said `open=0` (the lead, 27 Nov 22:59; the operator, CO-Q15, CO-Q16, CO-Q17, 28 Nov 00:07). **Act:** the lead: nothing; every seat that has not reloaded since 2.20.0: reload.
+
+## [2.20.0] - 2026-11-27
+
+The 27 Nov retro's accepted changes (`wiki/sources/2026-11-27-retro.md`; the operator, CS-Q99, 21:22, and CS-Q103, 21:38; review findings CO-Q1 to CO-Q8, CHK-CO-Q1, 22:28 and 22:47).
+
+### Added
+
+- `team.sh doctor`: the kind `refused <ip> <port>`, held only when nc tried the connect and it failed within 5 s; a port nc rejects, a host name or no nc is a failure (RT4-Q1 (c), CO-Q1). **Act:** the lead: add the two production lines to `wiki/tools/expect` (`refused 10.130.1.11 443 | ...`, `refused 10.130.0.2 22 | ...`, the retro's RT4-Q1 (c)), then run `team.sh doctor`.
+- `team.sh waiting`: the rows of the lead's "Waiting for you" table, from each seat's last STATUS line (the window option `@status-open`, new, with `@worst`, `@state`, `@ask`); a failed read of tmux exits 1 (RT4-Q5 (b), CO-Q4, CO-Q7). **Act:** the lead: build the table from it (the `/open-questions` template now says so).
+- beep.ts: a turn that ends aborted or in error marks the seat `blocked`, red on its tab and on the board, its ask "turn failed: <error>; re-send your message", and plays the signal unless muted, until its next STATUS line; open-questions.ts leaves the mark (RT4-Q3 (a), CO-Q2, CO-Q3). **Act:** every seat and the lead: reload in the turn that receives this (beep.ts, open-questions.ts and the `/open-questions` template changed); the board: `team.sh revive --all` or restart it in window 0.
+
+### Changed
+
+- Rule 3: before advising the operator to start or open anything on the host, name what the agents' jail reaches through it; advice that widens that reach is a 🔴 question put through Security (RT4-Q1 (a)). Rule 4: a question contradicted by a newer one is withdrawn or re-asked in that turn (RT4-Q1 (b)). Rule 16: the operator's words about a builder's component, given in a coordinator's pane, go to the builder as given; the builder asks (RT4-Q4 (a)). **Act:** every seat, from its next turn.
+- `tools/merge-ready <worktree> <head> <live-run commit> <code path>...`: it reads the head commit the ready report names, whatever the checkout; rule 9: the ready report names the head, and the lead reads the result before authorising and names both commits (RT4-Q6 (b), CHK-CO-Q1). **Act:** seats: name the head commit in each ready report; the lead: the new form.
+- `team.sh send` refuses only a text claiming the operator's go ("the user's go (", "," or ":"), not one mentioning it (RT4-Q8 (a)). **Act:** none.
+
 ## [2.19.0] - 2026-11-26
 
 ### Added

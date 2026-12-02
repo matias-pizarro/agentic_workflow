@@ -1,0 +1,7 @@
+15:08:22 saved on: rplain    1 "model":"claude-opus-5-5" | rext    1 "model":"claude-opus-5-5" 
+15:08:32 rplain restarted: (claude-bridge) claude-fable-5-2 • high
+15:08:32 rext restarted: (claude-bridge) claude-fable-5-2 • high
+15:08:50 rplain after /reload-runtime: (claude-bridge) claude-fable-5-2 • high
+15:08:50 rext after /reload-runtime: (claude-bridge) claude-fable-5-2 • high
+15:09:07 answered, in order: rplain    1 "model":"claude-opus-5-5"    1 "model":"claude-fable-5-2" | rext    1 "model":"claude-opus-5-5"    1 "model":"claude-fable-5-2" 
+15:09:07 done

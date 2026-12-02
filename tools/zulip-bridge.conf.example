@@ -1,0 +1,25 @@
+# tools/zulip-bridge's conf: key=value, parsed, never sourced (docs/zulip-bridge.md).
+# Zulip's base URL, and the one channel the bridge reads and posts in.
+site=https://zulip.example.org
+channel=sandbox-host-1-1
+# This host's name in tools/remote's second column, e.g. the sandbox session.
+where=host
+# The user's own Zulip user id: their messages are typed as "the user, via Zulip".
+user_id=8
+# The seat whose bot is the lead's: on a bridge with lifecycle=yes, only it and
+# the user may spawn, refresh or retire a seat here.
+lead_bot=lead
+# The seat whose bot reads the channel and posts the bridge's replies: a seat of this host.
+reader=lead
+# One line per seat with a bot, on either host: bot=<seat> <email> <user id> <key file, mode 0600>.
+# A seat on another host (tools/remote) carries - for its key file: this host holds only its own seats' keys.
+bot=lead lead-bot@zulip.example.org 10 ~/.config/sandbox/zulip-lead.key
+bot=architect architect-bot@zulip.example.org 11 -
+# yes only on a sandbox's bridge (heimdall, D1); the host's takes no lifecycle verb.
+lifecycle=no
+# With lifecycle=yes: a spawned seat's working directory and task file must be under it.
+#root=/agents/sessions/<project>/<session>
+# The team script; its agents, remote and spool files beside it (or TEAM_AGENTS, TEAM_REMOTE, TEAM_SPOOL).
+team_sh=/agents/sessions/example/wiki/tools/team.sh
+# Where the bridge keeps the last message handled and its scratch files, mode 0700.
+state_dir=~/.local/state/zulip-bridge

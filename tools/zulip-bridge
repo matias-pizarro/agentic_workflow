@@ -1,0 +1,377 @@
+#!/usr/bin/env sh
+# tools/zulip-bridge <conf>: carries team.sh's messages between seats on
+# different hosts through one Zulip channel (docs/zulip-bridge.md). One runs on
+# each host, in a tmux window of its own, until stopped. Two loops:
+# - outbound: each message team.sh left in spool/<target>/out for a seat
+#   listed in tools/remote is posted to the channel, topic = the target, by
+#   the sending seat's own bot; one that can't be posted for TEAM_WAIT seconds
+#   moves to spool/<target>/failed, its reason first.
+# - inbound: a message in the channel whose topic names a seat of this host
+#   (or lead, when the lead is here) is typed into that seat's pane through the
+#   local team.sh, as "<seat>@<where>, via Zulip, hh:mm: <text>" when a team
+#   bot sent it, or "the user, via Zulip, hh:mm: <text>" when the user did;
+#   every other sender is ignored and logged. The text is made one line, its
+#   control characters (C0, DEL, C1, so ESC too) removed, and cut at 4000
+#   characters; it always starts with the sender, never "/" or "!".
+#   Topic "bridge@<where>" takes spawn, refresh and retire, only where the conf
+#   says lifecycle=yes and only from the user or the lead's bot, checked by
+#   Zulip user id; nothing else runs.
+# The conf is parsed, never sourced; each bot's key is in its own file, and
+# reaches curl on its standard input, never a command line. TEAM_AGENTS,
+# TEAM_REMOTE, TEAM_SPOOL, TEAM_WAIT and TEAM_TMUX are honoured as team.sh
+# honours them.
+set -eu
+
+die() { echo "zulip-bridge: $*" >&2; exit 1; }
+say() { echo "zulip-bridge: $(date +%H:%M:%S) $*"; }
+[ $# -eq 1 ] && [ -f "$1" ] || { echo 'usage: tools/zulip-bridge <conf> (tools/zulip-bridge.conf.example)' >&2; exit 2; }
+conf=$1
+command -v jq > /dev/null || die "jq is missing"
+command -v curl > /dev/null || die "curl is missing"
+
+# ---- the conf ----
+
+# value <key>: the last "key=value" line's value, spaces around it trimmed.
+value() {
+  awk -v k="$1" '
+    /^[ \t]*#/ || !/=/ { next }
+    { key = $0; sub(/=.*/, "", key); gsub(/[ \t]/, "", key) }
+    key == k { v = $0; sub(/^[^=]*=[ \t]*/, "", v); sub(/[ \t]+$/, "", v); last = v; seen = 1 }
+    END { if (seen) print last; else exit 1 }' "$conf"
+}
+need() { # key: its value, or stop
+  _v=$(value "$1") && [ -n "$_v" ] || die "$conf: no $1="
+  printf '%s\n' "$_v"
+}
+# shellcheck disable=SC2088 # a literal ~/ in the conf, made $HOME/
+home() { case $1 in "~/"*) printf '%s\n' "$HOME/${1#"~/"}" ;; *) printf '%s\n' "$1" ;; esac; }
+decimal() { case $1 in '' | *[!0-9]*) return 1 ;; esac; }
+
+site=$(need site)
+channel=$(need channel)
+# Never the user's phone channel, where the user's words carry their authority
+# (heimdall, PM-Q25 condition 4): Zulip lets a bot post there unsubscribed
+# (postmaster, 1 Dec 22:25), so the bridge refuses it itself. post() and the
+# reads below use $channel only.
+case $(printf '%s' "$channel" | tr '[:upper:]' '[:lower:]') in seats) die "$conf: channel=seats is the user's phone channel; the bridge never posts there" ;; esac
+where=$(need where)
+user_id=$(need user_id)
+lead_bot=$(need lead_bot)
+reader=$(need reader)
+team_sh=$(home "$(need team_sh)")
+state=$(home "$(need state_dir)")
+lifecycle=$(value lifecycle) || lifecycle=no
+root=$(value root) || root=''
+decimal "$user_id" || die "$conf: user_id is not a number: $user_id"
+# Names typed into a pane's prefix: letters, digits, dot, dash, underscore only.
+name_ok() { printf '%s' "$1" | grep -Eqx '[A-Za-z0-9._-]+'; }
+name_ok "$where" || die "$conf: where is letters, digits, '.', '-' or '_': $where"
+case $lifecycle in yes | no) ;; *) die "$conf: lifecycle is yes or no" ;; esac
+[ "$lifecycle" = no ] || [ -d "$root" ] || die "$conf: lifecycle=yes needs root=, an existing directory"
+[ -f "$team_sh" ] || die "no team.sh at $team_sh"
+tools=$(dirname -- "$team_sh")
+agents=${TEAM_AGENTS:-$tools/agents}
+remote=${TEAM_REMOTE:-$tools/remote}
+spool=${TEAM_SPOOL:-$tools/spool}
+wait_max=${TEAM_WAIT:-14400}
+
+# The bots: "bot=<seat> <email> <user id> <key file>" lines, into $state/bots
+# as "seat<TAB>email<TAB>id<TAB>key file". A seat running on another host
+# has "-" for its key file: this host holds only its own seats' keys, and
+# never posts as another's bot (heimdall R2).
+umask 077
+mkdir -p "$state"
+awk '
+  /^[ \t]*#/ { next }
+  /^[ \t]*bot[ \t]*=/ { sub(/^[^=]*=[ \t]*/, ""); n = split($0, f, /[ \t]+/)
+    if (n != 4 || f[3] !~ /^[0-9]+$/ || f[1] !~ /^[A-Za-z0-9._-]+$/ || f[2] !~ /^[A-Za-z0-9._+-]+@[A-Za-z0-9.-]+$/) { print "bad bot line: " $0 > "/dev/stderr"; bad = 1; next }
+    print f[1] "\t" f[2] "\t" f[3] "\t" f[4] }
+  END { exit bad }' "$conf" > "$state/bots" || die "$conf: a bot line is not \"bot=<seat> <email> <user id> <key file>\""
+[ -s "$state/bots" ] || die "$conf: no bot= line"
+bot_field() { awk -F '\t' -v s="$1" -v c="$2" '$1 "" == s "" { print $c; found = 1; exit } END { exit !found }' "$state/bots"; }
+seat_of_id() { awk -F '\t' -v i="$1" '$3 == i { print $1; found = 1; exit } END { exit !found }' "$state/bots"; }
+lead_id=$(bot_field "$lead_bot" 3) || die "$conf: lead_bot $lead_bot has no bot= line"
+bot_field "$reader" 1 > /dev/null || die "$conf: reader $reader has no bot= line"
+
+# api <seat> <method> <path> [<curl argument>...]: Zulip's API as that seat's
+# bot; the body on stdout; fails on an HTTP error, the body still printed.
+api() {
+  if ! _email=$(bot_field "$1" 2) || ! _keyf=$(bot_field "$1" 4); then echo "no bot for $1"; return 1; fi
+  [ "$_keyf" != - ] || { echo "$1's bot has no key on this host"; return 1; }
+  _keyf=$(home "$_keyf")
+  case $(stat -f %Lp "$_keyf" 2> /dev/null || stat -c %a "$_keyf" 2> /dev/null) in
+    600 | 400) ;;
+    *) echo "the key file of $1's bot is not mode 0600 or 0400: refused"; return 1 ;;
+  esac
+  _key=$(cat -- "$_keyf" 2> /dev/null) && [ -n "$_key" ] || { echo "cannot read the key file of $1's bot"; return 1; }
+  # Into curl's config as a quoted string: a key is letters and digits.
+  printf '%s' "$_key" | grep -Eqx '[A-Za-z0-9]+' || { echo "the key of $1's bot holds other characters than letters and digits: refused"; return 1; }
+  _m=$2 _p=$3
+  shift 3
+  printf 'user = "%s:%s"\n' "$_email" "$_key" |
+    curl -sS --max-time 90 --fail-with-body --config - -X "$_m" "$site/api/v1/$_p" "$@"
+}
+post() { # seat topic file
+  api "$1" POST messages --data type=stream --data-urlencode "to=$channel" \
+    --data-urlencode "topic=$2" --data-urlencode "content@$3"
+}
+
+# One bridge per spool: its pid in spool/bridge.lock, which team.sh status reads.
+mkdir -p "$spool"
+lock=$spool/bridge.lock
+# Never taken over (DRIFT-CO-Q1 (a)): a bridge that exits removes its lock; one
+# left by a crash is removed by hand, once the message below says its pid is gone.
+if ! mkdir "$lock" 2> /dev/null; then
+  owner=$(cat "$lock/pid" 2> /dev/null) || owner=''
+  if [ -n "$owner" ] && kill -0 "$owner" 2> /dev/null; then die "already running, pid $owner"; fi
+  die "$lock is held${owner:+ by pid $owner, which is gone}: if no bridge runs, remove it (rm -r $lock) and start again"
+fi
+echo $$ > "$lock/pid"
+outpid=''
+trap 'rm -rf "$lock"; [ -z "$outpid" ] || kill "$outpid" 2> /dev/null' EXIT
+trap 'exit 1' INT TERM HUP
+
+# locate <seat>: where it runs, in $_loc: tools/remote's line, else here. Run
+# in the shell itself, never in a $( ), so an unreadable or malformed
+# registry stops the bridge rather than routing a message by a guess.
+locate() {
+  _loc=$where
+  [ -e "$remote" ] || return 0
+  [ -r "$remote" ] || die "cannot read $remote"
+  _w=$(awk -F '\t' -v n="$1" '$1 "" == n "" { print (NF == 2 && $2 != "" ? $2 : "?"); exit }' "$remote") || die "cannot read $remote"
+  [ "$_w" != '?' ] || die "$remote: the line for $1 is not \"name<TAB>where\""
+  [ -z "$_w" ] || { name_ok "$_w" || die "$remote: $1's where is not a name: $_w"; _loc=$_w; }
+}
+# A seat of this host: the lead unless listed remote; else in the agents file
+# and not listed remote.
+local_seat() {
+  locate "$1"
+  [ "$_loc" = "$where" ] || return 1
+  [ "$1" = lead ] && return 0
+  [ -r "$agents" ] || die "cannot read $agents"
+  awk -F '\t' -v s="$1" '$1 "" == s "" { found = 1 } END { exit !found }' "$agents"
+}
+hhmm() { date -r "$1" +%H:%M 2> /dev/null || date -d "@$1" +%H:%M; }
+
+# This host holds the keys of its own seats only (heimdall R2): a key file on
+# another host's seat's line stops the bridge.
+while IFS="$(printf '\t')" read -r _s _e _i _k; do
+  locate "$_s"
+  [ "$_loc" = "$where" ] || [ "$_k" = - ] || die "$conf: $_s runs on $_loc: its bot line carries '-', not a key file"
+done < "$state/bots"
+
+# ---- outbound ----
+
+outbound() {
+  while :; do
+    for f in "$spool"/*/out/*; do
+      [ -f "$f" ] || continue
+      d=${f%/out/*}
+      target=${d##*/}
+      topic=${target#to-}
+      from=$(head -1 "$f" | sed -n 's/^from=//p')
+      tail -n +2 "$f" > "$state/outgoing"
+      if r=$(post "$from" "$topic" "$state/outgoing" 2>&1); then
+        rm -f "$f"
+        say "posted ${f#"$spool"/} as $from to $topic"
+        continue
+      fi
+      age=$(($(date +%s) - $(stat -f %m "$f" 2> /dev/null || stat -c %Y "$f")))
+      if [ "$age" -ge "$wait_max" ] || ! bot_field "$from" 1 > /dev/null; then
+        { echo "not posted for ${age}s: $(printf '%s' "$r" | tr '\n' ' ' | cut -c1-200)"; cat "$f"; } > "$d/failed/${f##*/}"
+        rm -f "$f"
+        say "FAILED ${f#"$spool"/}: $r"
+      fi
+    done
+    sleep 3
+  done
+}
+
+# ---- inbound ----
+
+last_file=$state/last_id
+last_id() {
+  _l=$(cat "$last_file") || die "cannot read $last_file"
+  decimal "$_l" || die "$last_file holds no message id: $_l"
+  printf '%s\n' "$_l"
+}
+reply() { # topic text
+  printf '%s\n' "$2" > "$state/reply"
+  post "$reader" "$1" "$state/reply" > /dev/null || say "reply to $1 not posted"
+}
+react() { api "$reader" POST "messages/$1/reactions" --data emoji_name=check > /dev/null || say "reaction on $1 failed"; }
+
+# The message's text as one safe line: line ends to spaces; C0, DEL and C1
+# removed (ESC with them, so no sequence reaches the pane); 4000 characters at most.
+clean() {
+  printf '%s' "$1" | jq -r '.content | gsub("\\s*\n\\s*"; " ")
+    | explode | map(select(. >= 32 and (. < 127 or . > 159))) | implode
+    | if length > 4000 then .[0:4000] + " [cut at 4000 characters]" else . end'
+}
+
+# Inside <root> and not on the shared volume: the path resolved, links followed.
+allowed_path() {
+  _p=$(realpath -- "$1" 2> /dev/null) || return 1
+  case $_p in /shared | /shared/*) return 1 ;; esac
+  _r=$(realpath -- "$root") || return 1
+  case $_p in "$_r"/*) printf '%s\n' "$_p" ;; *) return 1 ;; esac
+}
+
+# A recorded seat's working directory and task file, both inside <root>.
+seat_paths_ok() {
+  _row=$(awk -F '\t' -v s="$1" '$1 "" == s "" { print $2 "\t" $3; exit }' "$agents") || return 1
+  allowed_path "${_row%%	*}" > /dev/null && allowed_path "${_row#*	}" > /dev/null
+}
+
+lifecycle_verb() { # id sender topic text ts by-name
+  if [ "$lifecycle" != yes ]; then
+    reply "$3" "Refused: this bridge ($where) takes no lifecycle verb."
+    say "refused a lifecycle verb from $2: lifecycle=no"
+    return 0
+  fi
+  if [ "$2" != "$user_id" ] && [ "$2" != "$lead_id" ]; then
+    reply "$3" "Refused: only the user or the lead's bot may start, refresh or retire a seat."
+    say "refused a lifecycle verb from user id $2"
+    return 0
+  fi
+  _id=$1 _by=$2 _topic=$3 _ts=$5 _name=$6
+  # The words, split on spaces, never globbed.
+  set -f
+  # shellcheck disable=SC2086
+  set -- $4
+  set +f
+  _out=''
+  case ${1:-}:$# in
+    refresh:2 | retire:2)
+      if ! local_seat "$2" || [ "$2" = lead ]; then
+        _out="Refused: $2 is no seat of $where."
+      elif ! seat_paths_ok "$2"; then
+        _out="Refused: $2's recorded working directory or task file is not under $root, or is under /shared."
+      elif [ "$1" = refresh ]; then
+        _out=$(sh "$team_sh" refresh "$2" "$_name, via Zulip: refresh $2" "Zulip $(hhmm "$_ts")" 2>&1) || true
+      else
+        _out=$(sh "$team_sh" retire "$2" 2>&1) || true
+      fi
+      ;;
+    spawn:4)
+      if ! printf '%s' "$2" | grep -Eqx '[a-z]+'; then
+        _out="Refused: a new seat's name is lowercase letters only."
+      elif ! _cwd=$(allowed_path "$3") || ! _task=$(allowed_path "$4"); then
+        _out="Refused: the working directory and the task file must be under $root, never under /shared."
+      else
+        _out=$(sh "$team_sh" spawn "$2" "$_cwd" "$_task" 2>&1) || true
+      fi
+      ;;
+    *) _out="Refused: the verbs are \"spawn <name> <cwd> <task file>\", \"refresh <seat>\" and \"retire <seat>\"." ;;
+  esac
+  reply "$_topic" "$(printf '%s' "$_out" | head -20)"
+  say "lifecycle message $_id from user id $_by: $(printf '%s' "$_out" | head -1)"
+}
+
+handle() { # one message as JSON
+  _id=$(printf '%s' "$1" | jq -r .id)
+  decimal "$_id" || return 0
+  [ "$_id" -gt "$(last_id)" ] || return 0
+  _sender=$(printf '%s' "$1" | jq -r .sender_id)
+  _topic=$(printf '%s' "$1" | jq -r .subject)
+  _ts=$(printf '%s' "$1" | jq -r .timestamp)
+  _seat=''
+  if [ "$_sender" = "$user_id" ]; then
+    _from="the user"
+  elif _seat=$(seat_of_id "$_sender"); then
+    locate "$_seat"
+    # A bot of a seat of this host posts only what this bridge sends away, and
+    # its replies: never taken back in, so no reply can loop.
+    [ "$_loc" != "$where" ] || { echo "$_id" > "$last_file"; return 0; }
+    _from="$_seat@$_loc"
+  else
+    _from=''
+  fi
+  if [ "$_topic" = "bridge@$where" ]; then
+    # Marked handled first: a lifecycle verb never runs twice after a crash.
+    echo "$_id" > "$last_file"
+    lifecycle_verb "$_id" "$_sender" "$_topic" "$(clean "$1")" "$_ts" "${_from:-user id $_sender}"
+    return 0
+  fi
+  if ! local_seat "$_topic"; then # for another host, or for nobody here
+    echo "$_id" > "$last_file"
+    return 0
+  fi
+  if [ -z "$_from" ]; then
+    say "ignored message $_id to $_topic from user id $_sender: not the user, not a team bot"
+    echo "$_id" > "$last_file"
+    return 0
+  fi
+  _text="$_from, via Zulip, $(hhmm "$_ts"): $(clean "$1")"
+  if [ "$_topic" = lead ]; then
+    _err=$(TEAM_QIDS_SKIP=1 sh "$team_sh" report "$_text" 2>&1 > /dev/null) && _ok=1 || _ok=''
+  else
+    _err=$(sh "$team_sh" send "$_topic" "$_text" 2>&1 > /dev/null) && _ok=1 || _ok=''
+  fi
+  # Marked handled once in team.sh's queue: a crash before this line types it
+  # again after a restart rather than losing it.
+  echo "$_id" > "$last_file"
+  if [ -n "$_ok" ]; then
+    react "$_id"
+    say "message $_id from $_from delivered to $_topic"
+  else
+    reply "$_topic" "Not delivered to $_topic: ${_err:-team.sh refused it}"
+    say "message $_id from $_from not delivered to $_topic: $_err"
+  fi
+}
+
+narrow=$(jq -cn --arg c "$channel" '[{operator: "channel", operand: $c}]')
+
+# The messages after the last one handled; on a first start, none.
+catch_up() {
+  if [ ! -e "$last_file" ]; then
+    _r=$(api "$reader" GET messages --get --data anchor=newest --data num_before=1 --data num_after=0 \
+      --data-urlencode "narrow=$narrow") || die "cannot read the channel: $_r"
+    printf '%s' "$_r" | jq -r '[.messages[].id] | max // 0' > "$last_file"
+    return 0
+  fi
+  while :; do
+    _r=$(api "$reader" GET messages --get --data "anchor=$(last_id)" --data include_anchor=false \
+      --data num_before=0 --data num_after=100 --data apply_markdown=false \
+      --data-urlencode "narrow=$narrow") || die "cannot read the channel: $_r"
+    printf '%s' "$_r" | jq -c '.messages[]' > "$state/batch"
+    while IFS= read -r _m; do handle "$_m"; done < "$state/batch"
+    [ "$(printf '%s' "$_r" | jq -r .found_newest)" = true ] && return 0
+    [ -s "$state/batch" ] || return 0
+  done
+}
+
+register() {
+  _r=$(api "$reader" POST register --data-urlencode 'event_types=["message"]' \
+    --data-urlencode "narrow=$(jq -cn --arg c "$channel" '[["channel", $c]]')" \
+    --data apply_markdown=false) || die "cannot register an event queue: $_r"
+  queue=$(printf '%s' "$_r" | jq -r .queue_id)
+  last_event=$(printf '%s' "$_r" | jq -r .last_event_id)
+}
+
+inbound() {
+  [ -e "$last_file" ] || catch_up
+  register
+  catch_up
+  while :; do
+    # The outbound loop gone, the whole bridge stops, so team.sh status says NO
+    # BRIDGE rather than show a bridge that posts nothing.
+    kill -0 "$outpid" 2> /dev/null || die "the outbound loop stopped; restart the bridge"
+    if _r=$(api "$reader" GET events --get --data-urlencode "queue_id=$queue" --data "last_event_id=$last_event"); then
+      printf '%s' "$_r" | jq -c '.events[] | select(.type == "message") | .message' > "$state/events"
+      while IFS= read -r _m; do handle "$_m"; done < "$state/events"
+      _e=$(printf '%s' "$_r" | jq -r '[.events[].id] | max // empty')
+      [ -z "$_e" ] || last_event=$_e
+    else
+      case $_r in
+        *BAD_EVENT_QUEUE_ID*) register; catch_up ;;
+        *) say "events: $(printf '%s' "$_r" | head -c 200)"; sleep 10 ;;
+      esac
+    fi
+  done
+}
+
+say "running for $where on $channel, pid $$; lifecycle=$lifecycle"
+outbound &
+outpid=$!
+inbound

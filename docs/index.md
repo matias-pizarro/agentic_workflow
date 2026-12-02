@@ -4,7 +4,14 @@ This is how to run software work with a team of [Pi](https://github.com/earendil
 
 This playbook is a blueprint: one methodology for many projects. Every project gets the same tools: a wiki, docs tooling, the team script and the pi extensions; each project fills them with its own content. In the project this playbook comes from, the project *is* the methodology and the environment it needs, a special case: its seats build the tools the playbook ships (the operator, CS-Q82, 22 Nov 2026 22:14).
 
-**`<root>`** in all paths here is the directory holding the project's three repositories side by side: `<root>/src` (the project), `<root>/wiki` (the lead's memory) and `<root>/agentic_workflow` (a clone of this repo, at a release tag), plus `<root>/worktrees` for the project's branch worktrees.
+**`<root>`** in all paths here is the directory holding the project's three repositories side by side, plus two directories:
+- `<root>/src`: the project;
+- `<root>/wiki`: the lead's memory;
+- `<root>/agentic_workflow`: a clone of this repo, at a release tag;
+- `<root>/worktrees`: the project's branch worktrees;
+- `<root>/html`: the pages named to the operator.
+
+**In a sandbox session,** `<root>` is the session's workspace, mounted inside the jail at the same path as on the host and the tmux session's working directory (in the sandbox project: `/agents/projects/<project>/sessions/<user>/<session>/work`); the jail user's home is apart from it (SH-Q82).
 
 The repo holds:
 
@@ -13,7 +20,13 @@ The repo holds:
 - **[rules.md](rules.md)**: the rules, worded for agents. Point every agent at it.
 - **[unattended-windows.md](unattended-windows.md)**: how the lead runs work while you are away (rule 15).
 - **[commands.md](commands.md)**: the commands you type in a pane, and the extensions and prompt templates behind them.
-- **`tools/team.sh`**: the team script; **`tools/src-pre-commit`**: the lead's commit guard; **`tools/wiki-pre-commit`**: the wiki's, refusing a file emptied by accident; **`tools/merge-ready`**: the check before a branch merges (rule 9); **`tools/cron-pickup`**: installs the wiki's `crontab` into a marked block of a crontab, each command wrapped to run inside a sandbox when the host's cron runs it.
+- **[writing.md](writing.md)**: the layout guideline every agent sees in its system prompt (rule 17).
+- **`tools/`**, the scripts:
+    - **`team.sh`**: the team script;
+    - **`src-pre-commit`**: the lead's commit guard;
+    - **`wiki-pre-commit`**: the wiki's, refusing a file emptied by accident;
+    - **`merge-ready`**: the check before a branch merges (rule 9);
+    - **`cron-pickup`**: installs the wiki's `crontab` into a marked block of a crontab, each command wrapped to run inside a sandbox when the host's cron runs it.
 - **`skills/`**: the skills this process adds to the ones it installs from elsewhere, such as `review-loop`.
 - **`CHANGELOG.md`**: what each release changed, and what a project must do to take it.
 
@@ -106,24 +119,70 @@ You may type into any agent's pane. A go given there counts; the agent quotes yo
 0. **The rules override broader skill defaults.** *Why: the installed skills were written for other teams; some fix every finding, run reviews regardless of tier, or act on retro proposals without asking.*
 1. **You choose each ticket's ceremony tier, before it is written.** *Why: left alone, the full ceremony becomes everyone's habit, and a 15-command job gets two tickets and 22 review rounds.*
 2. **Live run first, on an expendable host; no fakes where a live test is practical.** *Why: on install-pi the first real run found, in minutes, the one gap six review rounds had missed; and a test against invented tool output passed a check that then rejected a working host.*
-3. **Every sandbox and agent is assumed compromised.** *Why: agents did run host commands by accident (a shell heredoc slip ran lines of a file as root commands; none took effect); damage stays small only where the environment is built for it.*
-4. **Questions carry unique IDs and a recommendation; `ok` is recorded as trust.** *Why: unique IDs let you answer ten questions in one line without ambiguity; recording `ok` apart from `yes` keeps your informed decisions from being confused with your trust; a question settled elsewhere but left on a pane got answered again, the other way; and ticket numbers announced before their files existed were claimed three times over. Steps only you could take (a look at two diagrams, reads of three branches) sat in `ask=` texts with `open=0`, missing from the tab's count and from `/open-questions`, and one held by the lead was unknown to its seat, whose tab said it waited on the team.*
-5. **A deliberate choice carries your words and the time; a claimed edit names its commit.** *Why: agents have called their own shortcuts "deliberate choices" and claimed edits they never made; a quote with a time, and a commit that touches the file, can be checked by a hook or by you. A seat reported a snapshot you kept as "kept" from its plan, without reading after the run that had deleted it; and a "no" to "take it down now?" was recorded as a changed standing rule and pushed, then reverted on your word.*
-6. **Every review finding reaches you, rated by impact and effort; a cheap fix is made now, a costly minor one goes to the backlog.** *Why: applying small fixes silently would hide the problem rather than solve it; rating by impact lets you stop fixing everything without losing sight of anything, and rating effort keeps one-line fixes out of the backlog, where recording them costs more than making them. Impact leads with the absolute value against its threshold because a relative gain hides whether the requirement is met, so it can steer toward the costlier option: with latency at 400 ms and 300 ms required, a 2x cut to 200 ms in 3 h meets it, and a 50x cut to 8 ms in 10 h only exceeds it.*
+3. **Every sandbox and agent is assumed compromised.** *Why:*
+    - *agents did run host commands by accident (a shell heredoc slip ran lines of a file as root commands; none took effect); damage stays small only where the environment is built for it;*
+    - *on 20 Nov 2026, after the lead and a seat advised bringing up tunnels that ran on the host, every agent had your own access to production for 52 minutes: the jail shares the host's network, and nobody named what it would reach.*
+4. **Questions carry unique IDs and a recommendation; `ok` is recorded as trust.** *Why:*
+    - *unique IDs let you answer ten questions in one line without ambiguity;*
+    - *recording `ok` apart from `yes` keeps your informed decisions from being confused with your trust;*
+    - *a question settled elsewhere but left on a pane got answered again, the other way; and ticket numbers announced before their files existed were claimed three times over;*
+    - *steps only you could take (a look at two diagrams, reads of three branches) sat in `ask=` texts with `open=0`, missing from the tab's count and from `/open-questions`, and one held by the lead was unknown to its seat, whose tab said it waited on the team;*
+    - *a seat kept a question open whose recommended answer created the exposure its newer 🔴 question asked to avoid, and both were answered yes.*
+5. **A deliberate choice carries your words and the time; a claimed edit names its commit.** *Why:*
+    - *agents have called their own shortcuts "deliberate choices" and claimed edits they never made; a quote with a time, and a commit that touches the file, can be checked by a hook or by you;*
+    - *a seat reported a snapshot you kept as "kept" from its plan, without reading after the run that had deleted it;*
+    - *a "no" to "take it down now?" was recorded as a changed standing rule and pushed, then reverted on your word.*
+6. **Every review finding reaches you, rated by impact and effort; a cheap fix is made now, a costly minor one goes to the backlog.** *Why:*
+    - *applying small fixes silently would hide the problem rather than solve it;*
+    - *rating by impact lets you stop fixing everything without losing sight of anything, and rating effort keeps one-line fixes out of the backlog, where recording them costs more than making them;*
+    - *impact leads with the absolute value against its threshold because a relative gain hides whether the requirement is met, so it can steer toward the costlier option: with latency at 400 ms and 300 ms required, a 2x cut to 200 ms in 3 h meets it, and a 50x cut to 8 ms in 10 h only exceeds it.*
 7. **A long review loop is a drift signal to pick up, never capped by tier.** *Why: a loop finding a gap in the previous round's fix, four rounds running, has lost its way; capping it would hide that, flagging it lets you act.*
 8. **Over-build is a finding; "delete it" is always offered.** *Why: reviews that hunt only for gaps only ever add code; on install-pi, 22 rounds produced one deletion, and the next round added the check back.*
-9. **Live checks pass before any merge.** *Why: a converged review loop says nothing about whether code runs; install-pi's converged loop failed its first real run at the package step. Merging integration in before each review pass keeps reviewers off findings already settled there (3 of 13 in one review); a shared file merged on its own, first, stops it being copied between feature branches with a review and a relay each time.*
+9. **Live checks pass before any merge.** *Why:*
+    - *a converged review loop says nothing about whether code runs; install-pi's converged loop failed its first real run at the package step;*
+    - *merge-ready reads the head commit the seat reports: on 23 Nov 2026 it read the checkout's own branch instead and answered about a branch nobody had reported, and authorisations had gone out before its result was read;*
+    - *merging integration in before each review pass keeps reviewers off findings already settled there (3 of 13 in one review); a shared file merged on its own, first, stops it being copied between feature branches with a review and a relay each time;*
+    - *a merge that removes a name or address a doc still states waits on Docs' check of that doc, since a page accurate when merged goes stale when another seat's merge changes what it describes (rule 16's reason).*
 10. **The lead delegates every edit and never inflates scope (the `widens:` label).** *Why: you will answer most questions with `yes`, so the lead's recommendation is in practice the decision; the lead must recommend small and label the rest. A go relayed with the lead's own conditions added had to be repeated by you.*
-11. **The wiki is dated history.** *Why: the lead's context is lost at compaction, at a restart, or when a new lead takes over; the wiki is what survives, and undated claims rot without anyone noticing. From 19 to 23 Nov 2026 the lead carried state in handoffs and check-outs while the wiki gained almost nothing; only the weekly lint found the four-day gap, so decisions are now written in the turn they are made, and the status shows the wiki's age (AW-Q182).*
+11. **The wiki is dated history.** *Why:*
+    - *the lead's context is lost at compaction, at a restart, or when a new lead takes over; the wiki is what survives, and undated claims rot without anyone noticing;*
+    - *from 19 to 23 Nov 2026 the lead carried state in handoffs and check-outs while the wiki gained almost nothing; only the weekly lint found the four-day gap, so decisions are now written in the turn they are made, and the status shows the wiki's age (AW-Q182).*
 12. **Retros on about one session in five.** *Why: most of these rules came out of retros; without them the same failure recurs with a new name.*
 13. **Outward-facing steps wait for your go.** *Why: a push, a publication or money spent cannot be taken back.*
 14. **A change to a check, not the code, is flagged loudly and asked; a new check must first fail on the broken code.** *Why: changing a check to make it pass is the easiest way to hide a real failure, and a weakened check silently weakens everything resting on it.*
-15. **An unattended window is opened and ended by you; in it, agents never cross a fixed floor, write each change's undo first, and hold rather than improvise.** *Why: on the project's two overnight rehearsals the terms were written fresh each night, so you had to widen them at 01:11; a relaxation with no undo kept production reachable from every agent for 21 hours; seats went idle within an hour and a half, held by unanswered questions, with no other work queued; and confirming the night's assumptions, gathered pane by pane, and merging its work took the whole morning, 07:27 to 12:34. During the day, a probe that tripped a firewall's brute-force rule locked agents out until you rebooted the server, and a routine rerun upgraded a database under its running server: unattended, the first would have waited for you anyway, and an improvised fix to the second would have been an unreviewed production change at night.*
-16. **One seat designs, builds and maintains its component; coordinators keep one dimension each; builders roll on and off with their work.** *Why, in your words: "designing, implementing and maintaining must be held by the same agents, so the tight feedback loop keeps its work relevant and focused on delivery rather than vapourware or fluff. This backpressure is critical" (22 Nov 2026 20:47). A single source of truth per dimension, held by one coordinator, keeps builders from drifting apart on names, interfaces, process, docs and secrets. Builders on demand keep the team as small as its live work (the operator, 20:58); a builder rolling off leaves its check-out and current READMEs so the next one can pick its components up (21:00).*
+15. **An unattended window is opened and ended by you; in it, agents never cross a fixed floor, write each change's undo first, and hold rather than improvise.** *Why:*
+    - *on the project's two overnight rehearsals:*
+        - *the terms were written fresh each night, so you had to widen them at 01:11;*
+        - *a relaxation with no undo kept production reachable from every agent for 21 hours;*
+        - *seats went idle within an hour and a half, held by unanswered questions, with no other work queued;*
+        - *confirming the night's assumptions, gathered pane by pane, and merging its work took the whole morning, 07:27 to 12:34;*
+    - *during the day, a probe that tripped a firewall's brute-force rule locked agents out until you rebooted the server, and a routine rerun upgraded a database under its running server: unattended, the first would have waited for you anyway, and an improvised fix to the second would have been an unreviewed production change at night;*
+    - *the stop covers what lasts or is shared, not a seat's own throwaway: stopping trial and error there at the first failing check would end the night's work without protecting anything (the operator, "we should not stop at first failure", 28 Nov 2026 01:22).*
+16. **One seat designs, builds and maintains its component; coordinators keep one dimension each; builders roll on and off with their work.** *Why:*
+    - *in your words: "designing, implementing and maintaining must be held by the same agents, so the tight feedback loop keeps its work relevant and focused on delivery rather than vapourware or fluff. This backpressure is critical" (22 Nov 2026 20:47);*
+    - *a single source of truth per dimension, held by one coordinator, keeps builders from drifting apart on names, interfaces, process, docs and secrets;*
+    - *builders on demand keep the team as small as its live work (the operator, 20:58); a builder rolling off leaves its check-out and current READMEs so the next one can pick its components up (21:00);*
+    - *your words on a builder's component, given in a coordinator's pane, were asked about by both seats and answered both ways (26 to 27 Nov); the builder, who knows the component, asks;*
+    - *Docs heard of a change only when asked to look: after the 21 Nov 2026 cutover the playbook's overview described the old production for six days, every page accurate when merged; so a merge that removes a fact a doc states waits on Docs' check, Architecture sends Docs the facts it changes, and Docs reads the docs weekly (the operator, "accountable for the freshness of documentation ... does not write for them but keeps them honest and up to date", 27 Nov 21:29).*
+17. **Text shows its structure by its layout, at a glance.** *Why:*
+    - *in your words: "text commited by the agents should leverage layout to express structure and hierarchy. A first visual eyeball should convey that structure. It should be easy to read for humans" (29 Nov 2026 19:11);*
+    - *agents' texts were too often walls, like a team's goal written as one 14-sentence paragraph;*
+    - *the guideline sits in every agent's system prompt, not only in these rules, because an agent reads rules.md once and loses it at compaction; it costs about 500 tokens a request, 0.45% of one seat's prompt tokens over three days (CO-Q51, 1 Dec 19:34).*
 
 ## Keeping the team running
 
-The lead starts seats and passes messages with `<root>/agentic_workflow/tools/team.sh` (`spawn`, `send`, `go`, `report`, `status`, `revive --all` after a tmux restart, `refresh` to hand a seat to a new session in its pane through a handoff (`/refresh <seat>` in the lead's pane), `doctor` after a host reboot; run it without arguments for the list). `doctor` checks the host settings and mounts the agents depend on, listed one per line in `tools/expect` beside the script (its format is in `team.sh`'s header), and prints one block of fixes for you to run on the host. Messages wait until the receiving pane's input box is empty, so a report never lands in your half-typed sentence. Every agent turn ends with a `STATUS` line, so the lead knows who needs what without polling; `waiting-for-PM` means waiting for you. After each Pi upgrade, run `team.sh selftest`: a Pi interface change can otherwise leave every message stuck.
+The lead starts seats and passes messages with `<root>/agentic_workflow/tools/team.sh`; run it without arguments for the list of commands:
+- `spawn`, `send`, `go`, `report` and `status`;
+- `revive --all` after a tmux restart;
+- `refresh`, to hand a seat to a new session in its pane through a handoff (`/refresh <seat>` in the lead's pane);
+- `doctor` after a host reboot;
+- `waiting` for the rows of the lead's "Waiting for you" table.
+
+**`doctor`** checks the host settings and mounts the agents depend on, and that the jail cannot reach what it must not (production, outside a deploy), listed one per line in `tools/expect` beside the script (its format is in `team.sh`'s header), and prints one block of fixes for you to run on the host.
+
+**Messages** wait until the receiving pane's input box is empty, so a report never lands in your half-typed sentence. Every agent turn ends with a `STATUS` line, so the lead knows who needs what without polling; `waiting-for-PM` means waiting for you.
+
+**After each Pi upgrade,** run `team.sh selftest`: a Pi interface change can otherwise leave every message stuck.
 
 ## Changing this playbook
 
