@@ -2,6 +2,12 @@
 
 Every release of this repo, newest first, in the [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) format. Versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as `README.md` defines it for this repo: a major release asks a project to act, and its entries say how.
 
+## [2.34.0] - 2026-12-03
+
+### Changed
+
+- rules.md, the lead's routine: "Skills and reladraw, once a day". Beside `npx skills check -g`, the lead reads `reladraw --version` against `npm view reladraw version`, and asks the operator before updating either; the sentence saying reladraw is not checked is gone (task 248; CS-Q205 (a), the operator, 3 Dec 23:16; CO-Q165, 23:20). The wiki's crontab already asks for both reads.
+
 ## [2.33.0] - 2026-12-03
 
 ### Added
