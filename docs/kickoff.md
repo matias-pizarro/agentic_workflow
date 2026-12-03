@@ -34,6 +34,8 @@ The team script runs from `<root>/agentic_workflow/tools/team.sh` and keeps its 
 **The skills (step 3):**
 - **`show-me`** explains the current topic with diagrams, code-shape sketches and focused HTML pages; it runs only when you type `/skill:show-me`. Where it would `open` an HTML file, the agent names its full path instead (rules.md, Team mechanics).
 - **`grilling`** stays installed: `grill-with-docs` and `review-loop` load it.
+- **`pr`** shapes each seat's ready report (rules.md rule 9).
+- **User-invoked skills** (`grill-with-docs`, `to-spec`, `to-tickets`, `implement`, `implement-spec`, `retro`, `review-loop`) reach a seat through its brief, which names each by path (rules.md rule 0).
 - **`review-loop`** before v1.0.0 lacks the impact ratings, backlog, drift question and delete option.
 
 **The agent docs (step 5),** each short:
