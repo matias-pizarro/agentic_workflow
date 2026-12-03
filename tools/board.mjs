@@ -55,9 +55,11 @@
 //   worktrees  every worktree but the main checkouts of the repos BOARD_REPOS
 //              names (paths, space-separated), against BOARD_BASE (default
 //              origin/integration): commits ahead, last commit, state, and a
-//              recommendation by a fixed rule (recommend()). The owner or the
-//              lead marks a worktree superseded with
-//              git config branch.<branch>.superseded "<why>".
+//              recommendation by a fixed rule (recommend()). A worktree is
+//              superseded when its owner or the lead marks it, with
+//              git config branch.<branch>.superseded "<why>", or when the
+//              task its branch names (<kind>/<task id>-<slug>) is done while
+//              the branch holds unmerged commits or uncommitted files.
 //   runs       pi-subagents' async runs not yet ended, each named by the seat
 //              whose session started it; a run whose process is gone in red.
 //   prs        open PRs and those merged in 7 days (among the 100 closed ones
@@ -357,11 +359,33 @@ export function parseWorktrees(text) {
 export function recommend(w, now) {
 	if (w.unread) return { rec: "ask", why: `unreadable: ${w.unread}` };
 	if (w.superseded) return { rec: "delete", why: `superseded: ${w.superseded}${w.dirty ? "; uncommitted files" : ""}` };
+	// The branch's task closed with work left on the branch (CO-Q146); merged and clean stays "merged".
+	if (w.taskClosed && (w.dirty || w.ahead > 0)) return { rec: "delete", why: `superseded: task ${w.taskId} closed${w.dirty ? "; uncommitted files" : ""}` };
 	if (w.dirty) return { rec: "keep", why: "uncommitted files" };
 	if (w.ahead === 0) return { rec: "delete", why: "merged" };
 	const unmerged = `${w.ahead} unmerged commit${w.ahead === 1 ? "" : "s"}`;
 	if (now - w.lastAt > 7 * DAY) return { rec: "ask", why: `stale: ${unmerged}, last commit ${Math.floor((now - w.lastAt) / DAY)}d ago` };
 	return { rec: "keep", why: unmerged };
+}
+
+// A work item's branch is named <kind>/<task id>-<slug>, e.g. feat/240-board-views (CO-Q146).
+export const taskOf = (branch) => branch?.match(/^[a-z]+\/(\d+)-/)?.[1];
+
+// Each numbered branch's task read from Vikunja: a task done marks the row
+// (recommend()); a task that can't be read is an error, its row unchanged.
+async function linkTasks(result, now) {
+	const numbered = result.rows.filter((r) => r.taskId);
+	if (!numbered.length) return result;
+	if (!process.env.VIKUNJA_URL) return { ...result, note: "VIKUNJA_URL not set, so branches' tasks are unread" };
+	for (const r of numbered) {
+		try {
+			r.taskClosed = Boolean((await vikunja(`/tasks/${r.taskId}`)).body.done);
+			Object.assign(r, recommend(r, now));
+		} catch (e) {
+			result.errors.push(`${r.repo} ${r.branch}: task ${r.taskId} read failed ${e.message}`);
+		}
+	}
+	return result;
 }
 
 // Every worktree but the main checkout of each repo, against the base ref.
@@ -377,7 +401,7 @@ export function readWorktrees(repos, base, now) {
 			continue;
 		}
 		for (const wt of parseWorktrees(list.out).slice(1)) {
-			const w = { repo: name, branch: wt.branch ?? `(detached) ${wt.path.split("/").at(-1)}`, path: wt.path };
+			const w = { repo: name, branch: wt.branch ?? `(detached) ${wt.path.split("/").at(-1)}`, path: wt.path, taskId: taskOf(wt.branch) };
 			const ahead = git(wt.path, ["rev-list", "--count", `${base}..HEAD`]);
 			const last = git(wt.path, ["log", "-1", "--format=%ct"]);
 			const status = git(wt.path, ["status", "--porcelain"]);
@@ -936,7 +960,7 @@ const words = (v) => (process.env[v] ?? "").split(/\s+/).filter(Boolean);
 const SOURCES = {
 	worktrees: {
 		title: "Worktrees", cols: WORKTREE_COLS, keyOf: (r) => r.path, sort: 0, desc: false, every: 60000, needs: ["BOARD_REPOS"],
-		read: async (now) => readWorktrees(words("BOARD_REPOS"), process.env.BOARD_BASE || "origin/integration", now),
+		read: async (now) => linkTasks(readWorktrees(words("BOARD_REPOS"), process.env.BOARD_BASE || "origin/integration", now), now),
 	},
 	runs: {
 		title: "Runs in flight", cols: RUN_COLS, keyOf: (r) => r.id, sort: 5, desc: false, every: 10000, needs: [],

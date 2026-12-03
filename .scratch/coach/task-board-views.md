@@ -17,7 +17,7 @@ Ceremony: script (the operator, "CS-Q196: Yes", 2026-12-03 20:17)
 ## The views
 
 - **Worktrees (CO-Q127):** the columns Repo, Branch, Commits ahead, Last commit, State, Recommendation, Rationale, for every worktree but the main checkouts of the repos `BOARD_REPOS` names (CO-Q137). The recommendation follows a fixed rule:
-    - delete: "merged" (0 ahead, clean), or "superseded: <why>" (the owner or the lead marked it, with `git config branch.<branch>.superseded "<why>"`);
+    - delete: "merged" (0 ahead, clean), or "superseded: <why>" (the owner or the lead marked it, with `git config branch.<branch>.superseded "<why>"`), or "superseded: task <id> closed" (the task a `<kind>/<task id>-<slug>` branch names is done while the branch holds unmerged commits or uncommitted files; CO-Q146);
     - keep: "uncommitted files", or "N unmerged commits";
     - ask: "stale" (commits ahead, last commit over 7 days old).
 - **In flight (CO-Q125):** the tasks table as now, and below it each seat's pi-subagents runs not yet ended (single runs, chains, parallel runs and workflows).
