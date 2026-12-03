@@ -2,6 +2,13 @@
 
 Every release of this repo, newest first, in the [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) format. Versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as `README.md` defines it for this repo: a major release asks a project to act, and its entries say how.
 
+## [2.32.0] - 2026-12-03
+
+### Added
+
+- `team.sh doctor`'s check kind `mounted <path> <fstype>`: the path, as written, is a mount point of that type in `mount -p` (FreeBSD), the last mount on it counting. It checks a mount `nonempty` can't see, as rclone's directories report size 0; a failed `mount -p` or parse is a failure. The comment lists one kind per line (CS-Q201; CO-Q150 to CO-Q153, the operator, 3 Dec 21:05).
+- **Act:** the lead: add `mounted /shared/<project> fusefs.rclone | <the host-side fix>` to `tools/expect` for a team whose jail mounts the shared volume, then run `team.sh doctor`.
+
 ## [2.31.0] - 2026-12-03
 
 ### Added
