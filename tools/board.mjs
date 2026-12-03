@@ -78,6 +78,13 @@
 // selected seat, after a typed y, through team.sh refresh <seat> "board: r
 // <seat>" "board pane hh:mm" and team.sh retire <seat>; R does nothing on the
 // lead, and retire never passes --no-checkout.
+//
+// In the worktrees table, D requests the selected worktree's deletion, after a
+// typed y (task 244, CO-Q157 (c)). The board deletes nothing: it sends the
+// lead, with team.sh send lead, a request for the owning seat to leave the
+// directory and raise any objection; otherwise to check that the tip is in
+// BOARD_BASE, asking the user if it isn't, then remove the worktree and its
+// branch (CO-Q159).
 import { spawnSync } from "node:child_process";
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { homedir, tmpdir } from "node:os";
@@ -401,7 +408,7 @@ export function readWorktrees(repos, base, now) {
 			continue;
 		}
 		for (const wt of parseWorktrees(list.out).slice(1)) {
-			const w = { repo: name, branch: wt.branch ?? `(detached) ${wt.path.split("/").at(-1)}`, path: wt.path, taskId: taskOf(wt.branch) };
+			const w = { repo: name, repoDir: repo, branch: wt.branch ?? `(detached) ${wt.path.split("/").at(-1)}`, named: wt.branch !== undefined, path: wt.path, taskId: taskOf(wt.branch) };
 			const ahead = git(wt.path, ["rev-list", "--count", `${base}..HEAD`]);
 			const last = git(wt.path, ["log", "-1", "--format=%ct"]);
 			const status = git(wt.path, ["status", "--porcelain"]);
@@ -630,10 +637,12 @@ const COLOUR = { high: "\x1b[38;5;196m", medium: "\x1b[38;5;208m", low: "\x1b[38
 
 // Lay out a table: fixed columns, and one flexible column taking what is
 // left; the sort column's title marked ▲ or ▼, the selected row reversed.
+// A fixed column is at least its title's width plus 1, so the mark fits (CO-Q155).
 export function table(cols, rows, totalWidth, view = {}) {
-	const fixed = cols.filter((c) => !c.flex).reduce((n, c) => n + c.w + 1, 0);
+	const fixedW = (c) => Math.max(c.w, width(c.title) + 1);
+	const fixed = cols.filter((c) => !c.flex).reduce((n, c) => n + fixedW(c) + 1, 0);
 	const flexW = Math.max(8, totalWidth - fixed);
-	const w = (c) => (c.flex ? flexW : c.w);
+	const w = (c) => (c.flex ? flexW : fixedW(c));
 	const title = (c, i) => (i === view.sort ? `${c.title}${view.desc ? "▼" : "▲"}` : c.title);
 	const head = COLOUR.bold + cols.map((c, i) => fit(title(c, i), w(c))).join(" ") + COLOUR.reset;
 	const body = rows.map((r, n) => {
@@ -872,6 +881,35 @@ function seatActions(view) {
 	};
 }
 
+// The request D sends; each operand shell-quoted, after -- (CO-Q160).
+function deletionRequest(row, base, at) {
+	const q = (s) => `'${clean(s).replace(/'/g, "'\\''")}'`;
+	const git = `git -C ${q(row.repoDir)}`;
+	const branch = row.named
+		? `, then ${git} branch -d -- ${q(row.branch)}, or -D if git refuses, since its commits are in ${clean(base)}`
+		: " (its HEAD is detached: no branch to delete)";
+	return [
+		`board: the user requests deleting the worktree ${clean(row.path)}${row.named ? ` and its branch ${clean(row.branch)}` : ""}`,
+		`(repo ${clean(row.repo)}, ${row.state}, ${row.aheadText} ahead of ${clean(base)}, the board's recommendation: ${row.rec}, ${clean(row.why)});`,
+		`confirmed with y in the board's Worktrees pane at ${at}.`,
+		"Lead: ask the seat that owns it to leave the directory and to raise any objection in its pane, for the user.",
+		`Otherwise the seat checks that the tip is in ${clean(base)}: git -C ${q(row.path)} merge-base --is-ancestor HEAD ${q(base)}; if it isn't, it asks the user before removing anything.`,
+		`If it is, it runs ${git} worktree remove -- ${q(row.path)}, without --force${branch}, and reports each step.`,
+	].join(" ");
+}
+
+function worktreeActions(view) {
+	return {
+		D: (row) => {
+			view.prompt = {
+				what: `request deletion of ${row.repo} ${row.branch}`,
+				text: `request deletion of worktree ${row.repo} ${row.branch} (${row.state}, ${row.aheadText} ahead)? type y to confirm, any other key to cancel`,
+				run: () => runTeam(["send", "lead", deletionRequest(row, process.env.BOARD_BASE || "origin/integration", hhmm(new Date()))]),
+			};
+		},
+	};
+}
+
 // --- the loops -------------------------------------------------------------
 
 function runSeats() {
@@ -960,6 +998,7 @@ const words = (v) => (process.env[v] ?? "").split(/\s+/).filter(Boolean);
 const SOURCES = {
 	worktrees: {
 		title: "Worktrees", cols: WORKTREE_COLS, keyOf: (r) => r.path, sort: 0, desc: false, every: 60000, needs: ["BOARD_REPOS"],
+		actions: worktreeActions, help: "D request deletion",
 		read: async (now) => linkTasks(readWorktrees(words("BOARD_REPOS"), process.env.BOARD_BASE || "origin/integration", now), now),
 	},
 	runs: {
@@ -997,7 +1036,7 @@ function runSource(src) {
 		if (!at || (red.length && !rows.length)) return draw([head, ...red, ...grey]);
 		const s = shown();
 		const v = visible(view, s, selectedIndex(view, s, src.keyOf), 2 + red.length + grey.length);
-		draw([head, ...red, ...grey, statusLine(view, HELP), ...table(src.cols, v.rows, (process.stdout.columns || 80) - 1, { ...view, selected: v.selected })]);
+		draw([head, ...red, ...grey, statusLine(view, src.help ? `${HELP}  ${src.help}` : HELP), ...table(src.cols, v.rows, (process.stdout.columns || 80) - 1, { ...view, selected: v.selected })]);
 	};
 	const read = async () => {
 		try {
@@ -1010,7 +1049,7 @@ function runSource(src) {
 		}
 		paint();
 	};
-	onKeys(view, src.cols, shown, src.keyOf, {}, paint);
+	onKeys(view, src.cols, shown, src.keyOf, src.actions?.(view) ?? {}, paint);
 	process.stdout.on("resize", paint);
 	paint();
 	if (missing.length) return;

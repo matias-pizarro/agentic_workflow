@@ -2,6 +2,22 @@
 
 Every release of this repo, newest first, in the [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) format. Versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as `README.md` defines it for this repo: a major release asks a project to act, and its entries say how.
 
+## [2.33.0] - 2026-12-03
+
+### Added
+
+- The board's Worktrees pane: `D` requests the selected worktree's deletion, after a typed `y` (task 244; CO-Q157 (c), CO-Q158, the operator, 3 Dec 22:07). The board deletes nothing: it sends the lead, with `team.sh send lead`, a request for the owning seat to:
+    - leave the directory, and raise any objection in its pane, for the operator;
+    - otherwise check that the tip is in `BOARD_BASE` (`git merge-base --is-ancestor`), asking the operator before removing anything if it isn't;
+    - then run `git worktree remove` without `--force`, and `git branch -d`, or `-D` if git refuses; each operand shell-quoted after `--` (CO-Q159, CO-Q160, 22:12).
+
+### Fixed
+
+- The board: a sorted column shows its whole title and its ▲ or ▼. Each fixed column is at least its title's width plus 1, so nine titles (State, OPEN, BLOCKED BY, @OWNER among them) are no longer cut when sorted on (task 245; CO-Q155 (a), 22:12).
+- **Act:**
+    - the lead: after installing, close the board's window and run `team.sh revive --all`; relay each deletion request from the board to the seat owning that worktree;
+    - every seat: on such a request, follow its steps, and object in your pane if the worktree is still needed.
+
 ## [2.32.0] - 2026-12-03
 
 ### Added
