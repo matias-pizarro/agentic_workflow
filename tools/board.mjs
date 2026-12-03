@@ -630,10 +630,12 @@ const COLOUR = { high: "\x1b[38;5;196m", medium: "\x1b[38;5;208m", low: "\x1b[38
 
 // Lay out a table: fixed columns, and one flexible column taking what is
 // left; the sort column's title marked ▲ or ▼, the selected row reversed.
+// A fixed column is at least its title's width plus 1, so the mark fits (CO-Q155).
 export function table(cols, rows, totalWidth, view = {}) {
-	const fixed = cols.filter((c) => !c.flex).reduce((n, c) => n + c.w + 1, 0);
+	const fixedW = (c) => Math.max(c.w, width(c.title) + 1);
+	const fixed = cols.filter((c) => !c.flex).reduce((n, c) => n + fixedW(c) + 1, 0);
 	const flexW = Math.max(8, totalWidth - fixed);
-	const w = (c) => (c.flex ? flexW : c.w);
+	const w = (c) => (c.flex ? flexW : fixedW(c));
 	const title = (c, i) => (i === view.sort ? `${c.title}${view.desc ? "▼" : "▲"}` : c.title);
 	const head = COLOUR.bold + cols.map((c, i) => fit(title(c, i), w(c))).join(" ") + COLOUR.reset;
 	const body = rows.map((r, n) => {
