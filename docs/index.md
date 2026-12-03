@@ -74,9 +74,9 @@ The reasons behind two of the roles:
 4. **Plan, if the work is big.** The seat runs `grill-with-docs` with you to settle the design, then `to-spec` and `to-tickets`, which write a spec and one work item per slice in the project's tracker (`docs/agents/issue-tracker.md`), each with the work items blocking it. Small work skips this.
 5. **Build and run.** The seat builds (`implement` for one work item; `implement-spec` for a spec, with one worker per work item in parallel) and runs it live on an expendable host, by trial and error, until it works.
 6. **Review**, as the tier says: none, one pass, or the review loop. Each round's summary comes to you through the lead.
-7. **Merge.** The seat merges the integration branch into its own and resolves any conflict there, and code changed since its last live run runs live again; then the branch merges into the integration branch. Pushing waits for your go.
+7. **Merge.** The seat merges the integration branch into its own and resolves any conflict there, and code changed since its last live run runs live again; its ready report, in the `pr` skill's shape, is the page you read. Then the branch merges into the integration branch, and pushing waits for your go. The seat closes the work item and tells its owner.
 8. **Record.** The lead adds dated lines to the wiki: what you decided, with your words and the time.
-9. **Retro.** About one session in five, an agent reviews what happened and proposes changes to the environment. You choose which to adopt.
+9. **Retro.** About one session in five, an agent runs the `retro` skill on what happened and proposes changes to the environment. You choose which to adopt.
 
 ### The ceremony tiers
 
@@ -139,7 +139,9 @@ You may type into any agent's pane. A go given there counts; the agent quotes yo
 
 [rules.md](rules.md) is the one full statement of the rules, numbered as here. This list gives each rule's reason.
 
-0. **The rules override broader skill defaults.** *Why: the installed skills were written for other teams; some fix every finding, run reviews regardless of tier, or act on retro proposals without asking.*
+0. **The rules override broader skill defaults; each brief names its skills by path.** *Why:*
+    - *the installed skills were written for other teams; some fix every finding, run reviews regardless of tier, or act on retro proposals without asking;*
+    - *a user-invoked skill is hidden from the agent: until 11 Nov 2026 no seat used `to-spec` or `to-tickets`, since no brief named them.*
 1. **You choose each work item's ceremony tier, before it is written; an agent sets the tier of a work item it creates, for review.** *Why: left alone, the full ceremony becomes everyone's habit, and a 15-command job gets two tickets and 22 review rounds.*
 2. **Live run first, on an expendable host; no fakes where a live test is practical.** *Why: on install-pi the first real run found, in minutes, the one gap six review rounds had missed; and a test against invented tool output passed a check that then rejected a working host.*
 3. **Every sandbox and agent is assumed compromised.** *Why:*
@@ -165,13 +167,15 @@ You may type into any agent's pane. A go given there counts; the agent quotes yo
     - *a converged review loop says nothing about whether code runs; install-pi's converged loop failed its first real run at the package step;*
     - *merge-ready reads the head commit the seat reports: on 23 Nov 2026 it read the checkout's own branch instead and answered about a branch nobody had reported, and authorisations had gone out before its result was read;*
     - *merging integration in before each review pass keeps reviewers off findings already settled there (3 of 13 in one review); a shared file merged on its own, first, stops it being copied between feature branches with a review and a relay each time;*
-    - *a merge that removes a name or address a doc still states waits on Docs' check of that doc, since a page accurate when merged goes stale when another seat's merge changes what it describes (rule 16's reason).*
+    - *a merge that removes a name or address a doc still states waits on Docs' check of that doc, since a page accurate when merged goes stale when another seat's merge changes what it describes (rule 16's reason);*
+    - *a raw diff was unreadable to you (2 Dec 2026 23:39), and a before-and-after page made it readable; the `pr` skill's template gives every ready report that shape;*
+    - *a merged work item waited open for your approval; now it closes at once, and you hear of it (the operator, 3 Dec 2026 19:07).*
 10. **The lead delegates every edit and never inflates scope (the `widens:` label).** *Why: you will answer most questions with `yes`, so the lead's recommendation is in practice the decision; the lead must recommend small and label the rest. A go relayed with the lead's own conditions added had to be repeated by you.*
 11. **The wiki is dated history.** *Why:*
     - *the lead's context is lost at compaction, at a restart, or when a new lead takes over; the wiki is what survives, and undated claims rot without anyone noticing;*
     - *from 19 to 23 Nov 2026 the lead carried state in handoffs and check-outs while the wiki gained almost nothing; only the weekly lint found the four-day gap, so decisions are now written in the turn they are made, and the status shows the wiki's age (AW-Q182).*
 12. **Retros on about one session in five.** *Why: most of these rules came out of retros; without them the same failure recurs with a new name.*
-13. **Outward-facing steps wait for your go.** *Why: a push, a publication or money spent cannot be taken back.*
+13. **Outward-facing steps wait for your go; a draft PR from a seat's own branch does not.** *Why: a push, a publication or money spent cannot be taken back; a draft PR shows a branch's work and changes nothing that ships (the operator, 3 Dec 2026 19:07 and 19:10).*
 14. **A change to a check, not the code, is flagged loudly and asked; a new check must first fail on the broken code.** *Why: changing a check to make it pass is the easiest way to hide a real failure, and a weakened check silently weakens everything resting on it.*
 15. **An unattended window is opened and ended by you; in it, agents never cross a fixed floor, write each change's undo first, and hold rather than improvise.** *Why:*
     - *on the project's two overnight rehearsals, the terms were written fresh each night, so you had to widen them at 01:11;*
