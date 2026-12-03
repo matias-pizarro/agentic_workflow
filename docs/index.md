@@ -169,7 +169,8 @@ You may type into any agent's pane. A go given there counts; the agent quotes yo
     - *merging integration in before each review pass keeps reviewers off findings already settled there (3 of 13 in one review); a shared file merged on its own, first, stops it being copied between feature branches with a review and a relay each time;*
     - *a merge that removes a name or address a doc still states waits on Docs' check of that doc, since a page accurate when merged goes stale when another seat's merge changes what it describes (rule 16's reason);*
     - *a raw diff was unreadable to you (2 Dec 2026 23:39), and a before-and-after page made it readable; the `pr` skill's template gives every ready report that shape;*
-    - *a merged work item waited open for your approval; now it closes at once, and you hear of it (the operator, 3 Dec 2026 19:07).*
+    - *a merged work item waited open for your approval; now it closes at once, and you hear of it (the operator, 3 Dec 2026 19:07);*
+    - *a worktree whose work item closed while it held unmerged work could only be spotted by hand; the id in its branch's name lets the board mark it superseded (the operator, CO-Q146, 3 Dec 2026 20:34 and 20:41).*
 10. **The lead delegates every edit and never inflates scope (the `widens:` label).** *Why: you will answer most questions with `yes`, so the lead's recommendation is in practice the decision; the lead must recommend small and label the rest. A go relayed with the lead's own conditions added had to be repeated by you.*
 11. **The wiki is dated history.** *Why:*
     - *the lead's context is lost at compaction, at a restart, or when a new lead takes over; the wiki is what survives, and undated claims rot without anyone noticing;*

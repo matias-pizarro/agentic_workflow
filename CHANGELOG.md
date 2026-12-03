@@ -2,6 +2,21 @@
 
 Every release of this repo, newest first, in the [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) format. Versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as `README.md` defines it for this repo: a major release asks a project to act, and its entries say how.
 
+## [2.31.0] - 2026-12-03
+
+### Added
+
+- The board shows what the operator tracks, in a 2×2 grid in window 0: seats over worktrees on the left; tasks over runs, then PRs over closed tasks, on the right (CS-Q196; CO-Q123 to CO-Q127, the operator, 3 Dec 19:50):
+    - **worktrees:** every worktree but the main checkouts of the repos `BOARD_REPOS` names, with the columns Repo, Branch, Commits ahead, Last commit, State, Recommendation, Rationale. The recommendation follows a fixed rule, and a worktree is superseded when marked (`git config branch.<branch>.superseded "<why>"`) or when the task its branch names is done while it holds work (CO-Q146);
+    - **runs:** pi-subagents' runs not yet ended, by seat, with a run whose process is gone in red;
+    - **PRs:** open and merged in 7 days, on the repos `BOARD_GITHUB_REPOS` names, read with a read-only token (`BOARD_GITHUB_TOKEN_FILE`, default `~/.config/sandbox/github-board-ro.token`);
+    - **closed tasks:** done in 7 days, with the closing comment's author and whether it @mentions the owner.
+- `board.mjs <view> --once` prints a view as a Markdown table, for the lead's tables.
+- rules.md rule 9, "Branch names": a work item's branch is `<kind>/<id>-<slug>`, the board reading the id; a branch without one is `<kind>/<slug>` (CS-Q200; CO-Q146 to CO-Q148, 20:41 and 20:51).
+- **Act:**
+    - the lead: add `BOARD_REPOS=<the project's repo paths>` and `BOARD_GITHUB_REPOS=<owner/name ...>` to `board.conf` beside the registry, then close the board's window and run `team.sh revive --all`;
+    - every seat: read rule 9's "Branch names", and name new branches by it.
+
 ## [2.30.0] - 2026-12-03
 
 ### Added
