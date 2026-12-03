@@ -141,7 +141,7 @@ Every review looks for code, checks, options, tests or criteria that the operato
 
 A branch merges into the integration branch only after its live checks pass on a real host, with `git merge --no-ff`.
 
-- **Branch names:** a work item's branch is `<kind>/<id>-<slug>`: its kind `feat`, `fix`, `docs` or `chore`, then the work item's id in the tracker, e.g. `feat/240-board-views`. The board reads the id to link the worktree to its work item.
+- **Branch names:** a work item's branch is `<kind>/<id>-<slug>`: its kind `feat`, `fix`, `docs` or `chore`, then the work item's id in the tracker, e.g. `feat/240-board-views`. The board reads the id to link the worktree to its work item. A branch without a work item id is `<kind>/<slug>`, shown unlinked.
 - **Keeping up:** before each review pass and just before merging, the seat merges the integration branch into its branch and resolves any conflict there, flagging to the lead a shared file that diverged.
 - **Shared files:** a change to a file other seats use (a shared lib) merges into the integration branch on its own, from its owner's branch, before others take it by merging the integration branch; it does not travel between feature branches.
 - **The ready report:** the seat's ready report names its branch's head commit and the commit its live checks last ran on, and code changed since then runs live again.
