@@ -760,7 +760,10 @@ refresh_run() { # seat words source
 # <alias> %n (ssh -G <alias> prints a ControlPath holding the alias, so two
 # aliases of one host never share a socket); http <url> <status>, the URL
 # answers with that HTTP status within 5 s (LD-Q2); refused <host> <port>, a
-# TCP connect from here fails within 5 s (RT4-Q1 (c)); jail <name>, the jail's
+# TCP connect from here fails within 5 s (RT4-Q1 (c)); mounted <path> <fstype>,
+# the path is a mount point of that type in mount -p (FreeBSD), the last
+# mount on it counting, for a mount nonempty can't see, as rclone's directories
+# report size 0 (CS-Q201); jail <name>, the jail's
 # name for the fix block, checking nothing. Prints each failure, then one block for the
 # host: one jail -m line with every sysctl fix, then the other fixes. A read
 # that fails is a failure. Exit 1 on any failure.
@@ -819,6 +822,15 @@ doctor() {
         esac
       fi
       want="port $want refused" ;;
+    mounted)
+      [ "$target" = / ] || target=${target%/}
+      if [ -z "$want" ]; then want='a file system type in the line' got='none'
+      elif tab=$(mount -p 2>&1); then
+        got=$(printf '%s\n' "$tab" | awk -v p="$target" '$2 == p { t = $3 } END { print t }')
+        if [ "$got" = "$want" ]; then ok=1; elif [ -z "$got" ]; then got='not a mount point'; fi
+      else
+        got="mount -p failed: $(printf '%s' "$tab" | head -1)"
+      fi ;;
     *) got="unknown kind '$kind'" ;;
     esac
     n=$((n + 1))
