@@ -6,7 +6,7 @@ Vikunja task 245, project 113. This file copies its body for the review.
 
 ## What
 
-In `tools/board.mjs`, `table()` makes each fixed column at least its title's width plus 1, so the sort mark always fits (CO-Q155 (a)). Eight columns lose their title's last letter and the mark when sorted on today:
+In `tools/board.mjs`, `table()` makes each fixed column at least its title's width plus 1, so the sort mark always fits (CO-Q155 (a)). Nine columns lose their title's last letter and the mark when sorted on today:
 
 - **Worktrees:** State, Commits ahead, Last commit, Recommendation;
 - **Seats:** OPEN;
@@ -21,6 +21,6 @@ The user: "0 board worktrees pane columns are truncated and the sort symbol is n
 
 ## Checks
 
-- **Live check:** a throwaway tmux board, each of the 8 columns sorted on, its header read.
+- **Live check:** a throwaway tmux board, each of the 9 columns sorted on, its header read.
 - **Review:** one `code-review` pass.
 - **Branch:** `fix/245-board-sort-mark`.
