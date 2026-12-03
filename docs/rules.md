@@ -8,6 +8,15 @@ Process rules for every agent on a team run by this playbook: the lead, seats, w
 
 Where a skill prescribes broader or automatic action than these rules (fixing every finding, a review the tier doesn't call for, acting on retro candidates, `review-loop`'s `auto` mode), these rules and the work item's tier govern. Run `review-loop` without `auto`.
 
+**Using the skills:**
+
+- **Reaching one:** the brief names each skill its work uses by path, `~/.agents/skills/<name>/SKILL.md`, and the seat reads that file. A user-invoked skill (`disable-model-invocation: true`) stays out of the seat's skill list, so its path is the way in; the operator can also type `/skill:<name>` in the pane.
+- **`implement`:** stops before its `code-review`; the live run (rule 2), then the tier's review, follow.
+- **`implement-spec`:** its integration branch is the seat's own branch, and each work item merges into it only after that work item's live run. Its draft PR follows rule 13, and closing its work items rule 9.
+- **`grill-with-docs`:** its questions carry the seat's ID prefix (rule 4), and its glossary and ADR changes go through Docs and Architecture (rule 16).
+- **`pr`:** shapes each ready report (rule 9).
+- **`retro`:** runs each retro (rule 12).
+
 ### 1. Tier
 
 Every work item's ceremony tier, `research`, `write-up`, `retro`, `docs`, `vg`, `checklist`, `script` or `full` (`none` for other work with no code), is the operator's choice, made before the work item is written, except for a work item an agent creates (below). A work item is the unit the project's tracker holds (`docs/agents/issue-tracker.md`): a task on a board such as Vikunja's, or a ticket file.
@@ -135,9 +144,12 @@ A branch merges into the integration branch only after its live checks pass on a
 - **Keeping up:** before each review pass and just before merging, the seat merges the integration branch into its branch and resolves any conflict there, flagging to the lead a shared file that diverged.
 - **Shared files:** a change to a file other seats use (a shared lib) merges into the integration branch on its own, from its owner's branch, before others take it by merging the integration branch; it does not travel between feature branches.
 - **The ready report:** the seat's ready report names its branch's head commit and the commit its live checks last ran on, and code changed since then runs live again.
+    - It follows the `pr` skill's template: a summary as the smallest visual that shows the change, evidence before and after, and the merge danger.
+    - The operator reads it as an HTML page (Team mechanics, "Pointers and pages"), for the tier's review and for each go.
 - **The authorisation:** before authorising the merge, the lead runs `<root>/agentic_workflow/tools/merge-ready <worktree> <head> <that commit> <code paths>`, reads its result, and names both commits in the authorisation.
 - **Stale docs:** when merge-ready lists docs that still state what the branch removed (with `MERGE_READY_DOCS` naming the docs of the project's other repos), the authorisation waits on Docs' check of them, and names it; Docs holds the merge until the doc's owner fixes it or the operator backlogs it.
 - **Visual changes:** a visual change is shown to the operator as a render, and their feedback taken, before anything is committed.
+- **Closing the work item:** after the merge, the seat closes the work item in the tracker, with a closing comment that @mentions its owner and names the merge commit, and names it in its report. The owner hears of it then, and in the lead's daily list (Team mechanics, "The lead's routine").
 
 ### 10. Lead: delegate, stay small
 
@@ -168,12 +180,13 @@ The lead keeps the wiki as history: every claim dated, every claim about code ci
 
 ### 12. Retros
 
-About one session in five, those where something went wrong first, gets a retro: read-only, proposing environment changes (hooks, standards, skills, the team script) in order of severity, each with its cost. The operator chooses.
+About one session in five, those where something went wrong first, gets a retro, run with the `retro` skill: read-only, proposing environment changes (hooks, standards, skills, the team script) in order of severity, each with its cost. The operator chooses.
 
 ### 13. Outward steps
 
 A push, a publication, spend beyond the stated cap, or content sent off the machine waits for the operator's go.
 
+- **Draft PRs:** a seat opens a draft PR from its own branch without a go, pushing that branch only, once the push-time secret scan passes. On a public repo, the draft is public. Marking it ready, merging it, and pushing `main`, the integration branch or a tag each keep their go.
 - **Standing gos:** a standing go the operator gave for one operation (e.g. pushing the integration branch after a lead-authorised merge, one ref, the push-time secret scan passing) counts as their go for that operation only; the project's own notes list every standing go, with the operator's words and time.
 
 ### 14. Checks changed, not code
@@ -316,4 +329,5 @@ STATUS seat=<name> state=<working|waiting-for-PM|waiting-for-seat|ready-for-lead
 
 - **Free for the operator:** the lead's session stays free for the operator: long work runs in seats and background subagents, and nobody waits in a polling loop.
 - **Each turn** the lead checks `date`, `team.sh status` and the repos' recent commits.
+- **Closed work items, once a day:** the lead sends the operator the work items closed since its last list, each with its owner and merge commit.
 - **Skills, once a day:** prompted by the wiki's crontab, the lead runs `npx skills check -g`, which lists the global skills behind their sources and changes nothing, and asks the operator before updating them (`npx skills update -g`); after an update that changed any, it asks every seat to reload. Tools a skill drives (e.g. reladraw) are not checked.

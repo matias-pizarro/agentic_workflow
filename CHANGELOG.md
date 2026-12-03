@@ -2,6 +2,24 @@
 
 Every release of this repo, newest first, in the [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) format. Versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as `README.md` defines it for this repo: a major release asks a project to act, and its entries say how.
 
+## [2.30.0] - 2026-12-03
+
+### Added
+
+- rules.md rule 0, "Using the skills": a brief names each skill by path (`~/.agents/skills/<name>/SKILL.md`), since a user-invoked one stays out of a seat's skill list; `implement` stops before its `code-review`, and the live run, then the tier's review, follow; `implement-spec`'s integration branch is the seat's own, each work item merging in after its live run; `grill-with-docs` asks under the seat's ID prefix and sends glossary and ADR changes through Docs and Architecture (CO-Q115, CO-Q116, CO-Q120, the operator, 3 Dec 19:07).
+- Rule 9: the ready report follows the `pr` skill's template, read by the operator as an HTML page (CO-Q118); the seat closes a merged work item at once, its closing comment @mentioning the owner, and the lead lists the day's closed work items to the operator (the operator, 19:07; CO-Q122 (a) and (c), 19:10).
+- Rule 12: retros run with the `retro` skill (CO-Q119).
+- The kickoff installs `pr`; its diagram's clone command reads `<tag>`, the release `README.md` names (CO-Q129, CO-Q130 (b), CO-Q133, 20:01 and 20:04).
+
+### Changed
+
+- Rule 13: a seat opens a draft PR from its own branch without a go, once the push-time secret scan passes; marking it ready, merging, and pushing `main`, the integration branch or a tag keep their go (the operator, 19:07; CO-Q121, 19:10).
+- **Act:**
+    - every seat: read rules 0, 9, 12 and 13 again;
+    - the lead: send the operator the closed work items once a day (Team mechanics, "The lead's routine");
+    - a project whose tracker doc asks for the owner's approval before a work item closes: its owner changes that line to rule 9's;
+    - a host missing `pr`: `npx skills@latest add mattpocock/skills -g --skill pr`.
+
 ## [2.29.0] - 2026-12-02
 
 ### Changed
