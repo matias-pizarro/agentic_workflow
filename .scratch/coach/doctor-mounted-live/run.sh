@@ -5,12 +5,13 @@
 set -u
 team=${1:?team.sh} out=${2:?out dir}
 mkdir -p "$out"
-for case in real notmounted wrongtype notype; do
+for case in real notmounted wrongtype notype slash; do
   case $case in
   real) line='mounted /shared/agentic-workflow fusefs.rclone | mount the shared volume (rclone) in the jail' ;;
   notmounted) line='mounted /agents/sessions/freebsd/sandbox/skills fusefs.rclone | x' ;;
   wrongtype) line='mounted /shared/agentic-workflow nullfs | x' ;;
   notype) line='mounted /shared/agentic-workflow | x' ;;
+  slash) line='mounted /shared/agentic-workflow/ fusefs.rclone | x' ;;
   esac
   printf '%s\n' "$line" > "$out/expect-$case"
   rc=0
