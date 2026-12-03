@@ -1,13 +1,18 @@
 #!/usr/bin/env node
-// The team board (.scratch/team-board/perimeter.md, TB-Q1 to TB-Q17): a
-// full-screen table of the seats and one of their tasks, redrawn as they
-// change. It reads only; its one write is through team.sh refresh or
+// The team board (.scratch/team-board/perimeter.md, TB-Q1 to TB-Q17): full-screen
+// tables of the seats, their tasks and what the operator tracks, redrawn as
+// they change. It reads only; its one write is through team.sh refresh or
 // retire, after a typed y (TB-Q14, TB-Q37).
 //
-//   board.mjs          split this tmux pane side by side: seats here, tasks on
-//                      the right (TB-Q6); Ctrl-C closes both
-//   board.mjs seats    the seats table only
-//   board.mjs tasks    the tasks table only
+// USAGE
+//   board.mjs          split this tmux pane into the board's 2x2 grid
+//                      (CO-Q123): seats over worktrees on the left; tasks over
+//                      runs, then PRs over closed tasks, on the right;
+//                      Ctrl-C closes every pane
+//   board.mjs <view>   one table only: seats, tasks, worktrees, runs, prs or closed
+//   board.mjs <view> --once
+//                      print that table once as Markdown, for the lead; exit 0,
+//                      or 1 when a read failed (printed), or 2 for a missing variable
 //   board.mjs open     start the board in window 0 of the lead's tmux session, the
 //                      other windows moving up one, unless a window named
 //                      board exists; team.sh revive --all runs it (TB-Q20, TB-Q29);
@@ -45,6 +50,28 @@
 // server (tmux -L), as for team.sh. Seats are polled every 2 s; the screen is redrawn when anything
 // changed, and each minute for the times.
 //
+// THE VIEWS THE OPERATOR TRACKS (CO-Q123 to CO-Q127, 3 Dec 2026)
+// Each a pane of its own; a failed read shows in red, never as an empty table.
+//   worktrees  every worktree but the main checkouts of the repos BOARD_REPOS
+//              names (paths, space-separated), against BOARD_BASE (default
+//              origin/integration): commits ahead, last commit, state, and a
+//              recommendation by a fixed rule (recommend()). A worktree is
+//              superseded when its owner or the lead marks it, with
+//              git config branch.<branch>.superseded "<why>", or when the
+//              task its branch names (<kind>/<task id>-<slug>) is done while
+//              the branch holds unmerged commits or uncommitted files.
+//   runs       pi-subagents' async runs not yet ended, each named by the seat
+//              whose session started it; a run whose process is gone in red.
+//   prs        open PRs and those merged in 7 days (among the 100 closed ones
+//              updated last) of the repos BOARD_GITHUB_REPOS names
+//              (owner/name), read with the read-only token in
+//              BOARD_GITHUB_TOKEN_FILE (default
+//              ~/.config/sandbox/github-board-ro.token), sent to
+//              api.github.com only.
+//   closed     the project's tasks done in 7 days, newest first, with the
+//              author of the comment nearest the closing, and whether it
+//              @mentions someone (CO-Q122 (a)).
+//
 // Keys (TB-Q14, TB-Q15), in each table: ↑ ↓ select a row; < > move the sort
 // column, s reverses it; / filters the rows by text (Enter keeps it, Esc
 // clears it); Ctrl-C quits. In the seats table, r refreshes and R retires the
@@ -52,8 +79,8 @@
 // <seat>" "board pane hh:mm" and team.sh retire <seat>; R does nothing on the
 // lead, and retire never passes --no-checkout.
 import { spawnSync } from "node:child_process";
-import { readFileSync, statSync } from "node:fs";
-import { homedir } from "node:os";
+import { readdirSync, readFileSync, statSync } from "node:fs";
+import { homedir, tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -284,6 +311,17 @@ async function vikunja(path) {
 	return { body: await r.json(), pages: Number(r.headers.get("x-pagination-total-pages") ?? 1) };
 }
 
+// Every page of a list, 50 a page.
+async function vikunjaAll(path) {
+	const items = [];
+	for (let page = 1, pages = 1; page <= pages; page++) {
+		const r = await vikunja(`${path}${path.includes("?") ? "&" : "?"}per_page=50&page=${page}`);
+		items.push(...r.body);
+		pages = r.pages;
+	}
+	return items;
+}
+
 // The project's undone tasks and the ids of those outside Backlog.
 async function fetchTasks() {
 	const p = process.env.VIKUNJA_PROJECT;
@@ -291,15 +329,276 @@ async function fetchTasks() {
 	const list = views.find((v) => v.view_kind === "list");
 	const kanban = views.find((v) => v.view_kind === "kanban");
 	if (!list || !kanban) throw new Error("the project has no list or no kanban view");
-	const tasks = [];
-	for (let page = 1, pages = 1; page <= pages; page++) {
-		const r = await vikunja(`/projects/${p}/views/${list.id}/tasks?filter=done%3Dfalse&per_page=50&page=${page}`);
-		tasks.push(...r.body);
-		pages = r.pages;
-	}
+	const tasks = await vikunjaAll(`/projects/${p}/views/${list.id}/tasks?filter=done%3Dfalse`);
 	const { body: buckets } = await vikunja(`/projects/${p}/views/${kanban.id}/tasks?filter=done%3Dfalse`);
 	const outside = new Set(buckets.filter((b) => b.title !== "Backlog").flatMap((b) => (b.tasks ?? []).map((t) => t.id)));
 	return { tasks, outside };
+}
+
+// --- data: the worktrees (CO-Q127) ------------------------------------------
+
+const DAY = 86400000;
+
+function git(dir, args) {
+	const r = spawnSync("git", ["-C", dir, ...args], { encoding: "utf8", timeout: 20000 });
+	return { ok: r.status === 0, status: r.status, out: r.stdout ?? "" };
+}
+
+// `git worktree list --porcelain` as { path, branch, prunable }, the main checkout first.
+export function parseWorktrees(text) {
+	return text.split(/\n\n+/).filter((b) => b.startsWith("worktree ")).map((b) => {
+		const lines = b.split("\n");
+		const field = (k) => lines.find((l) => l === k || l.startsWith(`${k} `))?.slice(k.length + 1);
+		return { path: field("worktree"), branch: field("branch")?.replace(/^refs\/heads\//, ""), prunable: field("prunable") !== undefined };
+	});
+}
+
+// The recommendation and its rationale, by a fixed rule (CO-Q127): an unread
+// field asks, a superseded mark deletes, uncommitted files keep, 0 ahead
+// deletes, commits ahead keep, unless the last commit is over 7 days old.
+export function recommend(w, now) {
+	if (w.unread) return { rec: "ask", why: `unreadable: ${w.unread}` };
+	if (w.superseded) return { rec: "delete", why: `superseded: ${w.superseded}${w.dirty ? "; uncommitted files" : ""}` };
+	// The branch's task closed with work left on the branch (CO-Q146); merged and clean stays "merged".
+	if (w.taskClosed && (w.dirty || w.ahead > 0)) return { rec: "delete", why: `superseded: task ${w.taskId} closed${w.dirty ? "; uncommitted files" : ""}` };
+	if (w.dirty) return { rec: "keep", why: "uncommitted files" };
+	if (w.ahead === 0) return { rec: "delete", why: "merged" };
+	const unmerged = `${w.ahead} unmerged commit${w.ahead === 1 ? "" : "s"}`;
+	if (now - w.lastAt > 7 * DAY) return { rec: "ask", why: `stale: ${unmerged}, last commit ${Math.floor((now - w.lastAt) / DAY)}d ago` };
+	return { rec: "keep", why: unmerged };
+}
+
+// A work item's branch is named <kind>/<task id>-<slug>, e.g. feat/240-board-views (CO-Q146).
+export const taskOf = (branch) => branch?.match(/^[a-z]+\/(\d+)-/)?.[1];
+
+// Each numbered branch's task read from Vikunja: a task done marks the row
+// (recommend()); a task that can't be read is an error, its row unchanged.
+async function linkTasks(result, now) {
+	const numbered = result.rows.filter((r) => r.taskId);
+	if (!numbered.length) return result;
+	if (!process.env.VIKUNJA_URL) return { ...result, note: "VIKUNJA_URL not set, so branches' tasks are unread" };
+	for (const r of numbered) {
+		try {
+			r.taskClosed = Boolean((await vikunja(`/tasks/${r.taskId}`)).body.done);
+			Object.assign(r, recommend(r, now));
+		} catch (e) {
+			result.errors.push(`${r.repo} ${r.branch}: task ${r.taskId} read failed ${e.message}`);
+		}
+	}
+	return result;
+}
+
+// Every worktree but the main checkout of each repo, against the base ref.
+// A repo that can't be listed, and each field that can't be read, is an error.
+export function readWorktrees(repos, base, now) {
+	const rows = [];
+	const errors = [];
+	for (const repo of repos) {
+		const name = repo.replace(/\/+$/, "").split("/").at(-1);
+		const list = git(repo, ["worktree", "list", "--porcelain"]);
+		if (!list.ok) {
+			errors.push(`${name}: git worktree list failed`);
+			continue;
+		}
+		for (const wt of parseWorktrees(list.out).slice(1)) {
+			const w = { repo: name, branch: wt.branch ?? `(detached) ${wt.path.split("/").at(-1)}`, path: wt.path, taskId: taskOf(wt.branch) };
+			const ahead = git(wt.path, ["rev-list", "--count", `${base}..HEAD`]);
+			const last = git(wt.path, ["log", "-1", "--format=%ct"]);
+			const status = git(wt.path, ["status", "--porcelain"]);
+			// git config exits 1 for a key that isn't set: absent, not a failed read.
+			const mark = wt.branch ? git(repo, ["config", "--get", `branch.${wt.branch}.superseded`]) : { ok: false, status: 1, out: "" };
+			const unread = [wt.prunable && "its directory is gone", !ahead.ok && "commits ahead", !last.ok && "last commit", !status.ok && "state", !mark.ok && mark.status !== 1 && "superseded mark"].filter(Boolean);
+			w.ahead = ahead.ok ? Number(ahead.out.trim()) : undefined;
+			w.lastAt = last.ok ? Number(last.out.trim()) * 1000 : undefined;
+			w.dirty = status.ok ? status.out.trim() !== "" : undefined;
+			w.superseded = mark.ok ? mark.out.trim() : "";
+			w.unread = unread.join(", ");
+			if (w.unread) errors.push(`${name} ${w.branch}: unreadable: ${w.unread}`);
+			const { rec, why } = recommend(w, now);
+			rows.push({
+				...w,
+				aheadText: w.ahead === undefined ? "?" : String(w.ahead),
+				last: since(w.lastAt, now),
+				state: w.dirty === undefined ? "?" : w.dirty ? "dirty" : "clean",
+				rec,
+				why,
+			});
+		}
+	}
+	return { rows, errors };
+}
+
+// --- data: the subagent runs in flight (CO-Q125) ------------------------------
+
+const ENDED = new Set(["complete", "failed", "stopped"]);
+
+// pi-subagents keeps each async run (single, chain, parallel, workflow) under
+// <tmp>/pi-subagents-uid-<uid>/async-subagent-runs/<id>/status.json.
+function runsDir() {
+	const root = process.env.PI_SUBAGENTS_TEMP_ROOT?.trim() || join(tmpdir(), `pi-subagents-uid-${process.getuid()}`);
+	return join(root, "async-subagent-runs");
+}
+
+function alive(pid) {
+	if (!pid) return undefined;
+	try {
+		process.kill(pid, 0);
+		return true;
+	} catch (e) {
+		return e.code === "EPERM";
+	}
+}
+
+// The runs not yet ended, each named by the seat whose session started it
+// (its pane's @session-id). A status.json that can't be parsed is an error; a
+// run folder without one is a run that never started, left out. No runs
+// folder at all is said in grey: no run has started, or it is elsewhere.
+export function readRuns(dir, seatOf, now) {
+	let ids;
+	try {
+		ids = readdirSync(dir);
+	} catch (e) {
+		if (e.code === "ENOENT") return { rows: [], errors: [], note: `no runs folder yet: ${dir}` };
+		return { rows: [], errors: [`runs: ${dir} unreadable: ${e.code}`] };
+	}
+	const rows = [];
+	const bad = [];
+	// Dot entries (.active-runs, .terminal-runs) are pi-subagents' indexes, not runs.
+	for (const id of ids.filter((i) => !i.startsWith("."))) {
+		const file = join(dir, id, "status.json");
+		let s;
+		try {
+			s = JSON.parse(readFileSync(file, "utf8"));
+		} catch (e) {
+			if (e.code !== "ENOENT") bad.push(id.slice(0, 8));
+			continue;
+		}
+		if (ENDED.has(s.state)) continue;
+		const uuid = String(s.sessionId ?? "").match(/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}(?=\.jsonl$)/)?.[0];
+		const up = alive(s.pid);
+		rows.push({
+			id: id.slice(0, 8),
+			seat: (uuid && seatOf.get(uuid)) ?? "?",
+			mode: s.mode ?? "?",
+			agents: [...new Set((s.steps ?? []).map((st) => st.agent).filter(Boolean))].join(","),
+			state: up === false ? `${s.state ?? "?"} (pid gone)` : s.state ?? "?",
+			started: since(s.startedAt, now),
+			startedAt: s.startedAt,
+			cwd: s.cwd ?? "",
+		});
+	}
+	return { rows, errors: bad.length ? [`runs: ${bad.length} status.json unreadable (${bad.slice(0, 3).join(", ")}${bad.length > 3 ? ", …" : ""})`] : [] };
+}
+
+// Each seat's session id, from its pane's @session-id; undefined when tmux can't be read.
+function seatSessions() {
+	const panes = tmux(["list-panes", "-s", "-F", ["#{window_name}", "#{@role}", "#{@session-id}"].join(SEP)]);
+	if (panes === undefined) return undefined;
+	const map = new Map();
+	for (const [win, role, id] of panes.split("\n").map((l) => l.split(SEP))) if (id) map.set(id, role === "lead" ? "lead" : win);
+	return map;
+}
+
+// The runs, their seats an error when tmux can't be read.
+function readRunsWithSeats(now) {
+	const seats = seatSessions();
+	const r = readRuns(runsDir(), seats ?? new Map(), now);
+	if (!seats) r.errors.push("runs: tmux unreadable, so the seats are unknown");
+	return r;
+}
+
+// --- data: the PRs (CO-Q124) -------------------------------------------------
+
+const githubTokenFile = () => process.env.BOARD_GITHUB_TOKEN_FILE || join(homedir(), ".config/sandbox/github-board-ro.token");
+
+// The token goes to api.github.com only, in the header (heimdall's spec).
+async function github(path) {
+	const token = readFileSync(githubTokenFile(), "utf8").trim();
+	const r = await fetch(`https://api.github.com${path}`, {
+		headers: { Authorization: `Bearer ${token}`, Accept: "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28", "User-Agent": "agentic-workflow-board" },
+		signal: AbortSignal.timeout(20000),
+	});
+	if (!r.ok) throw new Error(`HTTP ${r.status}`);
+	return r.json();
+}
+
+export function prRow(repo, pr, now) {
+	const merged = Boolean(pr.merged_at);
+	const at = Date.parse(merged ? pr.merged_at : pr.created_at);
+	return {
+		key: `${repo}#${pr.number}`,
+		repo: repo.split("/").at(-1),
+		number: pr.number,
+		title: pr.title,
+		state: merged ? "merged" : pr.draft ? "draft" : "open",
+		branch: pr.head?.ref ?? "",
+		author: pr.user?.login ?? "",
+		at,
+		when: since(at, now),
+	};
+}
+
+// Open PRs and those merged in the last 7 days; a repo whose read fails is an error line.
+export async function readPrs(repos, now) {
+	const rows = [];
+	const errors = [];
+	for (const repo of repos) {
+		try {
+			const open = await github(`/repos/${repo}/pulls?state=open&per_page=100`);
+			const closed = await github(`/repos/${repo}/pulls?state=closed&sort=updated&direction=desc&per_page=100`);
+			rows.push(...open.map((p) => prRow(repo, p, now)));
+			rows.push(...closed.filter((p) => p.merged_at && now - Date.parse(p.merged_at) <= 7 * DAY).map((p) => prRow(repo, p, now)));
+		} catch (e) {
+			errors.push(`PRs: ${repo}: read failed ${e.message}`);
+		}
+	}
+	return { rows, errors };
+}
+
+// --- data: the tasks closed (CO-Q126) ------------------------------------------
+
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+// "3 Dec 19:17", local time.
+export function dayTime(at) {
+	if (Number.isNaN(at)) return "?";
+	const d = new Date(at);
+	return `${d.getDate()} ${MONTHS[d.getMonth()]} ${hhmm(d)}`;
+}
+
+// The closing comment: the one nearest in time to done_at, undefined when
+// the task has none; it tells the owner when it @mentions someone (CO-Q122 (a)).
+export function closingComment(comments, doneAt) {
+	const gap = (c) => Math.abs(Date.parse(c.created) - doneAt);
+	return comments.reduce((best, c) => (best === undefined || gap(c) < gap(best) ? c : best), undefined);
+}
+// Vikunja's editor stores a mention as <mention-user data-id="name">; a plain
+// "@name" after a space or a tag counts too, an address like git@host does not.
+const MENTION = /<mention-user\b|(?:^|[\s>(])@[A-Za-z0-9._-]+/;
+
+// The project's tasks done in the last 7 days, newest first, each with its closing comment.
+async function readClosed(now) {
+	const p = process.env.VIKUNJA_PROJECT;
+	const { body: views } = await vikunja(`/projects/${p}/views`);
+	// The table view: the list view's own filter keeps done tasks out.
+	const tableView = views.find((v) => v.view_kind === "table");
+	if (!tableView) throw new Error("the project has no table view");
+	const tasks = await vikunjaAll(`/projects/${p}/views/${tableView.id}/tasks?filter=${encodeURIComponent("done = true && done_at > now-7d")}`);
+	const rows = [];
+	for (const t of tasks) {
+		const doneAt = Date.parse(t.done_at);
+		if (!t.done || now - doneAt > 7 * DAY) continue;
+		const c = closingComment((await vikunja(`/tasks/${t.id}/comments`)).body ?? [], doneAt);
+		rows.push({
+			index: t.index,
+			id: t.id,
+			name: t.title,
+			doneAt,
+			closed: dayTime(doneAt),
+			by: c ? c.author?.username ?? "?" : "no comment",
+			told: c ? (MENTION.test(c.comment ?? "") ? "yes" : "no") : "no",
+		});
+	}
+	return rows;
 }
 
 // --- drawing ---------------------------------------------------------------
@@ -385,6 +684,54 @@ const TASK_COLS = [
 	{ key: "open", title: "OPEN", w: 4 },
 	{ key: "blockedBy", title: "BLOCKED BY", w: 10 },
 ];
+
+// The operator's columns (2 Dec 19:37, CO-Q127).
+const WORKTREE_COLS = [
+	{ key: "repo", title: "Repo", w: 10 },
+	{ key: "branch", title: "Branch", w: 30 },
+	{ key: "aheadText", title: "Commits ahead", w: 13, sortValue: (r) => r.ahead ?? -1 },
+	{ key: "last", title: "Last commit", w: 11, sortValue: (r) => (r.lastAt === undefined ? Infinity : -r.lastAt) },
+	{ key: "state", title: "State", w: 5, colour: (r) => (r.state === "dirty" ? COLOUR.low : undefined) },
+	{ key: "rec", title: "Recommendation", w: 14, colour: (r) => ({ delete: COLOUR.medium, ask: COLOUR.low, keep: COLOUR.green })[r.rec] },
+	{ key: "why", title: "Rationale", w: 20, flex: true },
+];
+const RUN_COLS = [
+	{ key: "seat", title: "SEAT", w: 12 },
+	{ key: "id", title: "RUN", w: 8 },
+	{ key: "mode", title: "MODE", w: 8 },
+	{ key: "agents", title: "AGENTS", w: 16 },
+	{ key: "state", title: "STATE", w: 18, colour: (r) => (/pid gone/.test(r.state) ? COLOUR.high : undefined) },
+	{ key: "started", title: "STARTED", w: 11, sortValue: (r) => (r.startedAt === undefined ? Infinity : -r.startedAt) },
+	{ key: "cwd", title: "CWD", w: 20, flex: true },
+];
+const PR_COLS = [
+	{ key: "repo", title: "REPO", w: 16 },
+	{ key: "number", title: "#", w: 5 },
+	{ key: "title", title: "TITLE", w: 20, flex: true },
+	{ key: "state", title: "STATE", w: 6, colour: (r) => (r.state === "merged" ? COLOUR.grey : undefined) },
+	{ key: "branch", title: "BRANCH", w: 24 },
+	{ key: "author", title: "AUTHOR", w: 14 },
+	// Opened, or merged: by the elapsed time shown, shortest first ascending.
+	{ key: "when", title: "OPENED/MERGED", w: 14, sortValue: (r) => -r.at },
+];
+const CLOSED_COLS = [
+	{ key: "index", title: "#", w: 3 },
+	{ key: "id", title: "ID", w: 4 },
+	{ key: "name", title: "NAME", w: 20, flex: true },
+	{ key: "closed", title: "CLOSED", w: 12, sortValue: (r) => r.doneAt },
+	{ key: "by", title: "CLOSING COMMENT BY", w: 18 },
+	{ key: "told", title: "@OWNER", w: 6, colour: (r) => (r.told === "yes" ? COLOUR.green : COLOUR.low) },
+];
+
+// A table as Markdown, for --once: the lead's tables come from the board's reads.
+export function markdown(cols, rows) {
+	const cell = (v) => clean(v).replace(/\|/g, "\\|").trim() || " ";
+	return [
+		`| ${cols.map((c) => c.title || " ").join(" | ")} |`,
+		`|${cols.map(() => "---").join("|")}|`,
+		...rows.map((r) => `| ${cols.map((c) => cell(r[c.key])).join(" | ")} |`),
+	].join("\n");
+}
 
 function hhmm(d) {
 	return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
@@ -607,7 +954,112 @@ function runTasks() {
 	setInterval(tick, 2000);
 }
 
-const CONF_KEYS = ["VIKUNJA_URL", "VIKUNJA_PROJECT", "VIKUNJA_TOKEN_FILE", "TEAM_AGENTS", "TEAM_LEDGER"];
+// The read-only views: each source reads its rows ({ rows, errors }) every
+// `every` ms; `needs` names the variables it can't run without.
+const words = (v) => (process.env[v] ?? "").split(/\s+/).filter(Boolean);
+const SOURCES = {
+	worktrees: {
+		title: "Worktrees", cols: WORKTREE_COLS, keyOf: (r) => r.path, sort: 0, desc: false, every: 60000, needs: ["BOARD_REPOS"],
+		read: async (now) => linkTasks(readWorktrees(words("BOARD_REPOS"), process.env.BOARD_BASE || "origin/integration", now), now),
+	},
+	runs: {
+		title: "Runs in flight", cols: RUN_COLS, keyOf: (r) => r.id, sort: 5, desc: false, every: 10000, needs: [],
+		read: async (now) => readRunsWithSeats(now),
+	},
+	prs: {
+		title: "PRs, open and merged in 7 days", cols: PR_COLS, keyOf: (r) => r.key, sort: 6, desc: false, every: 300000, needs: ["BOARD_GITHUB_REPOS"],
+		read: async (now) => readPrs(words("BOARD_GITHUB_REPOS"), now),
+	},
+	closed: {
+		title: "Tasks closed in 7 days", cols: CLOSED_COLS, keyOf: (r) => r.id, sort: 3, desc: true, every: 300000, needs: ["VIKUNJA_URL", "VIKUNJA_PROJECT"],
+		read: async (now) => ({ rows: await readClosed(now), errors: [] }),
+	},
+};
+
+// One source's pane: its table, its failed reads in red above it, read every
+// `every` ms and redrawn each minute for the times; a whole read that fails
+// keeps the last rows and says so, and no table shows before a read has worked.
+function runSource(src) {
+	const missing = src.needs.filter((v) => !process.env[v]);
+	const view = makeView(src.sort, src.desc);
+	let rows = [];
+	let errors = [];
+	let note;
+	let at;
+	let failed = "";
+	const shown = () => arrange(rows, src.cols, view);
+	const paint = () => {
+		const head = `${COLOUR.bold}${src.title}${COLOUR.reset}${missing.length ? ` · ${missing.join(", ")} not set` : at ? ` ${rows.length} · read ${hhmm(new Date(at))}` : " · reading…"}`;
+		if (missing.length) return draw([head]);
+		const red = [failed, ...errors].filter(Boolean).map((e) => `${COLOUR.high}${clean(e)}${COLOUR.fg}`);
+		const grey = note ? [`${COLOUR.grey}${clean(note)}${COLOUR.fg}`] : [];
+		// No table before a read has worked, nor when the read failed and left no rows.
+		if (!at || (red.length && !rows.length)) return draw([head, ...red, ...grey]);
+		const s = shown();
+		const v = visible(view, s, selectedIndex(view, s, src.keyOf), 2 + red.length + grey.length);
+		draw([head, ...red, ...grey, statusLine(view, HELP), ...table(src.cols, v.rows, (process.stdout.columns || 80) - 1, { ...view, selected: v.selected })]);
+	};
+	const read = async () => {
+		try {
+			const now = Date.now();
+			({ rows, errors, note } = await src.read(now));
+			at = now;
+			failed = "";
+		} catch (e) {
+			failed = `${src.title}: read failed ${hhmm(new Date())} ${e.message}`;
+		}
+		paint();
+	};
+	onKeys(view, src.cols, shown, src.keyOf, {}, paint);
+	process.stdout.on("resize", paint);
+	paint();
+	if (missing.length) return;
+	read();
+	setInterval(read, src.every);
+	setInterval(paint, 60000);
+}
+
+// Print one table once, as Markdown, for the lead: 0 when every read worked,
+// 1 when one failed (its error printed), 2 for an unknown view or a missing variable.
+async function once(name) {
+	const now = Date.now();
+	let title;
+	let cols;
+	let rows;
+	let errors = [];
+	let note;
+	try {
+		if (name === "seats") {
+			[title, cols, rows] = ["Seats", SEAT_COLS, buildSeats(readSeatsRaw(), now)];
+		} else if (name === "tasks") {
+			const missing = ["VIKUNJA_URL", "VIKUNJA_PROJECT"].filter((v) => !process.env[v]);
+			if (missing.length) return (console.error(`board.mjs tasks --once: ${missing.join(", ")} not set`), 2);
+			const f = await fetchTasks();
+			[title, cols] = ["Tasks", TASK_COLS];
+			rows = arrange(buildTasks(f.tasks, f.outside, buildSeats(readSeatsRaw(), now), process.env.VIKUNJA_URL), cols, makeView(cols.findIndex((c) => c.key === "status"), true));
+		} else if (SOURCES[name]) {
+			const src = SOURCES[name];
+			const missing = src.needs.filter((v) => !process.env[v]);
+			if (missing.length) return (console.error(`board.mjs ${name} --once: ${missing.join(", ")} not set`), 2);
+			({ rows, errors, note } = await src.read(now));
+			[title, cols] = [src.title, src.cols];
+			rows = arrange(rows, cols, makeView(src.sort, src.desc));
+		} else {
+			console.error(`board.mjs: no view ${name}; one of seats, tasks, ${Object.keys(SOURCES).join(", ")}`);
+			return 2;
+		}
+	} catch (e) {
+		console.error(`board.mjs ${name} --once: read failed: ${e.message}`);
+		return 1;
+	}
+	console.log(`**${title}** ${rows.length} · read ${hhmm(new Date(now))}\n`);
+	for (const e of errors) console.log(`**Read failed:** ${clean(e)}\n`);
+	if (note) console.log(`${clean(note)}\n`);
+	if (rows.length || !errors.length) console.log(markdown(cols.filter((c) => c.title), rows));
+	return errors.length ? 1 : 0;
+}
+
+const CONF_KEYS = ["VIKUNJA_URL", "VIKUNJA_PROJECT", "VIKUNJA_TOKEN_FILE", "TEAM_AGENTS", "TEAM_LEDGER", "BOARD_REPOS", "BOARD_BASE", "BOARD_GITHUB_REPOS", "BOARD_GITHUB_TOKEN_FILE", "PI_SUBAGENTS_TEMP_ROOT"];
 
 // Fill the variables the environment lacks from board.conf beside the registry.
 function loadConf() {
@@ -649,7 +1101,9 @@ const self = fileURLToPath(import.meta.url);
 if (process.argv[1] === self) {
 	const mode = process.argv[2] ?? "both";
 	loadConf();
-	if (mode === "open") {
+	if (process.argv[3] === "--once") {
+		process.exitCode = await once(mode);
+	} else if (mode === "open") {
 		// The team's session: the one holding the lead's pane (TB-Q30).
 		const roles = tmux(["list-panes", "-a", "-F", `#{@role}${SEP}#{session_id}`]);
 		const session = (roles ?? "").split("\n").map((l) => l.split(SEP)).find((p) => p[0] === "lead")?.[1];
@@ -679,6 +1133,9 @@ if (process.argv[1] === self) {
 	} else if (mode === "tasks") {
 		screen();
 		runTasks();
+	} else if (SOURCES[mode]) {
+		screen();
+		runSource(SOURCES[mode]);
 	} else if (mode === "both") {
 		const pane = process.env.TMUX_PANE;
 		if (!pane) {
@@ -687,11 +1144,20 @@ if (process.argv[1] === self) {
 		}
 		const env = CONF_KEYS.concat("TEAM_TMUX")
 			.filter((v) => process.env[v] !== undefined).flatMap((v) => ["-e", `${v}=${process.env[v]}`]);
-		const right = tmux(["split-window", "-h", "-d", "-P", "-F", "#{pane_id}", "-t", pane, ...env, process.execPath, self, "tasks"])?.trim();
-		screen(() => right && tmux(["kill-pane", "-t", right]));
+		// The 2×2 grid (CO-Q123): seats over worktrees on the left; in flight
+		// (tasks over runs) over PRs and closed tasks on the right.
+		const split = (target, how, size, view) =>
+			tmux(["split-window", how, "-d", "-l", size, "-P", "-F", "#{pane_id}", "-t", target, ...env, process.execPath, self, view])?.trim();
+		const right = split(pane, "-h", "50%", "tasks");
+		const panes = [right, split(pane, "-v", "50%", "worktrees")];
+		if (right) {
+			const prs = split(right, "-v", "50%", "prs");
+			panes.push(prs, split(right, "-v", "35%", "runs"), prs && split(prs, "-v", "65%", "closed"));
+		}
+		screen(() => panes.filter(Boolean).forEach((p) => tmux(["kill-pane", "-t", p])));
 		runSeats();
 	} else {
-		console.error("usage: board.mjs [seats|tasks|open]");
+		console.error(`usage: board.mjs [seats|tasks|${Object.keys(SOURCES).join("|")}|open] [--once]`);
 		process.exit(2);
 	}
 }
