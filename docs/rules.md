@@ -331,4 +331,6 @@ STATUS seat=<name> state=<working|waiting-for-PM|waiting-for-seat|ready-for-lead
 - **Free for the operator:** the lead's session stays free for the operator: long work runs in seats and background subagents, and nobody waits in a polling loop.
 - **Each turn** the lead checks `date`, `team.sh status` and the repos' recent commits.
 - **Closed work items, once a day:** the lead sends the operator the work items closed since its last list, each with its owner and merge commit.
-- **Skills, once a day:** prompted by the wiki's crontab, the lead runs `npx skills check -g`, which lists the global skills behind their sources and changes nothing, and asks the operator before updating them (`npx skills update -g`); after an update that changed any, it asks every seat to reload. Tools a skill drives (e.g. reladraw) are not checked.
+- **Skills and reladraw, once a day:** prompted by the wiki's crontab, the lead runs two reads, which change nothing, and asks the operator before updating anything either finds behind:
+    - **the global skills:** `npx skills check -g` lists those behind their sources; the update is `npx skills update -g`, after which, if it changed any, the lead asks every seat to reload;
+    - **reladraw:** `reladraw --version` against `npm view reladraw version`.
