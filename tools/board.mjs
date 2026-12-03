@@ -1,13 +1,18 @@
 #!/usr/bin/env node
-// The team board (.scratch/team-board/perimeter.md, TB-Q1 to TB-Q17): a
-// full-screen table of the seats and one of their tasks, redrawn as they
-// change. It reads only; its one write is through team.sh refresh or
+// The team board (.scratch/team-board/perimeter.md, TB-Q1 to TB-Q17): full-screen
+// tables of the seats, their tasks and what the operator tracks, redrawn as
+// they change. It reads only; its one write is through team.sh refresh or
 // retire, after a typed y (TB-Q14, TB-Q37).
 //
-//   board.mjs          split this tmux pane side by side: seats here, tasks on
-//                      the right (TB-Q6); Ctrl-C closes both
-//   board.mjs seats    the seats table only
-//   board.mjs tasks    the tasks table only
+// USAGE
+//   board.mjs          split this tmux pane into the board's 2x2 grid
+//                      (CO-Q123): seats over worktrees on the left; tasks over
+//                      runs, then PRs over closed tasks, on the right;
+//                      Ctrl-C closes every pane
+//   board.mjs <view>   one table only: seats, tasks, worktrees, runs, prs or closed
+//   board.mjs <view> --once
+//                      print that table once as Markdown, for the lead; exit 0,
+//                      or 1 when a read failed (printed), or 2 for a missing variable
 //   board.mjs open     start the board in window 0 of the lead's tmux session, the
 //                      other windows moving up one, unless a window named
 //                      board exists; team.sh revive --all runs it (TB-Q20, TB-Q29);
@@ -45,30 +50,25 @@
 // server (tmux -L), as for team.sh. Seats are polled every 2 s; the screen is redrawn when anything
 // changed, and each minute for the times.
 //
-// The four views the operator tracks (CO-Q123 to CO-Q127, 3 Dec 2026), each
-// in a pane of its own, read only:
-//   board.mjs worktrees  every worktree of the repos BOARD_REPOS names
-//                        (paths, space-separated) but their main checkouts,
-//                        against BOARD_BASE (default origin/integration):
-//                        commits ahead, last commit, state, and a
-//                        recommendation by a fixed rule (recommend()); a
-//                        worktree is marked superseded by its owner or the
-//                        lead with git config branch.<branch>.superseded "<why>"
-//   board.mjs runs       pi-subagents' async runs not yet ended, each named by
-//                        the seat whose session started it
-//   board.mjs prs        open PRs and those merged in 7 days (among the 100
-//                        closed ones updated last) of the repos
-//                        BOARD_GITHUB_REPOS names (owner/name), read with the
-//                        read-only token in BOARD_GITHUB_TOKEN_FILE (default
-//                        ~/.config/sandbox/github-board-ro.token), sent to
-//                        api.github.com only
-//   board.mjs closed     the project's tasks done in 7 days, newest first, with
-//                        the author of the comment closest to the closing and
-//                        whether it @mentions someone (CO-Q122 (a))
-// The board's window is a 2x2 grid: seats over worktrees on the left, tasks
-// over runs, then PRs over closed tasks, on the right. board.mjs <view>
-// --once prints one table as Markdown for the lead (seats, tasks, or a view
-// above) and exits 0, or 1 when a read failed, or 2 for a missing variable.
+// THE VIEWS THE OPERATOR TRACKS (CO-Q123 to CO-Q127, 3 Dec 2026)
+// Each a pane of its own; a failed read shows in red, never as an empty table.
+//   worktrees  every worktree but the main checkouts of the repos BOARD_REPOS
+//              names (paths, space-separated), against BOARD_BASE (default
+//              origin/integration): commits ahead, last commit, state, and a
+//              recommendation by a fixed rule (recommend()). The owner or the
+//              lead marks a worktree superseded with
+//              git config branch.<branch>.superseded "<why>".
+//   runs       pi-subagents' async runs not yet ended, each named by the seat
+//              whose session started it; a run whose process is gone in red.
+//   prs        open PRs and those merged in 7 days (among the 100 closed ones
+//              updated last) of the repos BOARD_GITHUB_REPOS names
+//              (owner/name), read with the read-only token in
+//              BOARD_GITHUB_TOKEN_FILE (default
+//              ~/.config/sandbox/github-board-ro.token), sent to
+//              api.github.com only.
+//   closed     the project's tasks done in 7 days, newest first, with the
+//              author of the comment nearest the closing, and whether it
+//              @mentions someone (CO-Q122 (a)).
 //
 // Keys (TB-Q14, TB-Q15), in each table: ↑ ↓ select a row; < > move the sort
 // column, s reverses it; / filters the rows by text (Enter keeps it, Esc
@@ -309,6 +309,17 @@ async function vikunja(path) {
 	return { body: await r.json(), pages: Number(r.headers.get("x-pagination-total-pages") ?? 1) };
 }
 
+// Every page of a list, 50 a page.
+async function vikunjaAll(path) {
+	const items = [];
+	for (let page = 1, pages = 1; page <= pages; page++) {
+		const r = await vikunja(`${path}${path.includes("?") ? "&" : "?"}per_page=50&page=${page}`);
+		items.push(...r.body);
+		pages = r.pages;
+	}
+	return items;
+}
+
 // The project's undone tasks and the ids of those outside Backlog.
 async function fetchTasks() {
 	const p = process.env.VIKUNJA_PROJECT;
@@ -316,12 +327,7 @@ async function fetchTasks() {
 	const list = views.find((v) => v.view_kind === "list");
 	const kanban = views.find((v) => v.view_kind === "kanban");
 	if (!list || !kanban) throw new Error("the project has no list or no kanban view");
-	const tasks = [];
-	for (let page = 1, pages = 1; page <= pages; page++) {
-		const r = await vikunja(`/projects/${p}/views/${list.id}/tasks?filter=done%3Dfalse&per_page=50&page=${page}`);
-		tasks.push(...r.body);
-		pages = r.pages;
-	}
+	const tasks = await vikunjaAll(`/projects/${p}/views/${list.id}/tasks?filter=done%3Dfalse`);
 	const { body: buckets } = await vikunja(`/projects/${p}/views/${kanban.id}/tasks?filter=done%3Dfalse`);
 	const outside = new Set(buckets.filter((b) => b.title !== "Backlog").flatMap((b) => (b.tasks ?? []).map((t) => t.id)));
 	return { tasks, outside };
@@ -359,7 +365,7 @@ export function recommend(w, now) {
 }
 
 // Every worktree but the main checkout of each repo, against the base ref.
-// A repo that can't be listed, or lacks the base, is an error, not an empty list.
+// A repo that can't be listed, and each field that can't be read, is an error.
 export function readWorktrees(repos, base, now) {
 	const rows = [];
 	const errors = [];
@@ -368,10 +374,6 @@ export function readWorktrees(repos, base, now) {
 		const list = git(repo, ["worktree", "list", "--porcelain"]);
 		if (!list.ok) {
 			errors.push(`${name}: git worktree list failed`);
-			continue;
-		}
-		if (!git(repo, ["rev-parse", "--verify", "--quiet", `${base}^{commit}`]).ok) {
-			errors.push(`${name}: no ${base}`);
 			continue;
 		}
 		for (const wt of parseWorktrees(list.out).slice(1)) {
@@ -387,6 +389,7 @@ export function readWorktrees(repos, base, now) {
 			w.dirty = status.ok ? status.out.trim() !== "" : undefined;
 			w.superseded = mark.ok ? mark.out.trim() : "";
 			w.unread = unread.join(", ");
+			if (w.unread) errors.push(`${name} ${w.branch}: unreadable: ${w.unread}`);
 			const { rec, why } = recommend(w, now);
 			rows.push({
 				...w,
@@ -424,32 +427,26 @@ function alive(pid) {
 
 // The runs not yet ended, each named by the seat whose session started it
 // (its pane's @session-id). A status.json that can't be parsed is an error; a
-// run directory without one yet shows as starting for its first hour.
+// run folder without one is a run that never started, left out. No runs
+// folder at all is said in grey: no run has started, or it is elsewhere.
 export function readRuns(dir, seatOf, now) {
 	let ids;
 	try {
 		ids = readdirSync(dir);
 	} catch (e) {
-		if (e.code === "ENOENT") return { rows: [], errors: [] };
+		if (e.code === "ENOENT") return { rows: [], errors: [], note: `no runs folder yet: ${dir}` };
 		return { rows: [], errors: [`runs: ${dir} unreadable: ${e.code}`] };
 	}
 	const rows = [];
 	const bad = [];
-	for (const id of ids) {
+	// Dot entries (.active-runs, .terminal-runs) are pi-subagents' indexes, not runs.
+	for (const id of ids.filter((i) => !i.startsWith("."))) {
 		const file = join(dir, id, "status.json");
 		let s;
 		try {
 			s = JSON.parse(readFileSync(file, "utf8"));
 		} catch (e) {
-			if (e.code === "ENOENT") {
-				let at;
-				try {
-					at = statSync(join(dir, id)).mtimeMs;
-				} catch {
-					continue;
-				}
-				if (now - at < 3600000) rows.push({ id: id.slice(0, 8), seat: "?", mode: "?", agents: "", state: "starting", started: since(at, now), startedAt: at, cwd: "" });
-			} else bad.push(id.slice(0, 8));
+			if (e.code !== "ENOENT") bad.push(id.slice(0, 8));
 			continue;
 		}
 		if (ENDED.has(s.state)) continue;
@@ -469,12 +466,21 @@ export function readRuns(dir, seatOf, now) {
 	return { rows, errors: bad.length ? [`runs: ${bad.length} status.json unreadable (${bad.slice(0, 3).join(", ")}${bad.length > 3 ? ", …" : ""})`] : [] };
 }
 
-// Each seat's session id, from its pane's @session-id.
+// Each seat's session id, from its pane's @session-id; undefined when tmux can't be read.
 function seatSessions() {
 	const panes = tmux(["list-panes", "-s", "-F", ["#{window_name}", "#{@role}", "#{@session-id}"].join(SEP)]);
+	if (panes === undefined) return undefined;
 	const map = new Map();
-	for (const [win, role, id] of (panes ?? "").split("\n").map((l) => l.split(SEP))) if (id) map.set(id, role === "lead" ? "lead" : win);
+	for (const [win, role, id] of panes.split("\n").map((l) => l.split(SEP))) if (id) map.set(id, role === "lead" ? "lead" : win);
 	return map;
+}
+
+// The runs, their seats an error when tmux can't be read.
+function readRunsWithSeats(now) {
+	const seats = seatSessions();
+	const r = readRuns(runsDir(), seats ?? new Map(), now);
+	if (!seats) r.errors.push("runs: tmux unreadable, so the seats are unknown");
+	return r;
 }
 
 // --- data: the PRs (CO-Q124) -------------------------------------------------
@@ -535,17 +541,15 @@ export function dayTime(at) {
 	return `${d.getDate()} ${MONTHS[d.getMonth()]} ${hhmm(d)}`;
 }
 
-// The closing comment: the last one within an hour of done_at; it tells the
-// owner when it @mentions someone (CO-Q122 (a)).
+// The closing comment: the one nearest in time to done_at, undefined when
+// the task has none; it tells the owner when it @mentions someone (CO-Q122 (a)).
 export function closingComment(comments, doneAt) {
-	const near = comments.filter((c) => Math.abs(Date.parse(c.created) - doneAt) <= 3600000);
-	return near.at(-1);
+	const gap = (c) => Math.abs(Date.parse(c.created) - doneAt);
+	return comments.reduce((best, c) => (best === undefined || gap(c) < gap(best) ? c : best), undefined);
 }
 // Vikunja's editor stores a mention as <mention-user data-id="name">; a plain
 // "@name" after a space or a tag counts too, an address like git@host does not.
 const MENTION = /<mention-user\b|(?:^|[\s>(])@[A-Za-z0-9._-]+/;
-
-const commentCache = new Map();
 
 // The project's tasks done in the last 7 days, newest first, each with its closing comment.
 async function readClosed(now) {
@@ -554,20 +558,12 @@ async function readClosed(now) {
 	// The table view: the list view's own filter keeps done tasks out.
 	const tableView = views.find((v) => v.view_kind === "table");
 	if (!tableView) throw new Error("the project has no table view");
-	const filter = encodeURIComponent("done = true && done_at > now-7d");
-	const tasks = [];
-	for (let page = 1, pages = 1; page <= pages; page++) {
-		const r = await vikunja(`/projects/${p}/views/${tableView.id}/tasks?filter=${filter}&per_page=50&page=${page}`);
-		tasks.push(...r.body);
-		pages = r.pages;
-	}
+	const tasks = await vikunjaAll(`/projects/${p}/views/${tableView.id}/tasks?filter=${encodeURIComponent("done = true && done_at > now-7d")}`);
 	const rows = [];
 	for (const t of tasks) {
 		const doneAt = Date.parse(t.done_at);
 		if (!t.done || now - doneAt > 7 * DAY) continue;
-		const key = `${t.id}:${t.done_at}`;
-		if (!commentCache.has(key)) commentCache.set(key, closingComment((await vikunja(`/tasks/${t.id}/comments`)).body ?? [], doneAt) ?? null);
-		const c = commentCache.get(key);
+		const c = closingComment((await vikunja(`/tasks/${t.id}/comments`)).body ?? [], doneAt);
 		rows.push({
 			index: t.index,
 			id: t.id,
@@ -944,7 +940,7 @@ const SOURCES = {
 	},
 	runs: {
 		title: "Runs in flight", cols: RUN_COLS, keyOf: (r) => r.id, sort: 5, desc: false, every: 10000, needs: [],
-		read: async (now) => readRuns(runsDir(), seatSessions(), now),
+		read: async (now) => readRunsWithSeats(now),
 	},
 	prs: {
 		title: "PRs, open and merged in 7 days", cols: PR_COLS, keyOf: (r) => r.key, sort: 6, desc: false, every: 300000, needs: ["BOARD_GITHUB_REPOS"],
@@ -958,12 +954,13 @@ const SOURCES = {
 
 // One source's pane: its table, its failed reads in red above it, read every
 // `every` ms and redrawn each minute for the times; a whole read that fails
-// keeps the last rows and says so.
+// keeps the last rows and says so, and no table shows before a read has worked.
 function runSource(src) {
 	const missing = src.needs.filter((v) => !process.env[v]);
 	const view = makeView(src.sort, src.desc);
 	let rows = [];
 	let errors = [];
+	let note;
 	let at;
 	let failed = "";
 	const shown = () => arrange(rows, src.cols, view);
@@ -971,14 +968,17 @@ function runSource(src) {
 		const head = `${COLOUR.bold}${src.title}${COLOUR.reset}${missing.length ? ` · ${missing.join(", ")} not set` : at ? ` ${rows.length} · read ${hhmm(new Date(at))}` : " · reading…"}`;
 		if (missing.length) return draw([head]);
 		const red = [failed, ...errors].filter(Boolean).map((e) => `${COLOUR.high}${clean(e)}${COLOUR.fg}`);
+		const grey = note ? [`${COLOUR.grey}${clean(note)}${COLOUR.fg}`] : [];
+		// No table before a read has worked, nor when the read failed and left no rows.
+		if (!at || (red.length && !rows.length)) return draw([head, ...red, ...grey]);
 		const s = shown();
-		const v = visible(view, s, selectedIndex(view, s, src.keyOf), 2 + red.length);
-		draw([head, ...red, statusLine(view, HELP), ...table(src.cols, v.rows, (process.stdout.columns || 80) - 1, { ...view, selected: v.selected })]);
+		const v = visible(view, s, selectedIndex(view, s, src.keyOf), 2 + red.length + grey.length);
+		draw([head, ...red, ...grey, statusLine(view, HELP), ...table(src.cols, v.rows, (process.stdout.columns || 80) - 1, { ...view, selected: v.selected })]);
 	};
 	const read = async () => {
 		try {
 			const now = Date.now();
-			({ rows, errors } = await src.read(now));
+			({ rows, errors, note } = await src.read(now));
 			at = now;
 			failed = "";
 		} catch (e) {
@@ -1003,6 +1003,7 @@ async function once(name) {
 	let cols;
 	let rows;
 	let errors = [];
+	let note;
 	try {
 		if (name === "seats") {
 			[title, cols, rows] = ["Seats", SEAT_COLS, buildSeats(readSeatsRaw(), now)];
@@ -1016,7 +1017,7 @@ async function once(name) {
 			const src = SOURCES[name];
 			const missing = src.needs.filter((v) => !process.env[v]);
 			if (missing.length) return (console.error(`board.mjs ${name} --once: ${missing.join(", ")} not set`), 2);
-			({ rows, errors } = await src.read(now));
+			({ rows, errors, note } = await src.read(now));
 			[title, cols] = [src.title, src.cols];
 			rows = arrange(rows, cols, makeView(src.sort, src.desc));
 		} else {
@@ -1029,7 +1030,8 @@ async function once(name) {
 	}
 	console.log(`**${title}** ${rows.length} · read ${hhmm(new Date(now))}\n`);
 	for (const e of errors) console.log(`**Read failed:** ${clean(e)}\n`);
-	console.log(markdown(cols.filter((c) => c.title), rows));
+	if (note) console.log(`${clean(note)}\n`);
+	if (rows.length || !errors.length) console.log(markdown(cols.filter((c) => c.title), rows));
 	return errors.length ? 1 : 0;
 }
 
@@ -1123,7 +1125,7 @@ if (process.argv[1] === self) {
 		const split = (target, how, size, view) =>
 			tmux(["split-window", how, "-d", "-l", size, "-P", "-F", "#{pane_id}", "-t", target, ...env, process.execPath, self, view])?.trim();
 		const right = split(pane, "-h", "50%", "tasks");
-		const panes = [right, split(pane, "-v", "60%", "worktrees")];
+		const panes = [right, split(pane, "-v", "50%", "worktrees")];
 		if (right) {
 			const prs = split(right, "-v", "50%", "prs");
 			panes.push(prs, split(right, "-v", "35%", "runs"), prs && split(prs, "-v", "65%", "closed"));
