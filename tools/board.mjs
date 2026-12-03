@@ -77,11 +77,14 @@
 // clears it); Ctrl-C quits. In the seats table, r refreshes and R retires the
 // selected seat, after a typed y, through team.sh refresh <seat> "board: r
 // <seat>" "board pane hh:mm" and team.sh retire <seat>; R does nothing on the
-// lead, and retire never passes --no-checkout. In the worktrees table, D
-// requests the selected worktree's deletion, after a typed y: it deletes
-// nothing, but sends the lead, with team.sh send lead, a request for the
-// owning seat to leave the directory, raise any objection, or else remove the
-// worktree and delete its branch (task 244, CO-Q157 (c)).
+// lead, and retire never passes --no-checkout.
+//
+// In the worktrees table, D requests the selected worktree's deletion, after a
+// typed y (task 244, CO-Q157 (c)). The board deletes nothing: it sends the
+// lead, with team.sh send lead, a request for the owning seat to leave the
+// directory and raise any objection; otherwise to check that the tip is in
+// BOARD_BASE, asking the user if it isn't, then remove the worktree and its
+// branch (CO-Q159).
 import { spawnSync } from "node:child_process";
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { homedir, tmpdir } from "node:os";
@@ -405,7 +408,7 @@ export function readWorktrees(repos, base, now) {
 			continue;
 		}
 		for (const wt of parseWorktrees(list.out).slice(1)) {
-			const w = { repo: name, branch: wt.branch ?? `(detached) ${wt.path.split("/").at(-1)}`, named: wt.branch !== undefined, path: wt.path, taskId: taskOf(wt.branch) };
+			const w = { repo: name, repoDir: repo, branch: wt.branch ?? `(detached) ${wt.path.split("/").at(-1)}`, named: wt.branch !== undefined, path: wt.path, taskId: taskOf(wt.branch) };
 			const ahead = git(wt.path, ["rev-list", "--count", `${base}..HEAD`]);
 			const last = git(wt.path, ["log", "-1", "--format=%ct"]);
 			const status = git(wt.path, ["status", "--porcelain"]);
@@ -876,19 +879,20 @@ function seatActions(view) {
 	};
 }
 
-// The request the worktrees table's D sends the lead (task 244, CO-Q157 (c)):
-// the board deletes nothing; the owning seat may object, or leaves the
-// directory, then removes the worktree and its branch, as git allows.
-export function deletionRequest(row, at) {
+// The request D sends; each operand shell-quoted, after -- (CO-Q160).
+function deletionRequest(row, base, at) {
+	const q = (s) => `'${clean(s).replace(/'/g, "'\\''")}'`;
+	const git = `git -C ${q(row.repoDir)}`;
 	const branch = row.named
-		? `then git branch -d ${clean(row.branch)}, asking the user before -D if git refuses an unmerged branch`
-		: "(its HEAD is detached: no branch to delete)";
+		? `, then ${git} branch -d -- ${q(row.branch)}, or -D if git refuses, since its commits are in ${clean(base)}`
+		: " (its HEAD is detached: no branch to delete)";
 	return [
-		`board: the user requests deleting the worktree ${clean(row.path)}${row.named ? " and its branch" : ""}`,
-		`(repo ${clean(row.repo)}, branch ${clean(row.branch)}, ${row.state}, ${row.aheadText} ahead, the board's recommendation: ${row.rec}, ${clean(row.why)});`,
-		`typed D then y in the board's Worktrees pane at ${at}.`,
-		"Lead: ask the seat that owns it to leave the directory and to raise any objection in its pane, for the user;",
-		`otherwise to run git worktree remove ${clean(row.path)}, without --force, ${branch}, and to report each step.`,
+		`board: the user requests deleting the worktree ${clean(row.path)}${row.named ? ` and its branch ${clean(row.branch)}` : ""}`,
+		`(repo ${clean(row.repo)}, ${row.state}, ${row.aheadText} ahead of ${clean(base)}, the board's recommendation: ${row.rec}, ${clean(row.why)});`,
+		`confirmed with y in the board's Worktrees pane at ${at}.`,
+		"Lead: ask the seat that owns it to leave the directory and to raise any objection in its pane, for the user.",
+		`Otherwise the seat checks that the tip is in ${clean(base)}: git -C ${q(row.path)} merge-base --is-ancestor HEAD ${q(base)}; if it isn't, it asks the user before removing anything.`,
+		`If it is, it runs ${git} worktree remove -- ${q(row.path)}, without --force${branch}, and reports each step.`,
 	].join(" ");
 }
 
@@ -898,7 +902,7 @@ function worktreeActions(view) {
 			view.prompt = {
 				what: `request deletion of ${row.repo} ${row.branch}`,
 				text: `request deletion of worktree ${row.repo} ${row.branch} (${row.state}, ${row.aheadText} ahead)? type y to confirm, any other key to cancel`,
-				run: () => runTeam(["send", "lead", deletionRequest(row, hhmm(new Date()))]),
+				run: () => runTeam(["send", "lead", deletionRequest(row, process.env.BOARD_BASE || "origin/integration", hhmm(new Date()))]),
 			};
 		},
 	};
