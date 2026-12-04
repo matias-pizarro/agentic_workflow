@@ -9,8 +9,10 @@
 // /draft command, unattended.ts, the unattended-window commands, ledger.ts
 // (the session ledger's start and stop lines), refresh.ts (the /refresh
 // command), beep.ts (/beep-from and /mute) and clipboard-check.ts (a warning at
-// start when pi lacks the FreeBSD clipboard patch), for the main session only too. It also copies
-// the prompt templates in
+// start when pi lacks the FreeBSD clipboard patch), for the main session only
+// too.
+//
+// It also copies the prompt templates in
 // tools/prompts/ (e.g. /open-questions) into ~/.pi/agent/prompts/, and the
 // layout guideline, docs/writing.md's section between its two markers, into
 // ~/.pi/agent/AGENTS.md, Pi's global context file (rules.md rule 17): the

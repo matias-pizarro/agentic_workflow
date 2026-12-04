@@ -18,8 +18,9 @@ import { readdirSync, readFileSync, realpathSync } from "node:fs";
 import { dirname, join } from "node:path";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 
-// src scripts/freebsd-clipboard-patch.sh, lines 66 to 70 at ea7af766, as replaced.
-export const SITES = [
+// src scripts/freebsd-clipboard-patch.sh, lines 64 to 68 at ea7af766, as
+// replaced. They change with that script, which names this file (CO-Q181).
+const SITES = [
 	'(platform2()==="linux"||platform2()==="freebsd")&&(process.env.WAYLAND_DISPLAY',
 	'if(p!=="linux"&&p!=="freebsd")try{let clipboard=getNativeClipboard()',
 	'let headless=(p==="linux"||p==="freebsd")&&!env.DISPLAY',
@@ -30,7 +31,7 @@ export const SITES = [
 const FIX = "run sh <src>/scripts/freebsd-clipboard-patch.sh; if it reports FAIL, the patch needs updating (warden)";
 
 // The check's outcome: null when patched, else the warning's text.
-export function check(cli: string): string | null {
+function check(cli: string): string | null {
 	let chunks: string;
 	let names: string[];
 	try {
@@ -55,7 +56,7 @@ export function check(cli: string): string | null {
 }
 
 export default function (pi: ExtensionAPI) {
-	pi.on("session_start", async (event, ctx) => {
+	pi.on("session_start", (event, ctx) => {
 		if (event.reason !== "startup" || process.platform !== "freebsd" || !process.env.DISPLAY || !ctx.hasUI) return;
 		const warning = check(process.argv[1] ?? "");
 		if (warning) ctx.ui.notify(warning, "warning");
