@@ -2,6 +2,26 @@
 
 Every release of this repo, newest first, in the [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) format. Versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as `README.md` defines it for this repo: a major release asks a project to act, and its entries say how.
 
+## [2.35.0] - 2026-12-04
+
+### Added
+
+- `tools/extensions/clipboard-check.ts`, installed for the main session: at pi's start, on FreeBSD with an X display, it warns when the code pi runs lacks the FreeBSD clipboard patch's sites, naming the file and the fix. Its five sites mirror src's `scripts/freebsd-clipboard-patch.sh` (task 267; CS-Q237, CS-Q238, the operator, 4 Dec 18:55).
+
+### Changed
+
+- rules.md, rule 10 and Team mechanics, "Reports and sends" (task 255; PM-Q60 (a), the operator, 4 Dec 11:46):
+    - seats send findings, reviews and pointers to each other directly, and report to the lead only changes of state, risks, blockers and decisions;
+    - the lead is the gate for merges, scope, gos, security escalation, the wiki and the ledger, not the pipe;
+    - a host seat without its own Zulip bot writes to a remote seat through the lead.
+
+### Fixed
+
+- The Zulip bridge: a message it can't post was failed silently. The sender, when a seat of that host, now gets a notice in its pane naming the target, the reason and the failed file (task 254; PM-Q60 (a)).
+- **Act:**
+    - the lead: install, then restart the host's bridge (window `bridge`) on the new code;
+    - every seat: reload (a new extension), and read rule 10 and Team mechanics, "Reports and sends", again: send content to seats directly.
+
 ## [2.34.0] - 2026-12-03
 
 ### Changed
