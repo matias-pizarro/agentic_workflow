@@ -171,7 +171,9 @@ You may type into any agent's pane. A go given there counts; the agent quotes yo
     - *a raw diff was unreadable to you (2 Dec 2026 23:39), and a before-and-after page made it readable; the `pr` skill's template gives every ready report that shape;*
     - *a merged work item waited open for your approval; now it closes at once, and you hear of it (the operator, 3 Dec 2026 19:07);*
     - *a worktree whose work item closed while it held unmerged work could only be spotted by hand; the id in its branch's name lets the board mark it superseded (the operator, CO-Q146, 3 Dec 2026 20:34 and 20:41).*
-10. **The lead delegates every edit and never inflates scope (the `widens:` label).** *Why: you will answer most questions with `yes`, so the lead's recommendation is in practice the decision; the lead must recommend small and label the rest. A go relayed with the lead's own conditions added had to be repeated by you.*
+10. **The lead delegates every edit, never inflates scope (the `widens:` label), and is the gate, not the pipe, between seats.** *Why:*
+    - *you will answer most questions with `yes`, so the lead's recommendation is in practice the decision; the lead must recommend small and label the rest. A go relayed with the lead's own conditions added had to be repeated by you;*
+    - *on 3 and 4 Dec 2026, seats' direct exchanges took minutes, while the lead's relays duplicated them, and one relay cited a question's ID without its words, in place of a go on a release. The lead's gates (merges, gos, the ledger) caught what the seats' direct work didn't (the relay review, PM-Q60).*
 11. **The wiki is dated history.** *Why:*
     - *the lead's context is lost at compaction, at a restart, or when a new lead takes over; the wiki is what survives, and undated claims rot without anyone noticing;*
     - *from 19 to 23 Nov 2026 the lead carried state in handoffs and check-outs while the wiki gained almost nothing; only the weekly lint found the four-day gap, so decisions are now written in the turn they are made, and the status shows the wiki's age (AW-Q182).*
