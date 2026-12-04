@@ -8,8 +8,11 @@
 // pane), and removes criticality-colours.ts, now part of it; and draft.ts, the
 // /draft command, unattended.ts, the unattended-window commands, ledger.ts
 // (the session ledger's start and stop lines), refresh.ts (the /refresh
-// command) and beep.ts (/beep-from and /mute), for the main session only too. It also copies
-// the prompt templates in
+// command), beep.ts (/beep-from and /mute) and clipboard-check.ts (a warning at
+// start when pi lacks the FreeBSD clipboard patch), for the main session only
+// too.
+//
+// It also copies the prompt templates in
 // tools/prompts/ (e.g. /open-questions) into ~/.pi/agent/prompts/, and the
 // layout guideline, docs/writing.md's section between its two markers, into
 // ~/.pi/agent/AGENTS.md, Pi's global context file (rules.md rule 17): the
@@ -45,7 +48,7 @@ const draft = join(agent, "extensions", "draft.ts");
 copyFileSync(join(dirname(fileURLToPath(import.meta.url)), "draft.ts"), draft);
 const unattended = join(agent, "extensions", "unattended.ts");
 copyFileSync(join(dirname(fileURLToPath(import.meta.url)), "unattended.ts"), unattended);
-const mainOnly = ["ledger.ts", "refresh.ts", "beep.ts"].map((name) => {
+const mainOnly = ["ledger.ts", "refresh.ts", "beep.ts", "clipboard-check.ts"].map((name) => {
 	const path = join(agent, "extensions", name);
 	copyFileSync(join(dirname(fileURLToPath(import.meta.url)), name), path);
 	return path;
