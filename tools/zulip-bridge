@@ -5,7 +5,9 @@
 # - outbound: each message team.sh left in spool/<target>/out for a seat
 #   listed in tools/remote is posted to the channel, topic = the target, by
 #   the sending seat's own bot; one that can't be posted for TEAM_WAIT seconds
-#   moves to spool/<target>/failed, its reason first.
+#   (at once, when this host has no bot for the sender) moves to
+#   spool/<target>/failed, its reason first, and the sender is told in its
+#   own pane through the local team.sh (task 254, PM-Q60).
 # - inbound: a message in the channel whose topic names a seat of this host
 #   (or lead, when the lead is here) is typed into that seat's pane through the
 #   local team.sh, as "<seat>@<where>, via Zulip, hh:mm: <text>" when a team
@@ -181,6 +183,10 @@ outbound() {
         { echo "not posted for ${age}s: $(printf '%s' "$r" | tr '\n' ' ' | cut -c1-200)"; cat "$f"; } > "$d/failed/${f##*/}"
         rm -f "$f"
         say "FAILED ${f#"$spool"/}: $r"
+        # The sender hears of it, so a failure is never silent (task 254).
+        _why=$(printf '%s' "$r" | tr '\n' ' ' | cut -c1-200)
+        sh "$team_sh" send "$from" "bridge: your message to $topic was not posted ($_why). It is in $d/failed/${f##*/}: send it through the lead until this is fixed." > /dev/null 2>&1 ||
+          say "the failure of ${f##*/} could not be sent to $from"
       fi
     done
     sleep 3
