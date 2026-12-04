@@ -5,7 +5,10 @@ With seats on more than one host, `team.sh send`, `go` and `report` keep working
 ## How a message travels
 
 1. **`team.sh` hands it off.** The target is listed in `tools/remote` as `name<TAB>where` (`where`: the session it runs in; `lead` may be listed too). `team.sh` writes the message to `spool/<target>/out/`, its first line `from=<sender>`, and starts no deliverer.
-2. **The sender's bridge posts it** to the channel. The topic is the target's name, posted by the sending seat's own bot. If a message can't be posted for `TEAM_WAIT` seconds, or at once when the host has no bot for the sender, it moves to `spool/<target>/failed/`, its reason first. The bridge then tells the sender in its own pane, through the local `team.sh send`, and `team.sh status` lists it as `FAILED`.
+2. **The sender's bridge posts it** to the channel. The topic is the target's name, posted by the sending seat's own bot. A message that can't be posted fails:
+    - **When:** after `TEAM_WAIT` seconds, or at once when the host has no bot for the sender. It moves to `spool/<target>/failed/`, its reason first.
+    - **The sender is told:** the bridge sends it a notice, in its own pane, through the local `team.sh send`, when it is a seat of that host. A notice that can't be sent is written to the bridge's log.
+    - **`team.sh status`** lists it as `FAILED`.
 3. **The target's bridge types it,** through its own `team.sh send` (or `report`, for the lead), as `<seat>@<where>, via Zulip, hh:mm: <text>`.
 
 `team.sh status` lists each message waiting in an outbox as `VIA BRIDGE`, and says `NO BRIDGE` when none runs.

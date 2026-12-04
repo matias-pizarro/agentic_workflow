@@ -6,8 +6,9 @@
 #   listed in tools/remote is posted to the channel, topic = the target, by
 #   the sending seat's own bot; one that can't be posted for TEAM_WAIT seconds
 #   (at once, when this host has no bot for the sender) moves to
-#   spool/<target>/failed, its reason first, and the sender is told in its
-#   own pane through the local team.sh (task 254, PM-Q60).
+#   spool/<target>/failed, its reason first; the bridge then sends the
+#   sender, when it is a seat of this host, a notice through the local
+#   team.sh, and logs it when that fails (task 254, PM-Q60).
 # - inbound: a message in the channel whose topic names a seat of this host
 #   (or lead, when the lead is here) is typed into that seat's pane through the
 #   local team.sh, as "<seat>@<where>, via Zulip, hh:mm: <text>" when a team
@@ -183,10 +184,15 @@ outbound() {
         { echo "not posted for ${age}s: $(printf '%s' "$r" | tr '\n' ' ' | cut -c1-200)"; cat "$f"; } > "$d/failed/${f##*/}"
         rm -f "$f"
         say "FAILED ${f#"$spool"/}: $r"
-        # The sender hears of it, so a failure is never silent (task 254).
-        _why=$(printf '%s' "$r" | tr '\n' ' ' | cut -c1-200)
-        sh "$team_sh" send "$from" "bridge: your message to $topic was not posted ($_why). It is in $d/failed/${f##*/}: send it through the lead until this is fixed." > /dev/null 2>&1 ||
-          say "the failure of ${f##*/} could not be sent to $from"
+        # The bridge tries to tell the sender, a seat of this host only, so a
+        # notice never goes back out (task 254, CO-Q176). The reason is the
+        # bridge's own words; Zulip's text stays in the failed file (CO-Q177).
+        if bot_field "$from" 1 > /dev/null; then _why="not posted within ${wait_max}s"; else _why="this host has no Zulip bot for $from"; fi
+        if ! _err=$( (local_seat "$from") 2>&1); then
+          say "$from not told of ${f##*/}: not a seat of this host${_err:+ ($_err)}"
+        elif ! _err=$(sh "$team_sh" send "$from" "bridge: your message to $topic was not posted: $_why. It is in $d/failed/${f##*/}" 2>&1 > /dev/null); then
+          say "$from not told of ${f##*/}: ${_err:-team.sh refused it}"
+        fi
       fi
     done
     sleep 3
