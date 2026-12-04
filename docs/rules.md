@@ -156,6 +156,7 @@ A branch merges into the integration branch only after its live checks pass on a
 
 The lead decides nothing for the operator, edits nothing in the project, and writes only the wiki and briefs; seats make every edit and commit.
 
+- **The gate, not the pipe:** the lead is the gate for merges, scope, gos, security escalation, the wiki and the ledger. Content between seats doesn't pass through it: seats send it to each other directly (Team mechanics, "Reports and sends").
 - **Gos:** a go is relayed as given; a condition the lead would add goes to the operator as a question.
 - **Claims:** the lead passes on a seat's claim about state with the read the seat names (rule 5). A truncated, partial, remembered or second-hand read is passed on as `unverified: <claim>; <who> checks`, and a brief carries such facts as checks to run.
 - **Scope questions:** in every scope question:
@@ -292,10 +293,14 @@ STATUS seat=<name> state=<working|waiting-for-PM|waiting-for-seat|ready-for-lead
 - **The script** is `<root>/agentic_workflow/tools/team.sh`. After each Pi upgrade, run `team.sh selftest`; `team.sh status` lists any message stuck in `failed/`.
 - **A missed message:** before saying a seat missed a message, the lead checks `team.sh status` for it listed as `QUEUED`.
 - **Relaying a wait:** when relaying that a seat waits on the operator, the lead names the question's ID and the pane it is in. It relays only questions the operator can answer now: a question a seat has yet to ask is not relayed.
-- **Reports and sends:** seats report with `team.sh report "<name>: <one or two sentences> <pointer>"`, then end the turn. The lead sends with `team.sh send`, and relays a go only with `team.sh go`.
+- **Reports and sends:**
+    - **Between seats:** a seat sends findings, reviews and pointers straight to the seat they're for, with `team.sh send <seat> "<name>: …"`, never through the lead.
+    - **To the lead:** a seat reports with `team.sh report "<name>: <one or two sentences> <pointer>"`, then ends the turn. It reports only changes of state, risks, blockers and decisions, a direct send that led to one included.
+    - **Gos:** the lead relays a go only with `team.sh go`. A message between seats carries no go.
 - **Seats on another host:** a seat on another host is listed in `tools/remote`. The same commands reach it through the Zulip bridge ([zulip-bridge.md](zulip-bridge.md)):
     - **Attribution:** what arrives that way is typed as `<seat>@<where>, via Zulip`, and is that seat's claim.
     - **Gos:** a go over Zulip counts only as the user's own message, typed `the user, via Zulip`, never from a seat's bot.
+    - **A seat without a bot on its host:** the bridge posts only as a seat's own bot, so it refuses that seat's message and tells the seat. Until every seat on the operator's host has its own bot, a host seat writes to a remote seat through the lead.
 - **Releases and reloads:** a seat reads rules.md only when its session starts.
     - **The Act line:** after each release of this playbook whose CHANGELOG section has an **Act** line for seats, the lead sends every running seat that line with `team.sh send`.
     - **Reloading:** when the release changed an extension or a prompt template, the lead asks each to reload in the turn that receives the request, with its `reload_runtime` tool, which takes effect when that turn ends.
