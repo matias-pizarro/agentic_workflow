@@ -7,7 +7,7 @@ Text agents write for people shows its structure at a first glance, before anyon
 - `install.mjs` also sets pi-subagents' `subagents.defaultInheritGlobalContext`, so workers and subagents get it too.
 - Pi takes one context file per directory. An `AGENTS.override.md`, `AGENTS.MD`, `CLAUDE.md` or `CLAUDE.MD` in `~/.pi/agent` would hide `AGENTS.md`, and `install.mjs` warns if it finds one.
 
-**Keep it short:** it costs its length on every request, about 700 tokens since 5 Dec 2026 (the operator, CO-Q51, 1 Dec 2026 19:34). The example below the markers stays here only.
+**Keep it short:** the block sits in every agent's system prompt, so all of it, about 700 tokens since 5 Dec 2026, is sent to the model with each turn of every session, worker and subagent, and each word added there is paid for on every turn (the operator, CO-Q51, 1 Dec 2026 19:34). The example below the markers stays here only.
 
 <!-- agentic_workflow:writing:start -->
 ## Layout of what you write
