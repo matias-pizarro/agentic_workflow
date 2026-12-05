@@ -724,6 +724,7 @@ refresh_run() { # seat words source
   if [ "$seat" = lead ]; then
     # A jail with security.bsd.unprivileged_proc_debug=0 hides a process's
     # directory from tmux, so pane_current_path is empty there (task 288).
+    # The lead's pi never changes directory, so its start path is its own.
     cwd=$(tmux display -p -t "$pane" '#{?pane_current_path,#{pane_current_path},#{pane_start_path}}' 2> /dev/null) && [ -n "$cwd" ] ||
       refresh_end refresh-failed "respawn: the lead pane's directory cannot be read" "failed: respawn: the lead pane's directory cannot be read; old session $old_id kept"
     cmd="bash -ic $(q "TEAM_ROLE=lead $(pi_line lead "$new_id" "$name" "$task"); exec bash")"
