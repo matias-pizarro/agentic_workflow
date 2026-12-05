@@ -1,0 +1,98 @@
+#!/usr/bin/env node
+// diff-page <repo> <base> <head> <title> <out.md> [<path>...]: write a
+// Markdown page of every change between two commits, each changed passage as
+// it read before and as it reads after, under its file's name. It is the
+// page docs/writing.md's item 10 asks for whenever a change is shown to the
+// operator (task 277; task 278, CO-Q190, the user, 5 Dec 2026 09:34). Render
+// it with md-html.
+//
+// Markdown files are prose: each line is quoted, its leading spaces dropped
+// so the quote is not read as a code block. Every other file is code: its
+// lines go in a fenced block, indentation kept and nothing rendered.
+//
+// Exit 1 if git fails or the page cannot be written, 2 on bad usage.
+"use strict";
+const fs = require("node:fs");
+const { execFileSync } = require("node:child_process");
+
+const usage = "usage: diff-page <repo> <base> <head> <title> <out.md> [<path>...]";
+const argumentsGiven = process.argv.slice(2);
+if (argumentsGiven.length < 5) {
+	console.error(usage);
+	process.exit(2);
+}
+const [repo, base, head, title, outputFile, ...paths] = argumentsGiven;
+
+let diff;
+try {
+	diff = execFileSync(
+		"git",
+		["-C", repo, "-c", "core.quotePath=false", "diff", "-U0", "--no-color", base, head, "--", ...paths],
+		{ encoding: "utf8", maxBuffer: 64 * 1024 * 1024 },
+	);
+} catch (error) {
+	console.error(`diff-page: git diff failed: ${error.message}`);
+	process.exit(1);
+}
+
+const proseExtensions = [".md", ".markdown"];
+const isProse = (fileName) => proseExtensions.some((extension) => fileName.toLowerCase().endsWith(extension));
+
+// A fence longer than any run of backticks in the lines, so none closes it.
+function fenceFor(lines) {
+	let longestRun = 0;
+	for (const line of lines) for (const run of line.match(/`+/g) ?? []) longestRun = Math.max(longestRun, run.length);
+	return "`".repeat(Math.max(3, longestRun + 1));
+}
+
+const page = [`# ${title}`, "", `Every changed line between \`${base}\` and \`${head}\`, as it read before and as it reads after.`, ""];
+let fileName = null;
+let removedLines = [];
+let addedLines = [];
+// True between a file's "diff --git" line and its first hunk, where "--- "
+// and "+++ " name the file; after it they are changed lines.
+let inFileHeader = false;
+
+function writeChange() {
+	if (!removedLines.length && !addedLines.length) return;
+	page.push("---", "", `**${fileName}**`, "");
+	for (const [label, lines] of [["Before", removedLines], ["After", addedLines]]) {
+		page.push(`*${label}:*`, "");
+		if (!lines.length) page.push("> (nothing)");
+		else if (isProse(fileName)) for (const line of lines) page.push(`> ${line.trim() || "&nbsp;"}`, ">");
+		else {
+			const fence = fenceFor(lines);
+			page.push(fence, ...lines, fence);
+		}
+		page.push("");
+	}
+	removedLines = [];
+	addedLines = [];
+}
+
+for (const line of diff.split("\n")) {
+	if (line.startsWith("diff --git ")) {
+		writeChange();
+		fileName = line.slice(line.lastIndexOf(" b/") + 3);
+		inFileHeader = true;
+	} else if (inFileHeader && (line.startsWith("+++ ") || line.startsWith("--- "))) {
+		const named = line.slice(4);
+		if (named !== "/dev/null") fileName = named.replace(/^[ab]\//, "");
+	} else if (inFileHeader && line.startsWith("Binary files ")) {
+		page.push("---", "", `**${fileName}**`, "", "A binary file changed.", "");
+	} else if (line.startsWith("@@")) {
+		writeChange();
+		inFileHeader = false;
+	} else if (inFileHeader) continue;
+	else if (line.startsWith("-")) removedLines.push(line.slice(1));
+	else if (line.startsWith("+")) addedLines.push(line.slice(1));
+}
+writeChange();
+
+try {
+	fs.writeFileSync(outputFile, page.join("\n") + "\n");
+} catch (error) {
+	console.error(`diff-page: cannot write ${outputFile}: ${error.message}`);
+	process.exit(1);
+}
+console.log(outputFile);
