@@ -17,8 +17,9 @@
 // every team host). Raw HTML in the Markdown is shown as text and only http,
 // https, mailto and relative links are kept, so a page carries no script an
 // agent wrote (rules.md rule 3). Mermaid blocks are drawn in the browser by
-// Mermaid 12.3.0 from jsDelivr, as tools/mermaid.html does; a page without
-// one loads nothing.
+// Mermaid 12.3.0's single-file build from jsDelivr, as tools/mermaid.html
+// does, checked against the hash of npm's copy: a changed file draws nothing.
+// A page without a diagram loads nothing.
 //
 // It prints each page's full path on its own line. Exit 1 if a file cannot be
 // read or written, 2 on bad usage or a file not named .md or .markdown.
@@ -95,8 +96,10 @@ function placeUrl(url, dir) {
 	}
 }
 
-const MERMAID = `<script type="module">
-  import mermaid from "https://cdn.jsdelivr.net/npm/mermaid@12.3.0/dist/mermaid.esm.min.mjs";
+// The hash is of dist/mermaid.min.js in npm's mermaid-12.3.0.tgz; keep it equal
+// to tools/mermaid.html's.
+const MERMAID = `<script src="https://cdn.jsdelivr.net/npm/mermaid@12.3.0/dist/mermaid.min.js" integrity="sha384-HHW54r639fK42Ip0coGF3mz8oSiGn0eEoWNTLs75X7H63pLSDBa0Tqs0RwGmLlXE" crossorigin="anonymous"></script>
+<script>
   const dark = window.matchMedia("(prefers-color-scheme: dark)").matches;
   mermaid.initialize({ startOnLoad: true, theme: dark ? "dark" : "default", securityLevel: "strict" });
 </script>`;
