@@ -722,7 +722,9 @@ refresh_run() { # seat words source
   pane=$(seat_pane "$seat") && [ -n "$pane" ] ||
     refresh_end refresh-failed "respawn: the pane cannot be found" "failed: respawn: $seat's pane cannot be found or read; the registry names the new session $new_id: team.sh revive $seat"
   if [ "$seat" = lead ]; then
-    cwd=$(tmux display -p -t "$pane" '#{pane_current_path}' 2> /dev/null) && [ -n "$cwd" ] ||
+    # A jail with security.bsd.unprivileged_proc_debug=0 hides a process's
+    # directory from tmux, so pane_current_path is empty there (task 288).
+    cwd=$(tmux display -p -t "$pane" '#{?pane_current_path,#{pane_current_path},#{pane_start_path}}' 2> /dev/null) && [ -n "$cwd" ] ||
       refresh_end refresh-failed "respawn: the lead pane's directory cannot be read" "failed: respawn: the lead pane's directory cannot be read; old session $old_id kept"
     cmd="bash -ic $(q "TEAM_ROLE=lead $(pi_line lead "$new_id" "$name" "$task"); exec bash")"
   else
