@@ -2,6 +2,18 @@
 
 Every release of this repo, newest first, in the [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) format. Versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as `README.md` defines it for this repo: a major release asks a project to act, and its entries say how.
 
+## [2.36.0] - 2026-12-05
+
+### Changed
+
+- `docs/writing.md`, the block `install.mjs` copies into every agent's `AGENTS.md`:
+    - **Names in code** (task 275; CS-Q251, CS-Q252, the operator, 5 Dec): variables, parameters, functions, files and environment variables are named in whole words; abbreviations every reader knows count as whole words; single letters only for a numeric loop counter;
+    - **item 10, changes as before and after** (task 277; CO-Q189, the operator, 5 Dec 09:34): a change shown to the operator is a page of each changed passage as it read before and as it reads after, never patch text.
+- rules.md, rule 0: every change to an agent prompt, rule, skill or guideline is written with the `writing-for-agents` skill (task 275); index.md gives its reason.
+- **Act:**
+    - the lead: install, at the commit the operator named;
+    - every seat: reload (a changed `AGENTS.md`), and read rule 0 and `docs/writing.md`'s "Names in code" and item 10 again.
+
 ## [2.35.0] - 2026-12-04
 
 ### Added
