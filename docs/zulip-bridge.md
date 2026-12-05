@@ -52,4 +52,3 @@ These are heimdall's conditions (D1, D2 and PM-Q25's five).
 ## Not covered
 
 - **Bots and the channel:** postmaster makes them, with the user.
-- **Seat state on the shared volume:** that comes later (`.scratch/coach/one-lead-cross-host.md`). Until then, the board shows only the seats of its own host.

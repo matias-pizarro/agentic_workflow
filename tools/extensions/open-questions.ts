@@ -42,6 +42,11 @@
 //   - for team.sh status: @status-line, the whole line (CS-Q164).
 // - At the end of every turn, the window carries @ctx, the context window's
 //   percentage in use, when pi knows it.
+// - When TEAM_STATUS_DIR names a folder (/shared/<project>/team/status), the
+//   end of each turn with a STATUS line also writes <folder>/<seat>, one JSON
+//   object of that line's fields, @ctx and the time, for the board on the
+//   operator's host (task 256; CO-Q173, the user, 4 Dec 2026 16:09). A
+//   failed write is noticed in the pane.
 // - While the agent works, its window carries the tmux option @working, which
 //   the tab format in tmux.conf shows as ⚡ after the name (the user, 16 Nov).
 // - At the end of each turn, each new "❓ <ID>" of the reply (an -Q ID, as
@@ -57,7 +62,7 @@
 //   or the operator says so (RT3-Q5): it ends the turn, then runs
 //   /reload-runtime once the agent has settled (pi docs, extensions.md).
 import { spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, readFileSync, realpathSync, rmSync, statSync, writeFileSync, appendFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, realpathSync, renameSync, rmSync, statSync, writeFileSync, appendFileSync } from "node:fs";
 import { dirname, isAbsolute, join, resolve } from "node:path";
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
 
@@ -114,6 +119,42 @@ function publish(s: NonNullable<ReturnType<typeof statusOf>>) {
 		if (value === undefined) setWindowOption(["-u"], option);
 		// A line tmux refuses leaves no older one behind: status then reads the screen.
 		else if (!setWindowOption([], option, value) && option === "@status-line") setWindowOption(["-u"], option);
+	}
+}
+
+// The status file's content (task 256): the STATUS line's fields, the context
+// percentage ("" when unknown) and the time.
+export function statusRecord(s: NonNullable<ReturnType<typeof statusOf>>, contextPercent: number | undefined, at: Date): string {
+	const record = {
+		state: s.state,
+		for: s.for ?? "",
+		open: s.open,
+		worst: s.worst ?? "",
+		ask: s.ask ?? "",
+		ctx: typeof contextPercent === "number" ? contextPercent.toFixed(1) : "",
+		at: at.toISOString(),
+	};
+	return `${JSON.stringify(record)}\n`;
+}
+
+// Write <TEAM_STATUS_DIR>/<seat> through a file beside it, so a reader never
+// sees half of it. A sentence for the pane when it fails; nothing without the
+// variable.
+function writeStatusFile(s: NonNullable<ReturnType<typeof statusOf>>, contextPercent: number | undefined): string | undefined {
+	const folder = process.env.TEAM_STATUS_DIR;
+	if (!folder) return undefined;
+	const pane = process.env.TMUX_PANE;
+	const seat = pane ? tmuxOut(["display", "-p", "-t", pane, "#{window_name}"]) : undefined;
+	if (!seat || seat.includes("/")) return `status file not written: this pane's tmux window name cannot be read or holds a /`;
+	const target = join(folder, seat);
+	const partial = join(folder, `.${seat}.${process.pid}`);
+	try {
+		writeFileSync(partial, statusRecord(s, contextPercent, new Date()));
+		renameSync(partial, target);
+		return undefined;
+	} catch (error) {
+		rmSync(partial, { force: true });
+		return `status file not written: ${target}: ${(error as Error).message}`;
 	}
 }
 
@@ -466,6 +507,8 @@ export default function openQuestions(pi: ExtensionAPI) {
 			if (fields) publish(fields);
 			const ctxPercent = ctx.getContextUsage()?.percent;
 			if (typeof ctxPercent === "number") setWindowOption([], "@ctx", ctxPercent.toFixed(1));
+			const statusNotice = fields ? writeStatusFile(fields, ctxPercent ?? undefined) : undefined;
+			if (statusNotice && ctx.hasUI) ctx.ui.notify(statusNotice, "warning");
 			const tab = tabFor(reply);
 			if (tab) colourTab(tab);
 			const open = openFor(reply);
