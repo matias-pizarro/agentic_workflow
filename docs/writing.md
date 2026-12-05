@@ -1,13 +1,13 @@
-# Writing: layout that shows structure
+# Writing: layout that shows structure, names that say what they hold
 
-Text agents write for people shows its structure at a first glance, before anyone reads a word. Rule 17 of [rules.md](rules.md) points here.
+Text agents write for people shows its structure at a first glance, before anyone reads a word, and the code they write names each thing in whole words. Rule 17 of [rules.md](rules.md) points here.
 
 **How agents see it:** the section between the two markers below is copied by `tools/extensions/install.mjs` into Pi's global context file, `~/.pi/agent/AGENTS.md`.
 - Pi puts that file in every session's system prompt.
 - `install.mjs` also sets pi-subagents' `subagents.defaultInheritGlobalContext`, so workers and subagents get it too.
 - Pi takes one context file per directory. An `AGENTS.override.md`, `AGENTS.MD`, `CLAUDE.md` or `CLAUDE.MD` in `~/.pi/agent` would hide `AGENTS.md`, and `install.mjs` warns if it finds one.
 
-**Keep it short:** it costs its length on every request, about 500 tokens today (the operator, CO-Q51, 1 Dec 2026 19:34). The example below the markers stays here only.
+**Keep it short:** it costs its length on every request, about 600 tokens since 5 Dec 2026 (the operator, CO-Q51, 1 Dec 2026 19:34). The example below the markers stays here only.
 
 <!-- agentic_workflow:writing:start -->
 ## Layout of what you write
@@ -29,6 +29,16 @@ Text agents write for people shows its structure at a first glance, before anyon
 7. **Tables for comparisons.** Items compared on the same two or more attributes (options against effort and impact, files against state) form a table.
 8. **Code formatting for what is typed.** Names, paths and identifiers go in `code`. Each command to run goes in its own block, so it can be copied whole.
 9. **No walls.** No paragraph, bullet or table cell runs past about five lines on screen. Split it, or move the detail into a sub-list.
+
+## Names in code
+
+**Applies to:** every script, function, command line and code block you write, in a file or in a doc, and every environment variable you introduce.
+
+**Spell names out:** name each variable, parameter, function and file for what it holds or does, in whole words: `machine`, `backup_dir`, `key_dir`, `server`, `remove_worktree`. Abbreviations every reader knows (`dir`, `id`, `tmp`, `url`) count as whole words.
+
+**Single letters** are for a numeric loop counter (`i`, `j`) alone.
+
+**The test:** a reader shown one line alone knows what each name in it holds.
 <!-- agentic_workflow:writing:end -->
 
 ## Example

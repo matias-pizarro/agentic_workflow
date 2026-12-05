@@ -141,7 +141,8 @@ You may type into any agent's pane. A go given there counts; the agent quotes yo
 
 0. **The rules override broader skill defaults; each brief names its skills by path.** *Why:*
     - *the installed skills were written for other teams; some fix every finding, run reviews regardless of tier, or act on retro proposals without asking;*
-    - *a user-invoked skill is hidden from the agent: until 11 Nov 2026 no seat used `to-spec` or `to-tickets`, since no brief named them.*
+    - *a user-invoked skill is hidden from the agent: until 11 Nov 2026 no seat used `to-spec` or `to-tickets`, since no brief named them;*
+    - *text agents read is paid for on every turn they read it, and without a method it gathers restatements and stale layers: you chose `writing-for-agents` as that method (CS-Q251, CS-Q252, 5 Dec 2026).*
 1. **You choose each work item's ceremony tier, before it is written; an agent sets the tier of a work item it creates, for review.** *Why: left alone, the full ceremony becomes everyone's habit, and a 15-command job gets two tickets and 22 review rounds.*
 2. **Live run first, on an expendable host; no fakes where a live test is practical.** *Why: on install-pi the first real run found, in minutes, the one gap six review rounds had missed; and a test against invented tool output passed a check that then rejected a working host.*
 3. **Every sandbox and agent is assumed compromised.** *Why:*

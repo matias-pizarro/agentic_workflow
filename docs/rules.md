@@ -16,6 +16,7 @@ Where a skill prescribes broader or automatic action than these rules (fixing ev
 - **`grill-with-docs`:** its questions carry the seat's ID prefix (rule 4), and its glossary and ADR changes go through Docs and Architecture (rule 16).
 - **`pr`:** shapes each ready report (rule 9).
 - **`retro`:** runs each retro (rule 12).
+- **`writing-for-agents`:** every change to an agent prompt, rule, skill or guideline (this playbook, an `AGENTS.md`, a prompt template, a brief's standing instructions) is written with it.
 
 ### 1. Tier
 
