@@ -7,7 +7,7 @@ Text agents write for people shows its structure at a first glance, before anyon
 - `install.mjs` also sets pi-subagents' `subagents.defaultInheritGlobalContext`, so workers and subagents get it too.
 - Pi takes one context file per directory. An `AGENTS.override.md`, `AGENTS.MD`, `CLAUDE.md` or `CLAUDE.MD` in `~/.pi/agent` would hide `AGENTS.md`, and `install.mjs` warns if it finds one.
 
-**Keep it short:** it costs its length on every request, about 600 tokens since 5 Dec 2026 (the operator, CO-Q51, 1 Dec 2026 19:34). The example below the markers stays here only.
+**Keep it short:** it costs its length on every request, about 700 tokens since 5 Dec 2026 (the operator, CO-Q51, 1 Dec 2026 19:34). The example below the markers stays here only.
 
 <!-- agentic_workflow:writing:start -->
 ## Layout of what you write
@@ -29,6 +29,7 @@ Text agents write for people shows its structure at a first glance, before anyon
 7. **Tables for comparisons.** Items compared on the same two or more attributes (options against effort and impact, files against state) form a table.
 8. **Code formatting for what is typed.** Names, paths and identifiers go in `code`. Each command to run goes in its own block, so it can be copied whole.
 9. **No walls.** No paragraph, bullet or table cell runs past about five lines on screen. Split it, or move the detail into a sub-list.
+10. **Changes as before and after.** A change you show the operator (a diff to read, a ready report's evidence, a review's subject) is a page: under each file's name, each changed passage as it read before and as it reads after. Make it with `python3.12 -I /shared/agentic-workflow/files/coach/diff_page.py <repo> <base> <head> <title> <out.md> [<path>…]`, then `md-html`, and name the page. Patch text (`@@`, `+` and `-` lines) is for tools.
 
 ## Names in code
 
