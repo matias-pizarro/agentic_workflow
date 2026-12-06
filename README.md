@@ -162,10 +162,20 @@ It also installs, for the main session only, `tools/extensions/beep.ts`: an audi
 - **Where the switch lives:** in tmux options, the global option `@beep-all`, and `@beep` on a seat's window, which overrides it.
     - Everything starts muted, and a tmux server restart mutes everything again.
     - `all` clears every seat's own setting.
+- **Seats on another host:** a seat that `tools/remote` lists, without a window here, is switched by the global option `@beep-<seat>`. The board plays its signal (below).
 - **A failed turn:** a turn that ends aborted or in error marks the seat blocked, until its next STATUS line (RT4-Q3):
     - its window's `@state` becomes `blocked`;
     - its `@ask` says "turn failed: <error>; re-send your message";
     - its tab and its board row turn red, and the signal plays unless the seat is muted.
+
+### Seats on another host, on the board
+
+When `TEAM_STATUS_DIR` names the shared volume's status folder, `/shared/<project>/team/status`:
+
+- **In each seat's session:** `open-questions.ts` writes `<folder>/<seat>` at the end of each turn with a STATUS line: one JSON object of the line's fields, `@ctx` and the time.
+- **On the board's host:** `board.mjs` (the variable in its environment or `board.conf`) shows each seat `tools/remote` lists as `<seat>@<where>`, from its file.
+    - A file older than 10 minutes shows as stale; an absent or unreadable one as `?`.
+    - A remote seat newly `waiting-for-PM` plays the signal, unless it is muted.
 
 ### The session ledger
 
