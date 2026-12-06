@@ -1,0 +1,21 @@
+{
+  "comment": "Claude Code Read deny rules for the secrets' paths (task 300; HM-Q87 (c), CS-Q265), read against src infra/SECURITY.md's inventory by heimdall (/shared/agentic-workflow/files/heimdall/t300-read-deny-view.md). install.mjs adds each to permissions.deny in ~/.claude/settings.json. They keep an @-named file out of a turn, and refuse Claude Code's own Read; a claude-bridge seat's own reads go through Pi's tools, which they don't cover (CO-Q205 (a)). A pattern without // or ~/ is relative to the working directory.",
+  "deny": [
+    "Read(~/.ssh/**)",
+    "Read(~/.config/sandbox/**)",
+    "Read(~/.config/sandbox-rw/**)",
+    "Read(~/.config/to-sandbox/**)",
+    "Read(~/.config/zulip-bridge/**)",
+    "Read(~/.config/rclone/**)",
+    "Read(~/.config/chromium/**)",
+    "Read(~/.config/chromium-headless/**)",
+    "Read(~/.local/state/**)",
+    "Read(~/.local/share/*/wireguard/**)",
+    "Read(~/.claude/.credentials.json)",
+    "Read(//sandbox/credentials/**)",
+    "Read(//agents/users/*/credentials/**)",
+    "Read(//**/*.key)",
+    "Read(//**/*.token)",
+    "Read(//**/auth.json)"
+  ]
+}
