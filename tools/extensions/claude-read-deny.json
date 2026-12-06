@@ -12,8 +12,6 @@
     "Read(~/.local/state/**)",
     "Read(~/.local/share/*/wireguard/**)",
     "Read(~/.claude/.credentials.json)",
-    "Read(~/.codex/auth.json)",
-    "Read(~/.pi/agent/auth.json)",
     "Read(//sandbox/credentials/**)",
     "Read(//agents/users/*/credentials/**)",
     "Read(//**/*.key)",
