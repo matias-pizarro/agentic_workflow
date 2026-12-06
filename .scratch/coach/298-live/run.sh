@@ -20,11 +20,13 @@ mkdir -p "$run/root/gamma" "$run/tools" "$run/state"
 fails=0
 ok() { echo "ok   $*"; }
 bad() { echo "FAIL $*"; fails=$((fails + 1)); }
-waitfor() { _seconds=$1; shift; _count=0; while [ "$_count" -lt "$_seconds" ]; do "$@" && return 0; sleep 1; _count=$((_count + 1)); done; return 1; }
+waitfor() { _seconds=$1; shift; attempt=0; while [ "$attempt" -lt "$_seconds" ]; do "$@" && return 0; sleep 1; attempt=$((attempt + 1)); done; return 1; }
 site=https://zulip.dkl.cat
 coach_key=$HOME/.config/zulip-bridge/coach.key
 librarian_key=$HOME/.config/zulip-bridge/librarian.key
-server=bt-298
+# A tmux server of this run's own, removed when the run ends, however it ends.
+server=bt-298-$$
+trap 'tmux -L "$server" kill-server 2> /dev/null' EXIT
 
 printf '%s\n' "site=$site" channel=sandbox-host-1-1 where=bt-sbx user_id=8 lead_bot=lead reader=bt-beta \
   "bot=lead coach-bot@zulip.dkl.cat 13 -" "bot=bt-beta librarian-bot@zulip.dkl.cat 15 $librarian_key" \
@@ -56,6 +58,5 @@ post_as_lead bt-beta "task 298 live run: reply with only OK"
 if waitfor 60 grep -q "delivered to bt-beta" "$run/bridge.log"; then ok "a message after the verb was delivered to bt-beta"; else bad "the message after the verb was not delivered"; fi
 tmux -L "$server" capture-pane -p -J -t b:bt-beta | grep -qF "task 298 live run" && ok "... and typed in bt-beta's pane" || bad "... not in bt-beta's pane"
 
-tmux -L "$server" kill-server 2> /dev/null
 echo "run dir: $run"
 [ "$fails" -eq 0 ] && echo "live run passed" || { echo "live run: $fails failed"; exit 1; }

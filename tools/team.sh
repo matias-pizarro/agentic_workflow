@@ -229,9 +229,9 @@ remote_of() { # target (lead or to-<name>)
 }
 
 # Hand a remote target's message to the bridge's outbox.
-outbox() { # target text where
-  from=lead
-  [ "${TEAM_ROLE:-}" = lead ] || from=$(reporter "$2")
+outbox() { # target text where [sender]
+  from=${4:-lead}
+  [ -n "${4:-}" ] || [ "${TEAM_ROLE:-}" = lead ] || from=$(reporter "$2")
   [ -n "$from" ] || die "no sender: run from a seat's window, or start the text with \"<name>: \""
   d=$spool/$1
   mkdir -p "$d/out" "$d/failed"
@@ -602,9 +602,10 @@ refresh_end() { # event detail report
 # log (RF-Q20).
 refresh_report() { # text
   t="refresh $seat: $1${ledger_err:+; $ledger_err}"
-  # The run has no pane of its own (tmux run-shell): a lead on another host
-  # gets the report from the refreshed seat, named by its pane (task 298).
-  (TMUX_PANE=$(seat_pane "$seat" 2> /dev/null) enqueue lead "$t") > /dev/null 2>&1 || log "report for the lead NOT QUEUED: $t"
+  # The run has no pane of its own (tmux run-shell), so a lead on another host
+  # gets the report from the refreshed seat, named outright (task 298).
+  (w=$(remote_of lead) && if [ -n "$w" ]; then outbox lead "$t" "$w" "$seat"; else enqueue lead "$t"; fi) > /dev/null 2>&1 ||
+    log "report for the lead NOT QUEUED: $t"
 }
 
 # The run's EXIT trap: an end that did not go through refresh_end (a failed
@@ -1036,12 +1037,6 @@ outbox_holds() { # target first-line text
   done
   return 1
 }
-outbox_starts() { # target first-line text-start
-  for f in "$spool/$1"/out/*; do
-    [ -f "$f" ] && [ "$(head -1 "$f")" = "$2" ] && tail -n +2 "$f" | grep -qF -- "$3" && return 0
-  done
-  return 1
-}
 no_queue() { ! ls "$spool/$1/q" 2> /dev/null | grep -q . && [ ! -e "$spool/$1/deliver.lock" ]; }
 status_says_bridge() { sh "$self" status 2> /dev/null | grep -F "$1" | grep -qF "$2"; }
 
@@ -1186,7 +1181,7 @@ BOX
   TEAM_REMOTE=$st_dir/remote-lead sh "$self" refresh b2 "/refresh b2 remote lead" "$src" > /dev/null
   check "(setup: b2 asked, the lead on another host)" waitfor 20 asked_more b2 "$c2"
   answer b2 'REFRESH-UNADVISABLE: selftest remote lead'
-  check "a refresh's report to a lead on another host leaves through the outbox, from the refreshed seat" waitfor 20 outbox_starts lead "from=b2" "refresh b2: unadvisable: selftest remote lead"
+  check "a refresh's report to a lead on another host leaves through the outbox, from the refreshed seat" waitfor 20 outbox_holds lead "from=b2" "refresh b2: unadvisable: selftest remote lead (the seat's answer, $(requested_path b2))"
   check "(setup: b2's lock released)" waitfor 20 unlocked b2
   rm -rf "$spool/lead/out" "$st_dir/remote-lead"
   tmux respawn-pane -k -t "$lp" "$t/box-pi --session-id lead0"
