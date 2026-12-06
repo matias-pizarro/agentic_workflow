@@ -22,6 +22,12 @@
 // another context file in ~/.pi/agent would hide it. settings.json's
 // subagents.defaultInheritGlobalContext is set true, so subagents and workers,
 // which pi-subagents otherwise strips of global context, get it too (CO-Q53).
+//
+// It adds the Read deny rules of claude-read-deny.json, beside this file, to
+// permissions.deny in ~/.claude/settings.json, keeping every other setting
+// and rule there, so an @-named secret is kept out of a claude-bridge seat's
+// turn (task 300; HM-Q87 (c)). A rule dropped from the list stays there until
+// removed by hand.
 // Safe to
 // rerun: the copies overwrite, the path is added only once, and what is gone
 // stays gone. pi sessions already running load them at their next start or
@@ -114,6 +120,34 @@ writeFileSync(`${file}.new`, `${JSON.stringify(settings, null, 2)}\n`);
 chmodSync(`${file}.new`, statSync(file).mode);
 renameSync(`${file}.new`, file);
 console.log(`install: ${target}, ${colours}, ${draft}, ${unattended}, ${mainOnly.join(", ")} copied, ${heredoc} removed; ${file} lists only guards.ts in subagents.defaultSubagentOnlyExtensions and sets subagents.defaultInheritGlobalContext; prompts copied to ${join(agent, "prompts")}: ${templates.join(" ")}; ${guideline}`);
+
+// Claude Code's settings: the Read deny rules added, nothing else changed.
+const claudeSettingsNamed = join(homedir(), ".claude", "settings.json");
+// Through a symlink, the file it points to is rewritten, and the link kept.
+const claudeSettingsFile = existsSync(claudeSettingsNamed) ? realpathSync(claudeSettingsNamed) : claudeSettingsNamed;
+try {
+	const { deny } = JSON.parse(readFileSync(join(dirname(fileURLToPath(import.meta.url)), "claude-read-deny.json"), "utf8"));
+	let claudeSettings = {};
+	try {
+		claudeSettings = JSON.parse(readFileSync(claudeSettingsFile, "utf8"));
+	} catch (error) {
+		if (error.code !== "ENOENT") throw new Error(`install: ${claudeSettingsFile} cannot be read as JSON, so no Read deny rule was added: ${error.message}`);
+	}
+	claudeSettings.permissions ??= {};
+	const rules = claudeSettings.permissions.deny ?? [];
+	const added = deny.filter((rule) => !rules.includes(rule));
+	if (added.length) {
+		claudeSettings.permissions.deny = [...rules, ...added];
+		mkdirSync(dirname(claudeSettingsFile), { recursive: true });
+		writeFileSync(`${claudeSettingsFile}.new`, `${JSON.stringify(claudeSettings, null, 2)}\n`);
+		if (existsSync(claudeSettingsFile)) chmodSync(`${claudeSettingsFile}.new`, statSync(claudeSettingsFile).mode);
+		renameSync(`${claudeSettingsFile}.new`, claudeSettingsFile);
+	}
+	console.log(`install: ${claudeSettingsFile} denies Read of the ${deny.length} secret paths of claude-read-deny.json (${added.length} added)`);
+} catch (error) {
+	console.error(error.message);
+	process.exitCode = 1;
+}
 
 // The panes running pi: the pane's process is pi itself (`exec pi`, as team.sh
 // starts seats), or a direct child of it (pi run from the pane's shell, as in
