@@ -222,11 +222,13 @@ clean() {
 }
 
 # Inside <root> and not on the shared volume: the path resolved, links followed.
+# Its variables are its own: the inbound loop's _r holds Zulip's reply while a
+# lifecycle verb runs this (task 298).
 allowed_path() {
   _p=$(realpath -- "$1" 2> /dev/null) || return 1
   case $_p in /shared | /shared/*) return 1 ;; esac
-  _r=$(realpath -- "$root") || return 1
-  case $_p in "$_r"/*) printf '%s\n' "$_p" ;; *) return 1 ;; esac
+  _root_real=$(realpath -- "$root") || return 1
+  case $_p in "$_root_real"/*) printf '%s\n' "$_p" ;; *) return 1 ;; esac
 }
 
 # A recorded seat's working directory and task file, both inside <root>.
