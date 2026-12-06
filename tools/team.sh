@@ -229,9 +229,9 @@ remote_of() { # target (lead or to-<name>)
 }
 
 # Hand a remote target's message to the bridge's outbox.
-outbox() { # target text where
-  from=lead
-  [ "${TEAM_ROLE:-}" = lead ] || from=$(reporter "$2")
+outbox() { # target text where [sender]
+  from=${4:-lead}
+  [ -n "${4:-}" ] || [ "${TEAM_ROLE:-}" = lead ] || from=$(reporter "$2")
   [ -n "$from" ] || die "no sender: run from a seat's window, or start the text with \"<name>: \""
   d=$spool/$1
   mkdir -p "$d/out" "$d/failed"
@@ -585,7 +585,7 @@ session_of() { # seat pane
 run_env() {
   for v in TEAM_SPOOL:"$spool" TEAM_POLL:"$poll" TEAM_WAIT:"$wait_max" TEAM_TMUX:"${TEAM_TMUX:-}" \
     TEAM_AGENTS:"$agents" TEAM_QIDS:"$qids" TEAM_LEDGER:"$ledger" TEAM_HANDOFFS:"$handoffs" \
-    TEAM_START_WAIT:"$start_wait" TEAM_PI:"$pi_cmd" PI_CODING_AGENT_SESSION_DIR:"${PI_CODING_AGENT_SESSION_DIR:-}"; do
+    TEAM_START_WAIT:"$start_wait" TEAM_PI:"$pi_cmd" TEAM_REMOTE:"$remote" PI_CODING_AGENT_SESSION_DIR:"${PI_CODING_AGENT_SESSION_DIR:-}"; do
     printf '%s=%s ' "${v%%:*}" "$(q "${v#*:}")"
   done
 }
@@ -602,7 +602,10 @@ refresh_end() { # event detail report
 # log (RF-Q20).
 refresh_report() { # text
   t="refresh $seat: $1${ledger_err:+; $ledger_err}"
-  (enqueue lead "$t") > /dev/null 2>&1 || log "report for the lead NOT QUEUED: $t"
+  # The run has no pane of its own (tmux run-shell), so a lead on another host
+  # gets the report from the refreshed seat, named outright (task 298).
+  (w=$(remote_of lead) && if [ -n "$w" ]; then outbox lead "$t" "$w" "$seat"; else enqueue lead "$t"; fi) > /dev/null 2>&1 ||
+    log "report for the lead NOT QUEUED: $t"
 }
 
 # The run's EXIT trap: an end that did not go through refresh_end (a failed
@@ -722,7 +725,10 @@ refresh_run() { # seat words source
   pane=$(seat_pane "$seat") && [ -n "$pane" ] ||
     refresh_end refresh-failed "respawn: the pane cannot be found" "failed: respawn: $seat's pane cannot be found or read; the registry names the new session $new_id: team.sh revive $seat"
   if [ "$seat" = lead ]; then
-    cwd=$(tmux display -p -t "$pane" '#{pane_current_path}' 2> /dev/null) && [ -n "$cwd" ] ||
+    # A jail with security.bsd.unprivileged_proc_debug=0 hides a process's
+    # directory from tmux, so pane_current_path is empty there (task 288).
+    # The lead's pi never changes directory, so its start path is its own.
+    cwd=$(tmux display -p -t "$pane" '#{?pane_current_path,#{pane_current_path},#{pane_start_path}}' 2> /dev/null) && [ -n "$cwd" ] ||
       refresh_end refresh-failed "respawn: the lead pane's directory cannot be read" "failed: respawn: the lead pane's directory cannot be read; old session $old_id kept"
     cmd="bash -ic $(q "TEAM_ROLE=lead $(pi_line lead "$new_id" "$name" "$task"); exec bash")"
   else
@@ -1168,6 +1174,16 @@ BOX
   check "(setup: b2 asked)" waitfor 20 asked_more b2 "$c2"
   answer b2 'REFRESH-UNADVISABLE: selftest'
   check "(setup: b2's lock released)" waitfor 20 unlocked b2
+  # A lead on another host: the run, under tmux run-shell with no pane of its
+  # own, reports through the bridge's outbox as the refreshed seat (task 298).
+  printf 'lead\tbt-host\n' > "$st_dir/remote-lead"
+  c2=$(asks b2)
+  TEAM_REMOTE=$st_dir/remote-lead sh "$self" refresh b2 "/refresh b2 remote lead" "$src" > /dev/null
+  check "(setup: b2 asked, the lead on another host)" waitfor 20 asked_more b2 "$c2"
+  answer b2 'REFRESH-UNADVISABLE: selftest remote lead'
+  check "a refresh's report to a lead on another host leaves through the outbox, from the refreshed seat" waitfor 20 outbox_holds lead "from=b2" "refresh b2: unadvisable: selftest remote lead (the seat's answer, $(requested_path b2))"
+  check "(setup: b2's lock released)" waitfor 20 unlocked b2
+  rm -rf "$spool/lead/out" "$st_dir/remote-lead"
   tmux respawn-pane -k -t "$lp" "$t/box-pi --session-id lead0"
   sh "$self" refresh lead "/refresh lead" "$src" > /dev/null
   check "the lead is asked for its handoff" waitfor 30 grep -qs "write your handoff to $t/handoffs/handoff-.*-lead.md" "$t/got-lead0"

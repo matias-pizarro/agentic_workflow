@@ -32,6 +32,14 @@
 // line of its current session. The column ✎ marks a seat whose input box
 // holds typed text, so team.sh holds its messages until it's sent or cleared,
 // and shows ? where the box can't be read (CS-Q150).
+// Remote seats (task 256; CO-Q173, the user, 4 Dec 2026 16:09): when
+// TEAM_STATUS_DIR names the shared volume's status folder, each seat
+// tools/remote lists (TEAM_REMOTE, default beside team.sh) without a local
+// window shows as <seat>@<where>, from the file its open-questions.ts writes
+// there at each turn's end. A file older than 10 minutes shows as stale, an
+// absent or unreadable one as ?. The board plays the signal for a remote seat
+// newly waiting-for-PM, unless it is muted: the global option @beep-<seat>
+// (on or off), else @beep-all, which /beep-from and /mute set (beep.ts).
 // Tasks (TB-Q7 to TB-Q11): the undone tasks of a Vikunja project that have a
 // live seat (a seat:<name> label, else a title ending in "(<name>)"), plus
 // those outside the Backlog bucket; worst status first, then by #. Read by
@@ -85,7 +93,7 @@
 // directory and raise any objection; otherwise to check that the tip is in
 // BOARD_BASE, asking the user if it isn't, then remove the worktree and its
 // branch (CO-Q159).
-import { spawnSync } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { homedir, tmpdir } from "node:os";
 import { dirname, join } from "node:path";
@@ -156,7 +164,85 @@ function teamPaths() {
 	const teamSh = tmux(["show", "-gv", "@team-sh"])?.trim();
 	const agents = process.env.TEAM_AGENTS ?? (teamSh ? join(dirname(teamSh), "agents") : undefined);
 	const ledger = process.env.TEAM_LEDGER ?? tmux(["show", "-gv", "@team-ledger"])?.trim();
-	return { agents, ledger };
+	const remote = process.env.TEAM_REMOTE ?? (teamSh ? join(dirname(teamSh), "remote") : undefined);
+	return { agents, ledger, remote };
+}
+
+// --- data: the remote seats (task 256) -------------------------------------
+
+const STALE_AFTER = 10 * 60000;
+
+// tools/remote's lines, "<seat><TAB><where>", as [seat, where].
+export function remoteSeats(text) {
+	return text.split("\n").map((line) => line.split("\t")).filter(([seat, where]) => seat && where && !seat.startsWith("#"));
+}
+
+// Each remote seat's status file: its text, or undefined when it can't be read.
+function readRemoteRaw(remotePath) {
+	const folder = process.env.TEAM_STATUS_DIR;
+	if (!folder || !remotePath) return [];
+	return remoteSeats(readOr(remotePath, "")).map(([seat, where]) => ({ seat, where, text: readOr(join(folder, seat), undefined) }));
+}
+
+// The rows of the remote seats, skipping a seat with a local window.
+export function buildRemoteSeats(entries, localSeats, now, seatNames) {
+	const rows = [];
+	for (const { seat, where, text } of entries) {
+		if (localSeats.includes(seat)) continue;
+		let record;
+		try {
+			record = text === undefined ? undefined : JSON.parse(text);
+		} catch {
+			record = undefined;
+		}
+		const at = Date.parse(record?.at ?? "");
+		const known = record && typeof record.state === "string" && !Number.isNaN(at);
+		const stale = known && now - at > STALE_AFTER;
+		const state = !known ? "?" : stale ? `stale ${since(at, now)}` : record.state;
+		const current = known && !stale;
+		rows.push({
+			seat: `${seat}@${where}`,
+			remote: seat,
+			// The state the seat reported, when its file is current: what the signal compares.
+			reported: current ? record.state : undefined,
+			icon: !current ? "" : state === "waiting-for-PM" ? "✋" : state === "ready-for-lead" || state === "waiting-for-seat" ? "⏳" : "",
+			typed: "",
+			ctx: known && record.ctx ? `${Math.round(Number(record.ctx))}%` : "?",
+			state,
+			open: known ? String(record.open ?? "?") : "?",
+			worst: known ? (record.worst ?? "") : "",
+			for: current ? waitingFor(state, record.for ?? "", record.ask ?? "", seatNames) : "",
+			created: "?",
+			refreshed: "?",
+			ask: known ? (record.ask ?? "") : text === undefined ? "no status file" : "status file unreadable",
+		});
+	}
+	return rows;
+}
+
+// The remote seats newly waiting-for-PM: the state each reported was another
+// at its previous current read; stale and unreadable reads are skipped, so
+// they never make a seat still waiting look new. Updates previous: a seat
+// first seen is recorded silently, and one no longer a remote row forgotten.
+export function newlyWaiting(previous, rows) {
+	const remoteRows = rows.filter((row) => row.remote);
+	for (const seat of [...previous.keys()]) if (!remoteRows.some((row) => row.remote === seat)) previous.delete(seat);
+	const waiting = [];
+	for (const row of remoteRows) {
+		if (row.reported === undefined) continue;
+		if (row.reported === "waiting-for-PM" && previous.has(row.remote) && previous.get(row.remote) !== "waiting-for-PM") waiting.push(row.remote);
+		previous.set(row.remote, row.reported);
+	}
+	return waiting;
+}
+
+const SIGNAL = "for i in 1 2 3; do timeout 5 beep; sleep 0.3; done";
+
+// Whether the signal is on for a remote seat: @beep-<seat>, else @beep-all.
+function remoteSwitchedOn(seat) {
+	const own = tmux(["show", "-gv", `@beep-${seat}`])?.trim();
+	if (own === "on" || own === "off") return own === "on";
+	return tmux(["show", "-gv", "@beep-all"])?.trim() === "on";
 }
 
 function readOr(path, fallback) {
@@ -203,7 +289,9 @@ export function inputBox(screen) {
 // The raw reads one poll makes; their text is also the poll's change
 // signature, with the panes scraped because they publish nothing yet (TB-Q26).
 function readSeatsRaw() {
-	const { agents, ledger } = teamPaths();
+	const { agents, ledger, remote: remotePath } = teamPaths();
+	const remote = readRemoteRaw(remotePath);
+	const remoteSignature = remote.map((entry) => `${entry.seat}@${entry.where}:${entry.text ?? "absent"}`).join(",");
 	const windows = tmux(["list-windows", "-F", WINDOW_FORMAT]);
 	const panes = tmux(["list-panes", "-s", "-F", ["#{window_index}", "#{@role}", "#{@session-id}", "#{pane_id}"].join(SEP)]);
 	const scraped = new Map();
@@ -221,7 +309,7 @@ function readSeatsRaw() {
 		boxes.set(idx, inputBox(tmux(["capture-pane", "-p", "-t", lead && lead[0] === idx ? lead[3] : idx])));
 	}
 	const boxSig = [...boxes].map(([i, b]) => `${i}:${b}`).join(",");
-	return { agents, ledger, windows, panes, scraped, boxes, sig: `${windows}|${panes}|${stamp(agents)}|${stamp(ledger)}|${scrapedSig}|${boxSig}` };
+	return { agents, ledger, windows, panes, scraped, boxes, remote, sig: `${windows}|${panes}|${stamp(agents)}|${stamp(ledger)}|${scrapedSig}|${boxSig}|${remoteSignature}` };
 }
 
 export function buildSeats(raw, now, scrape = (idx) => raw.scraped?.get(idx) ?? "") {
@@ -262,6 +350,8 @@ export function buildSeats(raw, now, scrape = (idx) => raw.scraped?.get(idx) ?? 
 			ask: f.ask,
 		});
 	}
+	const remoteNames = (raw.remote ?? []).map((entry) => entry.seat);
+	rows.push(...buildRemoteSeats(raw.remote ?? [], rows.map((row) => row.seat), now, [...names, ...remoteNames]));
 	return rows;
 }
 
@@ -285,7 +375,8 @@ export function taskSeats(task) {
 }
 
 export function buildTasks(tasks, outsideBacklog, seats, baseUrl) {
-	const live = new Map(seats.map((s) => [s.seat, s]));
+	// A remote seat is named by its seat name alone, as its labels name it.
+	const live = new Map(seats.map((s) => [s.remote ?? s.seat, s]));
 	const rows = [];
 	for (const t of tasks) {
 		const names = taskSeats(t);
@@ -918,6 +1009,8 @@ function runSeats() {
 	let rows = [];
 	let head = "";
 	let last = "";
+	// Each remote seat's state at the previous read, for the signal (task 256).
+	const remoteStates = new Map();
 	const shown = () => arrange(rows, SEAT_COLS, view);
 	const paint = () => {
 		const s = shown();
@@ -931,6 +1024,8 @@ function runSeats() {
 		if (!force && sig === last) return;
 		last = sig;
 		rows = buildSeats(raw, now.getTime());
+		for (const seat of newlyWaiting(remoteStates, rows))
+			if (remoteSwitchedOn(seat)) spawn("sh", ["-c", SIGNAL], { stdio: "ignore", detached: true }).unref();
 		head = `${COLOUR.bold}Seats${COLOUR.reset} ${rows.length} · ${hhmm(now)}${raw.windows === undefined ? ` · ${COLOUR.high}tmux unreadable${COLOUR.fg}` : ""}`;
 		paint();
 	};
@@ -1098,7 +1193,7 @@ async function once(name) {
 	return errors.length ? 1 : 0;
 }
 
-const CONF_KEYS = ["VIKUNJA_URL", "VIKUNJA_PROJECT", "VIKUNJA_TOKEN_FILE", "TEAM_AGENTS", "TEAM_LEDGER", "BOARD_REPOS", "BOARD_BASE", "BOARD_GITHUB_REPOS", "BOARD_GITHUB_TOKEN_FILE", "PI_SUBAGENTS_TEMP_ROOT"];
+const CONF_KEYS = ["VIKUNJA_URL", "VIKUNJA_PROJECT", "VIKUNJA_TOKEN_FILE", "TEAM_AGENTS", "TEAM_LEDGER", "TEAM_REMOTE", "TEAM_STATUS_DIR", "BOARD_REPOS", "BOARD_BASE", "BOARD_GITHUB_REPOS", "BOARD_GITHUB_TOKEN_FILE", "PI_SUBAGENTS_TEMP_ROOT"];
 
 // Fill the variables the environment lacks from board.conf beside the registry.
 function loadConf() {

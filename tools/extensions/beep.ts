@@ -7,6 +7,9 @@
 //   the global option @beep-all (on, or unset for muted) and a seat's window
 //   option @beep (on or off), which overrides @beep-all. `all` also clears
 //   every seat's own setting. No turn starts; the pane says what was set.
+//   A seat on another host, listed in tools/remote (TEAM_REMOTE, default
+//   beside team.sh) and without a local window, is switched by the global
+//   option @beep-<seat>, which the board reads (task 256).
 // - At the end of a turn (not aborted), a seat that is not muted plays the
 //   signal once, `beep` three times, when its turn (every assistant text since
 //   the last user message, AW-Q159) asks a new ❓ question (an ID no earlier
@@ -22,6 +25,8 @@
 //   operator made with Esc is marked too.
 // Only typed input counts: a message from an extension or over RPC passes.
 import { spawn, spawnSync } from "node:child_process";
+import { readFileSync } from "node:fs";
+import { dirname, join } from "node:path";
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
 
 const COMMAND = /^\s*\/(beep-from|mute)(?=\s|$)\s*([\s\S]*)$/;
@@ -79,6 +84,18 @@ function windows(): { id: string; name: string }[] {
 	});
 }
 
+// The seats tools/remote lists ("<seat><TAB><where>" lines); none when it can't be read.
+function remoteSeats(): string[] {
+	const teamSh = tmux(["show", "-gv", "@team-sh"]).out;
+	const path = process.env.TEAM_REMOTE ?? (teamSh ? join(dirname(teamSh), "remote") : undefined);
+	if (!path) return [];
+	try {
+		return readFileSync(path, "utf8").split("\n").map((line) => line.split("\t")).filter(([seat, where]) => seat && where && !seat.startsWith("#")).map(([seat]) => seat);
+	} catch {
+		return [];
+	}
+}
+
 // Set the switch; a sentence for the pane.
 function setSwitch(on: boolean, target: string): { ok: boolean; say: string } {
 	if (!process.env.TMUX) return { ok: false, say: "not in tmux: nothing to set" };
@@ -86,10 +103,15 @@ function setSwitch(on: boolean, target: string): { ok: boolean; say: string } {
 	if (target === "all") {
 		const r = on ? tmux(["set", "-g", "@beep-all", "on"]) : tmux(["set", "-gu", "@beep-all"]);
 		for (const w of all) tmux(["set", "-wu", "-t", w.id, "@beep"]);
+		for (const seat of remoteSeats()) tmux(["set", "-gu", `@beep-${seat}`]);
 		return r.ok ? { ok: true, say: on ? "beep on for every seat" : "every seat muted" } : { ok: false, say: "tmux refused to set @beep-all" };
 	}
 	const hits = all.filter((w) => w.name === target);
-	if (hits.length === 0) return { ok: false, say: `no seat named ${target} (a tmux window's name)` };
+	if (hits.length === 0 && remoteSeats().includes(target)) {
+		const r = tmux(["set", "-g", `@beep-${target}`, on ? "on" : "off"]);
+		return r.ok ? { ok: true, say: on ? `beep on for ${target}, on another host` : `${target}, on another host, muted` } : { ok: false, say: `tmux refused to set @beep-${target}` };
+	}
+	if (hits.length === 0) return { ok: false, say: `no seat named ${target} (a tmux window's name, or a seat in tools/remote)` };
 	let ok = true;
 	for (const w of hits) ok = tmux(["set", "-w", "-t", w.id, "@beep", on ? "on" : "off"]).ok && ok;
 	return ok ? { ok: true, say: on ? `beep on for ${target}` : `${target} muted` } : { ok: false, say: `tmux refused to set @beep on ${target}` };

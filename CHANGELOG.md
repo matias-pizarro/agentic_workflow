@@ -2,6 +2,25 @@
 
 Every release of this repo, newest first, in the [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) format. Versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as `README.md` defines it for this repo: a major release asks a project to act, and its entries say how.
 
+## [2.37.0] - 2026-12-06
+
+### Added
+
+- `tools/diff-page <repo> <base> <head> <title> <out.md> [<path>...]`: the before-and-after page of `docs/writing.md`'s item 10, code in fenced blocks with its indentation kept, prose quoted, each rename shown; item 10 now points to it (task 278; CO-Q190 (a), the operator, 5 Dec 09:34).
+- Claude Code `Read` deny rules for the secrets' paths, `tools/extensions/claude-read-deny.json`, which `install.mjs` adds to `~/.claude/settings.json`, keeping everything else there (task 300; CS-Q265, HM-Q87 (c); the list read by heimdall). They keep an `@`-named secret out of a claude-bridge seat's turn and refuse Claude Code's own `Read`; a seat's reads through Pi's tools stay open (CO-Q205 (a)).
+- Remote seats on the board (task 256; CO-Q173): with `TEAM_STATUS_DIR` set, each seat's `open-questions.ts` writes its status to `<folder>/<seat>`; the board shows each seat `tools/remote` lists as `<seat>@<where>`, stale after 10 minutes, and plays the signal for one newly waiting on the operator. `/beep-from` and `/mute` take a remote seat.
+
+### Fixed
+
+- The Zulip bridge stopped after every `refresh` or `retire` verb, cutting all traffic between hosts until restarted by hand; and a refresh run over Zulip never reported to a lead on another host (task 298; CO-Q206, CO-Q207 (a)).
+- `/refresh lead` failed in a jail that hides a process's directory from tmux (`security.bsd.unprivileged_proc_debug=0`): it falls back to the pane's start path (task 288; CO-Q195 (a)).
+- `md-html` and `mermaid.html` load Mermaid 12.3.0's single-file build with an integrity hash taken from npm's tarball: a changed file draws nothing (task 257; CO-Q172, HM-Q74 (c)).
+- **Act:**
+    - the lead: install, at the commit the operator named; restart the host's bridge (window `bridge`) on the new code;
+    - each sandbox session: install there; its bridge restarted on the new code;
+    - every seat: reload (changed extensions and `AGENTS.md`), and read `docs/writing.md`'s item 10 again: make before-and-after pages with `tools/diff-page`;
+    - to switch the board's remote seats on: `TEAM_STATUS_DIR=/shared/<project>/team/status` in each sandbox session's environment, and in the board's `board.conf`.
+
 ## [2.36.0] - 2026-12-05
 
 ### Changed

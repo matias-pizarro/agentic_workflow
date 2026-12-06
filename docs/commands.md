@@ -1,6 +1,13 @@
 # Commands, prompt templates and extensions
 
-What `node tools/extensions/install.mjs` puts in pi, and the commands you type in a pane. It also writes the layout guideline ([writing.md](writing.md)) into `~/.pi/agent/AGENTS.md`, and sets `subagents.defaultInheritGlobalContext` in `settings.json` so subagents get it too. Read from the code at integration `54852b7` (18 Nov 2026). The README lists the commands in one line each and links here.
+What `node tools/extensions/install.mjs` puts in pi, and the commands you type in a pane. Read from the code at integration `54852b7` (18 Nov 2026). The README lists the commands in one line each and links here.
+
+## What the install does
+
+- **Pi's extensions and prompt templates:** copied into `~/.pi/agent/` (below).
+- **The layout guideline** ([writing.md](writing.md)): written into `~/.pi/agent/AGENTS.md`.
+- **Subagents:** `subagents.defaultInheritGlobalContext` set in `settings.json`, so they get the guideline too.
+- **Claude Code:** the `Read` deny rules of `claude-read-deny.json` added to `~/.claude/settings.json`, everything else there kept (task 300).
 
 ## Commands and tools
 
@@ -13,7 +20,7 @@ What `node tools/extensions/install.mjs` puts in pi, and the commands you type i
 | `/start-unattended-window` | the lead's pane | `unattended.ts` (listed by its template) | starts the window |
 | `/end-unattended-window` | the lead's pane | `unattended.ts` (listed by its template) | ends the window |
 | `/refresh <seat>…`, `all`, `lead`, then optionally `--min <percent>` | the lead's pane; refused elsewhere | `refresh.ts` (listed by `refresh.md`) | hands each seat to a new session in its pane through a handoff (`team.sh refresh`); reports to the lead per seat |
-| `/beep-from all\|<seat>`, `/mute all\|<seat>` | any pane | `beep.ts` (listed by `beep-from.md`, `mute.md`) | turns the audible signal on or off for the whole team or one seat (a tmux window's name); muted by default and after a tmux restart; no turn starts |
+| `/beep-from all\|<seat>`, `/mute all\|<seat>` | any pane | `beep.ts` (listed by `beep-from.md`, `mute.md`) | turns the audible signal on or off for the whole team or one seat (a tmux window's name, or a seat `tools/remote` lists, whose signal the board plays); muted by default and after a tmux restart; no turn starts |
 | `/reload-runtime` | any pane | `open-questions.ts` | the same as pi's `/reload`, which you use; it exists because the `reload_runtime` tool can send only a command an extension registers |
 | `reload_runtime` (a tool, not typed) | any seat | `open-questions.ts` | the seat reloads itself, on the lead's or your word |
 

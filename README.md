@@ -18,7 +18,7 @@ A way to run software work with a team of [Pi](https://github.com/earendil-works
 Clone it beside the project, at a release tag, and point your agents at it by path ([docs/kickoff.md](docs/kickoff.md) has every step):
 
 ```sh
-git clone --branch v2.36.0 https://github.com/matias-pizarro/agentic_workflow.git <root>/agentic_workflow
+git clone --branch v2.37.0 https://github.com/matias-pizarro/agentic_workflow.git <root>/agentic_workflow
 ```
 
 Install a skill globally with the [skills CLI](https://github.com/vercel-labs/skills), which asks which agents to install it for:
@@ -42,6 +42,12 @@ npx skills@latest add mattpocock/skills -g --skill grilling domain-modeling
 - installs the team's extensions and prompt templates;
 - writes the layout guideline ([docs/writing.md](docs/writing.md)) into `~/.pi/agent/AGENTS.md`;
 - sets `subagents.defaultInheritGlobalContext` in `settings.json`, so subagents get it too.
+
+It also adds the `Read` deny rules of `tools/extensions/claude-read-deny.json` to `permissions.deny` in Claude Code's `~/.claude/settings.json`, keeping everything already there.
+
+- **What they stop:** a secret's path named with `@` in a claude-bridge seat's turn no longer attaches the file, and Claude Code's own `Read` of it is refused.
+- **What they don't:** a seat's own reads go through Pi's tools (`read`, `bash`), which these rules don't cover.
+- **A rule dropped from the list** stays in the settings until removed by hand.
 
 [docs/commands.md](docs/commands.md) lists each, with where each command is typed and which file provides it. The commands:
 
@@ -156,10 +162,20 @@ It also installs, for the main session only, `tools/extensions/beep.ts`: an audi
 - **Where the switch lives:** in tmux options, the global option `@beep-all`, and `@beep` on a seat's window, which overrides it.
     - Everything starts muted, and a tmux server restart mutes everything again.
     - `all` clears every seat's own setting.
+- **Seats on another host:** a seat that `tools/remote` lists, without a window here, is switched by the global option `@beep-<seat>`. The board plays its signal (below).
 - **A failed turn:** a turn that ends aborted or in error marks the seat blocked, until its next STATUS line (RT4-Q3):
     - its window's `@state` becomes `blocked`;
     - its `@ask` says "turn failed: <error>; re-send your message";
     - its tab and its board row turn red, and the signal plays unless the seat is muted.
+
+### Seats on another host, on the board
+
+When `TEAM_STATUS_DIR` names the shared volume's status folder, `/shared/<project>/team/status`:
+
+- **In each seat's session:** `open-questions.ts` writes `<folder>/<seat>` at the end of each turn with a STATUS line: one JSON object of the line's fields, `@ctx` and the time.
+- **On the board's host:** `board.mjs` (the variable in its environment or `board.conf`) shows each seat `tools/remote` lists as `<seat>@<where>`, from its file.
+    - A file older than 10 minutes shows as stale; an absent or unreadable one as `?`.
+    - A remote seat newly `waiting-for-PM` plays the signal, unless it is muted.
 
 ### The session ledger
 
