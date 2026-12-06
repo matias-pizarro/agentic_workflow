@@ -43,6 +43,12 @@ npx skills@latest add mattpocock/skills -g --skill grilling domain-modeling
 - writes the layout guideline ([docs/writing.md](docs/writing.md)) into `~/.pi/agent/AGENTS.md`;
 - sets `subagents.defaultInheritGlobalContext` in `settings.json`, so subagents get it too.
 
+It also adds the `Read` deny rules of `tools/extensions/claude-read-deny.json` to `permissions.deny` in Claude Code's `~/.claude/settings.json`, keeping everything already there.
+
+- **What they stop:** a secret's path named with `@` in a claude-bridge seat's turn no longer attaches the file, and Claude Code's own `Read` of it is refused.
+- **What they don't:** a seat's own reads go through Pi's tools (`read`, `bash`), which these rules don't cover.
+- **A rule dropped from the list** stays in the settings until removed by hand.
+
 [docs/commands.md](docs/commands.md) lists each, with where each command is typed and which file provides it. The commands:
 
 | Command | What it does |
