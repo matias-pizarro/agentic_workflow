@@ -203,6 +203,8 @@ export function buildRemoteSeats(entries, localSeats, now, seatNames) {
 		rows.push({
 			seat: `${seat}@${where}`,
 			remote: seat,
+			// The state the seat reported, when its file is current: what the signal compares.
+			reported: current ? record.state : undefined,
 			icon: !current ? "" : state === "waiting-for-PM" ? "✋" : state === "ready-for-lead" || state === "waiting-for-seat" ? "⏳" : "",
 			typed: "",
 			ctx: known && record.ctx ? `${Math.round(Number(record.ctx))}%` : "?",
@@ -218,10 +220,20 @@ export function buildRemoteSeats(entries, localSeats, now, seatNames) {
 	return rows;
 }
 
-// The remote seats that are waiting-for-PM now and were in another state at
-// the previous read; a seat first seen waiting is not newly waiting.
+// The remote seats newly waiting-for-PM: the state each reported was another
+// at its previous current read; stale and unreadable reads are skipped, so
+// they never make a seat still waiting look new. Updates previous: a seat
+// first seen is recorded silently, and one no longer a remote row forgotten.
 export function newlyWaiting(previous, rows) {
-	return rows.filter((r) => r.remote && r.state === "waiting-for-PM" && previous.has(r.remote) && previous.get(r.remote) !== "waiting-for-PM").map((r) => r.remote);
+	const remoteRows = rows.filter((row) => row.remote);
+	for (const seat of [...previous.keys()]) if (!remoteRows.some((row) => row.remote === seat)) previous.delete(seat);
+	const waiting = [];
+	for (const row of remoteRows) {
+		if (row.reported === undefined) continue;
+		if (row.reported === "waiting-for-PM" && previous.has(row.remote) && previous.get(row.remote) !== "waiting-for-PM") waiting.push(row.remote);
+		previous.set(row.remote, row.reported);
+	}
+	return waiting;
 }
 
 const SIGNAL = "for i in 1 2 3; do timeout 5 beep; sleep 0.3; done";
@@ -279,7 +291,7 @@ export function inputBox(screen) {
 function readSeatsRaw() {
 	const { agents, ledger, remote: remotePath } = teamPaths();
 	const remote = readRemoteRaw(remotePath);
-	const remoteSig = remote.map((r) => `${r.seat}:${r.text ?? "absent"}`).join(",");
+	const remoteSignature = remote.map((entry) => `${entry.seat}@${entry.where}:${entry.text ?? "absent"}`).join(",");
 	const windows = tmux(["list-windows", "-F", WINDOW_FORMAT]);
 	const panes = tmux(["list-panes", "-s", "-F", ["#{window_index}", "#{@role}", "#{@session-id}", "#{pane_id}"].join(SEP)]);
 	const scraped = new Map();
@@ -297,7 +309,7 @@ function readSeatsRaw() {
 		boxes.set(idx, inputBox(tmux(["capture-pane", "-p", "-t", lead && lead[0] === idx ? lead[3] : idx])));
 	}
 	const boxSig = [...boxes].map(([i, b]) => `${i}:${b}`).join(",");
-	return { agents, ledger, windows, panes, scraped, boxes, remote, sig: `${windows}|${panes}|${stamp(agents)}|${stamp(ledger)}|${scrapedSig}|${boxSig}|${remoteSig}` };
+	return { agents, ledger, windows, panes, scraped, boxes, remote, sig: `${windows}|${panes}|${stamp(agents)}|${stamp(ledger)}|${scrapedSig}|${boxSig}|${remoteSignature}` };
 }
 
 export function buildSeats(raw, now, scrape = (idx) => raw.scraped?.get(idx) ?? "") {
@@ -338,8 +350,8 @@ export function buildSeats(raw, now, scrape = (idx) => raw.scraped?.get(idx) ?? 
 			ask: f.ask,
 		});
 	}
-	const remoteNames = (raw.remote ?? []).map((r) => r.seat);
-	rows.push(...buildRemoteSeats(raw.remote ?? [], rows.map((r) => r.seat), now, [...names, ...remoteNames]));
+	const remoteNames = (raw.remote ?? []).map((entry) => entry.seat);
+	rows.push(...buildRemoteSeats(raw.remote ?? [], rows.map((row) => row.seat), now, [...names, ...remoteNames]));
 	return rows;
 }
 
@@ -1014,7 +1026,6 @@ function runSeats() {
 		rows = buildSeats(raw, now.getTime());
 		for (const seat of newlyWaiting(remoteStates, rows))
 			if (remoteSwitchedOn(seat)) spawn("sh", ["-c", SIGNAL], { stdio: "ignore", detached: true }).unref();
-		for (const r of rows) if (r.remote) remoteStates.set(r.remote, r.state);
 		head = `${COLOUR.bold}Seats${COLOUR.reset} ${rows.length} · ${hhmm(now)}${raw.windows === undefined ? ` · ${COLOUR.high}tmux unreadable${COLOUR.fg}` : ""}`;
 		paint();
 	};

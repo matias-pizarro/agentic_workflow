@@ -153,7 +153,10 @@ function writeStatusFile(s: NonNullable<ReturnType<typeof statusOf>>, contextPer
 		renameSync(partial, target);
 		return undefined;
 	} catch (error) {
-		rmSync(partial, { force: true });
+		// Best effort: a mount refusing the removal too must not hide the first error.
+		try {
+			rmSync(partial, { force: true });
+		} catch {}
 		return `status file not written: ${target}: ${(error as Error).message}`;
 	}
 }
