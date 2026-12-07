@@ -773,6 +773,11 @@ refresh_run() { # seat words source
 #                              type in mount -p (FreeBSD), the last mount on it
 #                              counting: for a mount nonempty can't see, as
 #                              rclone's directories report size 0 (CS-Q201)
+#   fresh <glob> <days>        the newest YYYY-MM-DD in the names of the files
+#                              matching the glob is under that many days old
+#                              (UTC); a match with no date in its name fails.
+#                              Names, not modification times, which a git
+#                              clone, pull or checkout rewrites (task 310, CO-Q221)
 #   jail <name>                the jail's name for the fix block, checking nothing
 # Prints each failure, then one block for the host: one jail -m line with
 # every sysctl fix, then the other fixes. A read that fails is a failure.
@@ -842,6 +847,33 @@ doctor() {
         fi
       else
         got="mount -p failed: $(printf '%s' "$tab" | head -1)"
+      fi ;;
+    fresh)
+      limit=$want
+      want="a dated name under $limit days old"
+      case $limit in '' | *[!0-9]*) got="days '$limit' is not a number" ;; esac
+      newest='' newest_name=''
+      # The glob, expanded here: set -f is off. Regular files only.
+      # shellcheck disable=SC2086
+      [ -n "$got" ] || for file in $target; do
+        [ -f "$file" ] || continue
+        name=${file##*/}
+        # The latest date in the name, when it holds more than one.
+        name_date=$(printf '%s\n' "$name" | grep -oE '[0-9]{4}-[0-9]{2}-[0-9]{2}' | sort | tail -1)
+        if [ -z "$name_date" ]; then got="no YYYY-MM-DD in $name"; break; fi
+        if [ -z "$newest" ] || [ "$name_date" \> "$newest" ]; then newest=$name_date newest_name=$name; fi
+      done
+      if [ -n "$got" ]; then :
+      elif [ -z "$newest" ]; then got='no file matches'
+      # Midnight UTC of that date: FreeBSD's date -j fills a field the format
+      # leaves out with the current time's, so the time is given. It also
+      # moves 02-30 to 03-02, so the date must read back unchanged.
+      elif ! date_seconds=$(date -j -u -f '%F %T' "$newest 00:00:00" +%s 2> /dev/null || date -u -d "$newest" +%s 2> /dev/null) ||
+        [ "$(date -u -r "$date_seconds" +%F 2> /dev/null || date -u -d "@$date_seconds" +%F 2> /dev/null)" != "$newest" ]; then
+        got="no date read from $newest_name"
+      else
+        age=$((($(date -u +%s) - date_seconds) / 86400))
+        if [ "$age" -lt "$limit" ]; then ok=1; else got="$newest_name, $age days old"; fi
       fi ;;
     *) got="unknown kind '$kind'" ;;
     esac
@@ -1235,6 +1267,41 @@ st_doctor() {
   unset TEAM_EXPECT
   kill "$lpid" 2> /dev/null
   lpid=''
+  st_doctor_fresh
+}
+
+# The date some days ago, as YYYY-MM-DD in UTC.
+days_ago() { # days
+  seconds=$(($(date +%s) - $1 * 86400))
+  date -u -r "$seconds" +%F 2> /dev/null || date -u -d "@$seconds" +%F
+}
+# doctor's fresh kind (task 310; CO-Q221 (a)): the newest YYYY-MM-DD in the
+# matching files' names, against a limit in days.
+st_doctor_fresh() {
+  fresh_dir=$t/fresh
+  mkdir -p "$fresh_dir/recent" "$fresh_dir/old" "$fresh_dir/undated"
+  : > "$fresh_dir/recent/lint-$(days_ago 3).md"
+  : > "$fresh_dir/recent/lint-$(days_ago 20).md"
+  old_name=lint-$(days_ago 9).md
+  : > "$fresh_dir/old/$old_name"
+  : > "$fresh_dir/undated/lint-latest.md"
+  printf 'fresh %s/recent/lint-*.md 8 | run the lint\n' "$fresh_dir" > "$t/expect-fresh"
+  printf 'fresh %s/old/lint-*.md 8 | run the lint\n' "$fresh_dir" > "$t/expect-stale"
+  printf 'fresh %s/none/lint-*.md 8 | run the lint\n' "$fresh_dir" > "$t/expect-nomatch"
+  printf 'fresh %s/undated/lint-*.md 8 | run the lint\n' "$fresh_dir" > "$t/expect-undated"
+  printf 'fresh %s/recent/lint-*.md eight | run the lint\n' "$fresh_dir" > "$t/expect-baddays"
+  export TEAM_EXPECT="$t/expect-fresh"
+  check "doctor's fresh holds when the newest date in the names is under the limit" sh "$self" doctor
+  export TEAM_EXPECT="$t/expect-stale"
+  check "doctor's fresh fails when the newest date is past the limit, naming the file and its age" refused_with "FAIL fresh $fresh_dir/old/lint-*.md: expected a dated name under 8 days old, got $old_name, 9 days old" doctor
+  check "... and prints its fix" refused_with "  run the lint" doctor
+  export TEAM_EXPECT="$t/expect-nomatch"
+  check "doctor's fresh fails when no file matches" refused_with "FAIL fresh $fresh_dir/none/lint-*.md: expected a dated name under 8 days old, got no file matches" doctor
+  export TEAM_EXPECT="$t/expect-undated"
+  check "doctor's fresh fails on a match with no date in its name" refused_with "FAIL fresh $fresh_dir/undated/lint-*.md: expected a dated name under 8 days old, got no YYYY-MM-DD in lint-latest.md" doctor
+  export TEAM_EXPECT="$t/expect-baddays"
+  check "doctor's fresh fails when its days are not a number" refused_with "got days 'eight' is not a number" doctor
+  unset TEAM_EXPECT
 }
 
 selftest() {
