@@ -12,11 +12,11 @@ Text agents write for people shows its structure at a first glance, before anyon
 <!-- agentic_workflow:writing:start -->
 ## Layout of what you write
 
-**Applies to:** every text you write for people to read: docs, briefs, findings, notes, wiki pages, handoffs, reports written to a file, questions in a pane.
+**Applies to:** every text you write for people to read: docs, briefs, findings, notes, wiki pages, handoffs, reports written to a file, questions in a pane, Vikunja task bodies and comments.
 
-**Doesn't apply to:** commit subjects, STATUS lines, one-line messages and `team.sh` reports, which stay one line.
+**Messages stay one line:** a `team.sh` send or report, and so every Zulip message, is one line: the point first, about two lines on screen at most, names in whole words, anything longer written as a page and named by its path.
 
-**A prescribed format comes first:** where a template or a rule fixes a layout (the `/open-questions` template, rule 6's question blocks, STATUS lines), follow it.
+**A prescribed format comes first:** where a template or a rule fixes a layout (the `/open-questions` template, rule 6's question blocks, STATUS lines, commit subjects), follow it.
 
 **The test:** open the rendered page (`md-html`) and look at it without reading. Its headings, list shapes and bold labels alone should show what the parts are and how they nest. If they don't, restructure before committing.
 

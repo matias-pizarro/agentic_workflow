@@ -253,7 +253,7 @@ The seat that designs a component also builds and maintains it: no component pas
 
 ### 17. Layout shows structure
 
-Text written for people (docs, briefs, findings, notes, wiki pages, handoffs, questions) follows [writing.md](writing.md):
+Text written for people (docs, briefs, findings, notes, wiki pages, handoffs, questions, Vikunja tasks and comments, messages) follows [writing.md](writing.md):
 
 - **The test:** the rendered page, looked at without reading, shows its parts and how they nest by its headings, lists and bold labels alone.
 - **Where agents see it:** `install.mjs` puts its rules in Pi's global context file, `~/.pi/agent/AGENTS.md`, and has pi-subagents pass that file to children, so they are in every session's, worker's and subagent's system prompt.
