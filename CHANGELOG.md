@@ -2,6 +2,25 @@
 
 Every release of this repo, newest first, in the [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) format. Versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as `README.md` defines it for this repo: a major release asks a project to act, and its entries say how.
 
+## [2.38.0] - 2026-12-07
+
+### Added
+
+- `team.sh doctor`: a `fresh <glob> <days>` kind, held when the newest `YYYY-MM-DD` in the names of the matching files is under that many days old; names, not modification times, which git rewrites (task 310; CS-Q284, CO-Q221 (a), the operator, 7 Dec).
+
+### Changed
+
+- Messages between seats keep their line breaks (task 315; CO-Q229, the operator, 7 Dec 21:14 UTC):
+    - `team.sh` pastes each message as one bracketed block, only into a pane whose program takes one, so a line starting with `/` is text; a message to any other pane waits, then fails;
+    - the Zulip bridge keeps line ends, and still strips every other control character;
+    - `/draft` keeps its lines.
+- `docs/writing.md`, the block in every agent's `AGENTS.md` (tasks 314, 315; CO-Q227 (a)): it applies to Vikunja task bodies and comments too, and messages (and so Zulip) follow its layout, short, anything longer than a screen as a page. Rule 17's list matches.
+- rules.md rule 9, "Moving the work item": a seat moves its work item through In progress, Pending review (an agent's review or the lead's decision), In review and Waiting for the operator as its work moves (task 316; CO-Q230 (a), CO-Q232, the operator, 7 Dec).
+- **Act:**
+    - the lead: install, at the commit the operator named; restart the host's bridge on the new code; add `fresh <root>/wiki/sources/lint-*.md 8 | <fix>` to `tools/expect`;
+    - each sandbox session: install there, its pin at v2.38.0, its bridge restarted on the new code;
+    - every seat: reload, and read rule 9's "Moving the work item" and `docs/writing.md`'s "Applies to" and "Messages" again.
+
 ## [2.37.0] - 2026-12-06
 
 ### Added
