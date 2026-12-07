@@ -852,25 +852,27 @@ doctor() {
       limit=$want
       want="a dated name under $limit days old"
       case $limit in '' | *[!0-9]*) got="days '$limit' is not a number" ;; esac
-      newest='' newest_name='' matched=0
-      # The glob, expanded here: set -f is off.
+      newest='' newest_name=''
+      # The glob, expanded here: set -f is off. Regular files only.
       # shellcheck disable=SC2086
       [ -n "$got" ] || for file in $target; do
-        [ -e "$file" ] || continue
-        matched=1
+        [ -f "$file" ] || continue
         name=${file##*/}
-        dated=$(printf '%s\n' "$name" | grep -oE '[0-9]{4}-[0-9]{2}-[0-9]{2}' | head -1)
-        if [ -z "$dated" ]; then got="no YYYY-MM-DD in $name"; break; fi
-        if [ -z "$newest" ] || [ "$dated" \> "$newest" ]; then newest=$dated newest_name=$name; fi
+        # The latest date in the name, when it holds more than one.
+        name_date=$(printf '%s\n' "$name" | grep -oE '[0-9]{4}-[0-9]{2}-[0-9]{2}' | sort | tail -1)
+        if [ -z "$name_date" ]; then got="no YYYY-MM-DD in $name"; break; fi
+        if [ -z "$newest" ] || [ "$name_date" \> "$newest" ]; then newest=$name_date newest_name=$name; fi
       done
       if [ -n "$got" ]; then :
-      elif [ "$matched" = 0 ]; then got='no file matches'
+      elif [ -z "$newest" ]; then got='no file matches'
       # Midnight UTC of that date: FreeBSD's date -j fills a field the format
-      # leaves out with the current time's, so the time is given.
-      elif ! then=$(date -j -u -f '%F %T' "$newest 00:00:00" +%s 2> /dev/null || date -u -d "$newest" +%s 2> /dev/null); then
+      # leaves out with the current time's, so the time is given. It also
+      # moves 02-30 to 03-02, so the date must read back unchanged.
+      elif ! date_seconds=$(date -j -u -f '%F %T' "$newest 00:00:00" +%s 2> /dev/null || date -u -d "$newest" +%s 2> /dev/null) ||
+        [ "$(date -u -r "$date_seconds" +%F 2> /dev/null || date -u -d "@$date_seconds" +%F 2> /dev/null)" != "$newest" ]; then
         got="no date read from $newest_name"
       else
-        age=$((($(date -u +%s) - then) / 86400))
+        age=$((($(date -u +%s) - date_seconds) / 86400))
         if [ "$age" -lt "$limit" ]; then ok=1; else got="$newest_name, $age days old"; fi
       fi ;;
     *) got="unknown kind '$kind'" ;;
@@ -1270,8 +1272,8 @@ st_doctor() {
 
 # The date some days ago, as YYYY-MM-DD in UTC.
 days_ago() { # days
-  _when=$(($(date +%s) - $1 * 86400))
-  date -u -r "$_when" +%F 2> /dev/null || date -u -d "@$_when" +%F
+  seconds=$(($(date +%s) - $1 * 86400))
+  date -u -r "$seconds" +%F 2> /dev/null || date -u -d "@$seconds" +%F
 }
 # doctor's fresh kind (task 310; CO-Q221 (a)): the newest YYYY-MM-DD in the
 # matching files' names, against a limit in days.
