@@ -151,6 +151,11 @@ A branch merges into the integration branch only after its live checks pass on a
 - **The authorisation:** before authorising the merge, the lead runs `<root>/agentic_workflow/tools/merge-ready <worktree> <head> <that commit> <code paths>`, reads its result, and names both commits in the authorisation.
 - **Stale docs:** when merge-ready lists docs that still state what the branch removed (with `MERGE_READY_DOCS` naming the docs of the project's other repos), the authorisation waits on Docs' check of them, and names it; Docs holds the merge until the doc's owner fixes it or the operator backlogs it.
 - **Visual changes:** a visual change is shown to the operator as a render, and their feedback taken, before anything is committed.
+- **Moving the work item:** the seat moves its work item on the tracker's board as its work moves (the project's `docs/agents/issue-tracker.md`):
+    - **In progress** when it starts;
+    - **Pending review** while it waits for an agent's review or the lead's decision;
+    - **In review** once its review starts;
+    - **Waiting for the operator** while a question or a go blocks it.
 - **Closing the work item:** after the merge, the seat closes the work item in the tracker, with a closing comment that @mentions its owner and names the merge commit, and names it in its report. The owner hears of it then, and in the lead's daily list (Team mechanics, "The lead's routine").
 
 ### 10. Lead: delegate, stay small
@@ -253,7 +258,7 @@ The seat that designs a component also builds and maintains it: no component pas
 
 ### 17. Layout shows structure
 
-Text written for people (docs, briefs, findings, notes, wiki pages, handoffs, questions) follows [writing.md](writing.md):
+Text written for people (docs, briefs, findings, notes, wiki pages, handoffs, questions, Vikunja tasks and comments, messages) follows [writing.md](writing.md):
 
 - **The test:** the rendered page, looked at without reading, shows its parts and how they nest by its headings, lists and bold labels alone.
 - **Where agents see it:** `install.mjs` puts its rules in Pi's global context file, `~/.pi/agent/AGENTS.md`, and has pi-subagents pass that file to children, so they are in every session's, worker's and subagent's system prompt.

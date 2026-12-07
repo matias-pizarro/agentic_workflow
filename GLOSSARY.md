@@ -13,6 +13,7 @@
 - `warden` (sandboxes);
 - `beekeeper` (clusters: Sylve);
 - `forgemaster` (forges: Forgejo with its CI/CD, Poudriere, artifact stores);
+- `locksmith` (vaults: OpenBao, the team's secrets and their grants);
 - `tinguely` (data pipelines);
 - and `engineer` (applications).
 

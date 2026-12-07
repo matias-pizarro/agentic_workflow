@@ -13,8 +13,9 @@
 #   (or lead, when the lead is here) is typed into that seat's pane through the
 #   local team.sh, as "<seat>@<where>, via Zulip, hh:mm: <text>" when a team
 #   bot sent it, or "the user, via Zulip, hh:mm: <text>" when the user did;
-#   every other sender is ignored and logged. The text is made one line, its
-#   control characters (C0, DEL, C1, so ESC too) removed, and cut at 4000
+#   every other sender is ignored and logged. The text keeps its line ends
+#   (team.sh pastes it as one block, so no line runs as a command), loses its
+#   other control characters (C0, DEL, C1, so ESC too), and is cut at 4000
 #   characters; it always starts with the sender, never "/" or "!".
 #   Topic "bridge@<where>" takes spawn, refresh and retire, only where the conf
 #   says lifecycle=yes and only from the user or the lead's bot, checked by
@@ -213,11 +214,12 @@ reply() { # topic text
 }
 react() { api "$reader" POST "messages/$1/reactions" --data emoji_name=check > /dev/null || say "reaction on $1 failed"; }
 
-# The message's text as one safe line: line ends to spaces; C0, DEL and C1
-# removed (ESC with them, so no sequence reaches the pane); 4000 characters at most.
+# The message's text, safe for the pane: line ends kept, as team.sh pastes
+# each message as one block (task 315); other C0, DEL and C1 removed (ESC with
+# them, so no sequence reaches the pane); 4000 characters at most.
 clean() {
-  printf '%s' "$1" | jq -r '.content | gsub("\\s*\n\\s*"; " ")
-    | explode | map(select(. >= 32 and (. < 127 or . > 159))) | implode
+  printf '%s' "$1" | jq -r '.content | gsub("\r\n?"; "\n")
+    | explode | map(select(. == 10 or (. >= 32 and (. < 127 or . > 159)))) | implode
     | if length > 4000 then .[0:4000] + " [cut at 4000 characters]" else . end'
 }
 
