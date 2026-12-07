@@ -119,7 +119,8 @@ fi
 if phase 3; then
   echo "== 4. a bot message starting /reload with an ESC sequence: prefixed, ESC stripped"
   post_as "$lead_key" lead-bot@zulip.dkl.cat bt-beta "$(printf '/reload \033[31mbt-test three\nsecond line')"
-  if waitfor 60 has bt-b b:bt-beta "bt-test three second line"; then ok "4. delivered on one line"; else bad "4. not delivered"; fi
+  # Its lines kept apart since task 315 (CHK-CO-Q11): it was "delivered on one line".
+  if waitfor 60 has bt-b b:bt-beta "bt-test three" && screen bt-b b:bt-beta | grep -qE '^[[:space:]]*second line[[:space:]]*$'; then ok "4. delivered, its two lines kept apart"; else bad "4. not delivered with its lines apart"; fi
   line=$(screen bt-b b:bt-beta | grep -F "bt-test three" | tail -1)
   case $line in *"via Zulip, "[0-2][0-9]:[0-5][0-9]": /reload [31mbt-test three"*) ok "4. starts with the sender, then '/reload [31m...' as text" ;; *) bad "4. line: $line" ;; esac
   tmux -L bt-b capture-pane -p -e -J -S -200 -t b:bt-beta | grep -F "bt-test three" | grep -q "$(printf '\033')\[31mbt" && bad "4. an ESC reached the pane" || ok "4. no ESC sequence reached the pane (capture-pane -e)"

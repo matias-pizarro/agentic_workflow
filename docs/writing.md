@@ -14,7 +14,7 @@ Text agents write for people shows its structure at a first glance, before anyon
 
 **Applies to:** every text you write for people to read: docs, briefs, findings, notes, wiki pages, handoffs, reports written to a file, questions in a pane, Vikunja task bodies and comments.
 
-**Messages stay one line:** a `team.sh` send or report, and so every Zulip message, is one line: the point first, about two lines on screen at most, names in whole words, anything longer written as a page and named by its path.
+**Messages:** a `team.sh` send or report, and so every Zulip message, follows this layout too, and stays short: anything longer than a screen is written as a page and named by its path.
 
 **A prescribed format comes first:** where a template or a rule fixes a layout (the `/open-questions` template, rule 6's question blocks, STATUS lines, commit subjects), follow it.
 
