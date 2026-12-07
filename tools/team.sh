@@ -281,16 +281,20 @@ enqueue() { # target text
   fi
 }
 
-# Type one queued message once the target's input box is empty. Text and Enter
-# (a carriage return) go in one send-keys call, right after the check, so no
-# keystroke of the user can land between them.
+# Put one queued message in the target's input box once it is empty, then
+# Enter (a carriage return), in one tmux call right after the check, so no
+# keystroke of the user can land between them. The message is pasted as one
+# bracketed block, so pi keeps its line breaks as text and a line starting
+# with / is no command (task 315). Control characters but tab and line feed
+# are removed first: an ESC could end the paste early and send the rest as keys.
 deliver_one() { # target file
   deadline=$(($(date +%s) + wait_max))
-  text=$(cat "$2")
+  text=$(LC_ALL=C tr -d '\000-\010\013-\037\177' < "$2")
+  buffer=team-$$
   while [ "$(date +%s)" -lt "$deadline" ]; do
     pane=$(resolve "$1")
     if [ -n "$pane" ] && input_empty "$pane"; then
-      tmux send-keys -t "$pane" -l -- "$text$cr"
+      tmux set-buffer -b "$buffer" -- "$text" ';' paste-buffer -p -d -b "$buffer" -t "$pane" ';' send-keys -t "$pane" -l -- "$cr"
       log "delivered $2 to $pane"
       rm -f "$2"
       sleep 1 # let the TUI take the submission before the next check
@@ -1069,6 +1073,11 @@ outbox_holds() { # target first-line text
   done
   return 1
 }
+lines_kept() { # pane: the multi-line selftest message shows its three lines apart
+  screen "$1" | grep -F 'selftest multiline one' | grep -vqF '/reload' &&
+    screen "$1" | grep -qE '^[[:space:]]*/reload[[:space:]]*$' &&
+    has "$1" 'selftest multiline three'
+}
 no_queue() { ! ls "$spool/$1/q" 2> /dev/null | grep -q . && [ ! -e "$spool/$1/deliver.lock" ]; }
 status_says_bridge() { sh "$self" status 2> /dev/null | grep -F "$1" | grep -qF "$2"; }
 
@@ -1370,6 +1379,13 @@ selftest() {
   check "go quotes the instruction" has "$ap" ": selftest go: reply with only OK"
   check "send passes a text that mentions the user's go without claiming it" sh "$self" send agent "selftest send: ask the user's go for the write in your pane; reply with only OK"
   check "... and delivers it" waitfor 90 has "$ap" "selftest send: ask the user's go for the write in your pane"
+  # A message of several lines (task 315): one message, its lines kept, a line
+  # starting with / typed as text, and an end-of-paste sequence in it removed,
+  # so it cannot end the paste early and send the rest as keys.
+  waitfor 60 input_empty "$ap" || true
+  sh "$self" send agent "$(printf 'selftest multiline one\033[201~\n/reload\nselftest multiline three: reply with only OK')" > /dev/null
+  check "a message of several lines is delivered with its lines kept" waitfor 90 lines_kept "$ap"
+  check "... its line starting with / is text, not a command" lacks "$ap" "Reloaded keybindings"
   sleep 4
   check "reports wait while the lead's box holds text" queued lead 2
   check "status lists them as QUEUED, with their age" status_shows_queued

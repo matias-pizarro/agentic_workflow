@@ -4,7 +4,7 @@
 //   the text of draftText(): the description verbatim, after a time stamp,
 //   since guards.ts stamps no /command. The lead then chooses the seat, its
 //   working directory, branch and worktree, and writes the task file.
-// - In any other pane it is relayed to the lead, on one line, with `team.sh report` (the
+// - In any other pane it is relayed to the lead, its lines kept, with `team.sh report` (the
 //   path team.sh puts in the tmux server option @team-sh), and the seat's agent
 //   starts no turn; the pane says so. If the relay fails, the pane says why and
 //   the typed line goes back into the input box.
@@ -50,8 +50,8 @@ function relay(text: string): "relayed" | "queued" | { failure: string } {
 	if (!seat) return { failure: "this pane's tmux window name cannot be read" };
 	const team = tmuxOut(["show", "-gv", "@team-sh"]);
 	if (!team) return { failure: "no team.sh path (tmux option @team-sh); it is set at the next team.sh send, report, spawn or revive" };
-	// One line: team.sh types the report into the lead's pane, where a newline is dropped, gluing the lines.
-	const line = `${seat}: /draft typed in ${seat}'s pane: ${text.replace(/\s*\n\s*/g, " ")}`;
+	// Its lines kept: team.sh pastes the report into the lead's pane as one block (task 315).
+	const line = `${seat}: /draft typed in ${seat}'s pane: ${text}`;
 	// TEAM_QIDS_SKIP: a "❓ <ID>" in the description is text, not this seat's question (AW-Q75).
 	const r = spawnSync("sh", [team, "report", line], { encoding: "utf8", env: { ...process.env, TEAM_QIDS_SKIP: "1" } });
 	if (r.status !== 0) return { failure: `team.sh report exited ${r.status ?? r.signal}: ${(r.stderr || r.stdout || r.error?.message || "").trim()}` };
