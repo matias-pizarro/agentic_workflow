@@ -219,7 +219,7 @@ react() { api "$reader" POST "messages/$1/reactions" --data emoji_name=check > /
 # them, so no sequence reaches the pane); 4000 characters at most.
 clean() {
   printf '%s' "$1" | jq -r '.content | gsub("\r\n?"; "\n")
-    | explode | map(select(. == 10 or . == 9 or (. >= 32 and (. < 127 or . > 159)))) | implode
+    | explode | map(select(. == 10 or (. >= 32 and (. < 127 or . > 159)))) | implode
     | if length > 4000 then .[0:4000] + " [cut at 4000 characters]" else . end'
 }
 

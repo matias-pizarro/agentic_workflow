@@ -5,7 +5,7 @@
 # that would end a bracketed paste; its second line is /reload. The message
 # must reach the pane as one message, its lines kept, nothing reloaded.
 # Run in sandbox-host-1-1, from the worktree, with the bridge and team.sh to test:
-#   BRIDGE=<zulip-bridge> TEAM_SCRIPT=<team.sh> sh .scratch/coach/315-live/run.sh
+#   OUTPUT_DIR=<folder> BRIDGE=<zulip-bridge> TEAM_SCRIPT=<team.sh> sh .scratch/coach/315-live/run.sh
 # Posts as coach's bot (the throwaway conf's lead) and reads with librarian's;
 # neither host's own bridge takes these posts in (topic bt-beta is no seat's).
 # Prints ok/FAIL per check; exits 1 if any failed.
@@ -13,6 +13,8 @@ set -u
 repo=$(pwd)
 bridge=${BRIDGE:-$repo/tools/zulip-bridge}
 team=${TEAM_SCRIPT:-$repo/tools/team.sh}
+output=${OUTPUT_DIR:?OUTPUT_DIR names the folder that keeps the outputs}
+mkdir -p "$output"
 run=$(mktemp -d "${TMPDIR:-/tmp}/coach-315.XXXXXX")
 server=bt-315-$$
 trap 'tmux -L "$server" kill-server 2> /dev/null' EXIT
@@ -54,6 +56,6 @@ grep -F "task 315 line one" "$run/pane.txt" | grep -qvF "/reload" && grep -qE '^
 grep -qF "Reloaded" "$run/pane.txt" && bad "/reload ran in the pane" || ok "/reload stayed text"
 grep -q "$(printf '\033')" "$run/pane.txt" && bad "an ESC reached the pane" || ok "no ESC reached the pane"
 
-cp "$run/pane.txt" "$run/bridge.log" "${OUTPUT_DIR:-$run}/" 2> /dev/null || true
+cp "$run/pane.txt" "$run/bridge.log" "$output/"
 rm -rf "$run"
 [ "$fails" -eq 0 ] && echo "live run passed" || { echo "live run: $fails failed"; exit 1; }

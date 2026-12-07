@@ -51,9 +51,9 @@ function relay(text: string): "relayed" | "queued" | { failure: string } {
 	const team = tmuxOut(["show", "-gv", "@team-sh"]);
 	if (!team) return { failure: "no team.sh path (tmux option @team-sh); it is set at the next team.sh send, report, spawn or revive" };
 	// Its lines kept: team.sh pastes the report into the lead's pane as one block (task 315).
-	const line = `${seat}: /draft typed in ${seat}'s pane: ${text}`;
+	const message = `${seat}: /draft typed in ${seat}'s pane: ${text}`;
 	// TEAM_QIDS_SKIP: a "❓ <ID>" in the description is text, not this seat's question (AW-Q75).
-	const r = spawnSync("sh", [team, "report", line], { encoding: "utf8", env: { ...process.env, TEAM_QIDS_SKIP: "1" } });
+	const r = spawnSync("sh", [team, "report", message], { encoding: "utf8", env: { ...process.env, TEAM_QIDS_SKIP: "1" } });
 	if (r.status !== 0) return { failure: `team.sh report exited ${r.status ?? r.signal}: ${(r.stderr || r.stdout || r.error?.message || "").trim()}` };
 	// team.sh keeps the message queued when it cannot start its deliverer (AW-Q77).
 	return /no deliverer started/.test(r.stderr) ? "queued" : "relayed";

@@ -282,26 +282,42 @@ enqueue() { # target text
 }
 
 # Put one queued message in the target's input box once it is empty, then
-# Enter (a carriage return), in one tmux call right after the check, so no
-# keystroke of the user can land between them. The message is pasted as one
-# bracketed block, so pi keeps its line breaks as text and a line starting
-# with / is no command (task 315). Control characters but tab and line feed
-# are removed first: an ESC could end the paste early and send the rest as keys.
+# Enter, in one tmux call right after the check, so no keystroke of the user
+# can land between them. The message is pasted as one bracketed block, so pi
+# keeps its line breaks as text and a line starting with / is no command
+# (task 315); tmux pastes only while the pane's program takes a bracketed
+# paste, checked in that same call, and the message waits otherwise. The text
+# reaches tmux from a file, never its command line, with control characters
+# but tab and line feed removed: an ESC could end the paste and send the rest
+# as keys. A message that is empty once cleaned fails.
 deliver_one() { # target file
   deadline=$(($(date +%s) + wait_max))
-  text=$(LC_ALL=C tr -d '\000-\010\013-\037\177' < "$2")
+  paste_file=$spool/$1/paste.$$
   buffer=team-$$
+  printf '%s' "$(LC_ALL=C tr -d '\000-\010\013-\037\177' < "$2")" > "$paste_file" || return 1
+  if [ -z "$(tr -d ' \t\n' < "$paste_file")" ]; then
+    rm -f "$paste_file"
+    mv "$2" "$spool/$1/failed/"
+    log "FAILED $2: empty once its control characters are removed"
+    return 0
+  fi
   while [ "$(date +%s)" -lt "$deadline" ]; do
     pane=$(resolve "$1")
     if [ -n "$pane" ] && input_empty "$pane"; then
-      tmux set-buffer -b "$buffer" -- "$text" ';' paste-buffer -p -d -b "$buffer" -t "$pane" ';' send-keys -t "$pane" -l -- "$cr"
-      log "delivered $2 to $pane"
-      rm -f "$2"
-      sleep 1 # let the TUI take the submission before the next check
-      return 0
+      # Delivered only when the paste ran: it deletes the buffer (-d).
+      if tmux load-buffer -b "$buffer" "$paste_file" ';' \
+        if-shell -F -t "$pane" '#{bracket_paste_flag}' "paste-buffer -p -d -b $buffer -t $pane ; send-keys -t $pane Enter" 2> /dev/null &&
+        ! tmux show-buffer -b "$buffer" > /dev/null 2>&1; then
+        log "delivered $2 to $pane"
+        rm -f "$2" "$paste_file"
+        sleep 1 # let the TUI take the submission before the next check
+        return 0
+      fi
+      tmux delete-buffer -b "$buffer" 2> /dev/null
     fi
     sleep "$poll"
   done
+  rm -f "$paste_file"
   return 1
 }
 
@@ -314,7 +330,7 @@ deliver() { # target
       first=''
       for f in "$d"/q/*; do [ -f "$f" ] && first=$f; break; done
       [ -n "$first" ] || break
-      deliver_one "$1" "$first" || { mv "$first" "$d/failed/"; log "FAILED $first: input box of $1 not empty or not found for ${wait_max}s"; }
+      deliver_one "$1" "$first" || { mv "$first" "$d/failed/"; log "FAILED $first: input box of $1 not empty, not found or not taking a bracketed paste for ${wait_max}s"; }
     done
     rm -rf "$d/deliver.lock"
     trap - EXIT INT TERM HUP
@@ -1092,6 +1108,8 @@ if [ $# -ge 1 ]; then p=yes; printf '%s\n' "$1" > "$d/prompt-$id"; else p=no; fi
 [ -z "${TMUX_PANE:-}" ] || tmux set -p -t "$TMUX_PANE" @session-id "$id"
 r=$(printf '%.0s\342\224\200' $(seq 1 40))
 stty -echo 2> /dev/null
+# Takes a bracketed paste, as pi's editor does (task 315).
+printf '\033[?2004h'
 pad=$(printf '%*s' $(($(tput lines 2> /dev/null || echo 24) - 7)) '' | tr ' ' '\n')
 while :; do
   w=''; [ -f "$d/busy-$id" ] && w='Working...'
