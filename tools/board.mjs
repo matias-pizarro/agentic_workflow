@@ -87,6 +87,11 @@
 // <seat>" "board pane hh:mm" and team.sh retire <seat>; R does nothing on the
 // lead, and retire never passes --no-checkout.
 //
+// An error nothing caught, or a rejection nothing handled, is appended to
+// board-crash.log in the team's spool (TEAM_SPOOL, else beside team.sh) with
+// the time, the view and its stack, and printed; then the view exits, as
+// before, without the cleanup a signal runs (task 319).
+//
 // In the worktrees table, D requests the selected worktree's deletion, after a
 // typed y (task 244, CO-Q157 (c)). The board deletes nothing: it sends the
 // lead, with team.sh send lead, a request for the owning seat to leave the
@@ -94,7 +99,7 @@
 // BOARD_BASE, asking the user if it isn't, then remove the worktree and its
 // branch (CO-Q159).
 import { spawn, spawnSync } from "node:child_process";
-import { readdirSync, readFileSync, statSync } from "node:fs";
+import { appendFileSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { homedir, tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -1231,9 +1236,26 @@ function joinPhoneBot(session) {
 	return 0;
 }
 
+// Log what kills a view, then exit 1 (task 319).
+function logCrashes(view) {
+	const teamSh = tmux(["show", "-gv", "@team-sh"])?.trim();
+	const spool = process.env.TEAM_SPOOL ?? (teamSh ? join(dirname(teamSh), "spool") : undefined);
+	const crash = (error) => {
+		const entry = `${new Date().toISOString()} board ${view}, pid ${process.pid}: ${error?.stack ?? String(error)}\n`;
+		process.stderr.write(entry);
+		try {
+			if (spool) appendFileSync(join(spool, "board-crash.log"), entry);
+		} catch {}
+		process.exit(1);
+	};
+	process.on("uncaughtException", crash);
+	process.on("unhandledRejection", crash);
+}
+
 const self = fileURLToPath(import.meta.url);
 if (process.argv[1] === self) {
 	const mode = process.argv[2] ?? "both";
+	logCrashes(mode);
 	loadConf();
 	if (process.argv[3] === "--once") {
 		process.exitCode = await once(mode);
