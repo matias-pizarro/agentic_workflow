@@ -46,7 +46,10 @@
 //   end of each turn with a STATUS line also writes <folder>/<seat>, one JSON
 //   object of that line's fields, @ctx and the time, for the board on the
 //   operator's host (task 256; CO-Q173, the user, 4 Dec 2026 16:09). A
-//   failed write is noticed in the pane.
+//   failed write is noticed in the pane. While pi runs, a heartbeat rewrites
+//   the file every 5 minutes with its last fields and the time, taken at
+//   session start from the file there, so an idle seat stays current and
+//   stale means gone (task 320; CO-Q239, the user, 10 Dec 2026 18:04 UTC).
 // - While the agent works, its window carries the tmux option @working, which
 //   the tab format in tmux.conf shows as ⚡ after the name (the user, 16 Nov).
 // - At the end of each turn, each new "❓ <ID>" of the reply (an -Q ID, as
@@ -122,34 +125,60 @@ function publish(s: NonNullable<ReturnType<typeof statusOf>>) {
 	}
 }
 
-// The status file's content (task 256): the STATUS line's fields, the context
-// percentage ("" when unknown) and the time.
-export function statusRecord(s: NonNullable<ReturnType<typeof statusOf>>, contextPercent: number | undefined, at: Date): string {
-	const record = {
+// The status file's fields (task 256): the STATUS line's, and the context
+// percentage ("" when unknown).
+export type StatusFields = { state: string; for: string; open: number; worst: string; ask: string; ctx: string };
+export function statusFields(s: NonNullable<ReturnType<typeof statusOf>>, contextPercent: number | undefined): StatusFields {
+	return {
 		state: s.state,
 		for: s.for ?? "",
 		open: s.open,
 		worst: s.worst ?? "",
 		ask: s.ask ?? "",
 		ctx: typeof contextPercent === "number" ? contextPercent.toFixed(1) : "",
-		at: at.toISOString(),
 	};
-	return `${JSON.stringify(record)}\n`;
 }
 
-// Write <TEAM_STATUS_DIR>/<seat> through a file beside it, so a reader never
-// sees half of it. A sentence for the pane when it fails; nothing without the
-// variable.
-function writeStatusFile(s: NonNullable<ReturnType<typeof statusOf>>, contextPercent: number | undefined): string | undefined {
+// The fields of a status file's text, or undefined when it holds none (task 320).
+export function fieldsOfRecord(text: string): StatusFields | undefined {
+	try {
+		const record = JSON.parse(text);
+		if (record === null || typeof record !== "object" || typeof record.state !== "string") return undefined;
+		const word = (value: unknown) => (typeof value === "string" ? value : "");
+		return { state: record.state, for: word(record.for), open: Number(record.open) || 0, worst: word(record.worst), ask: word(record.ask), ctx: word(record.ctx) };
+	} catch {
+		return undefined;
+	}
+}
+
+// The status file's content: its fields and the time.
+export function statusRecord(fields: StatusFields, at: Date): string {
+	return `${JSON.stringify({ ...fields, at: at.toISOString() })}\n`;
+}
+
+// The seat's status file, or why there is none: undefined without the variable.
+function statusFilePath(): { target: string; partial: string } | string | undefined {
 	const folder = process.env.TEAM_STATUS_DIR;
 	if (!folder) return undefined;
 	const pane = process.env.TMUX_PANE;
 	const seat = pane ? tmuxOut(["display", "-p", "-t", pane, "#{window_name}"]) : undefined;
 	if (!seat || seat.includes("/")) return `status file not written: this pane's tmux window name cannot be read or holds a /`;
-	const target = join(folder, seat);
-	const partial = join(folder, `.${seat}.${process.pid}`);
+	return { target: join(folder, seat), partial: join(folder, `.${seat}.${process.pid}`) };
+}
+
+// The last fields written, which the heartbeat writes again (task 320).
+let lastStatus: StatusFields | undefined;
+
+// Write <TEAM_STATUS_DIR>/<seat> through a file beside it, so a reader never
+// sees half of it. A sentence for the pane when it fails; nothing without the
+// variable.
+function writeStatusFile(fields: StatusFields): string | undefined {
+	const path = statusFilePath();
+	if (path === undefined || typeof path === "string") return path;
+	const { target, partial } = path;
+	lastStatus = fields;
 	try {
-		writeFileSync(partial, statusRecord(s, contextPercent, new Date()));
+		writeFileSync(partial, statusRecord(fields, new Date()));
 		renameSync(partial, target);
 		return undefined;
 	} catch (error) {
@@ -443,6 +472,26 @@ export default function openQuestions(pi: ExtensionAPI) {
 	// but loads only settings.json's subagents.defaultSubagentOnlyExtensions,
 	// which install.mjs keeps to guards.ts, so this file never runs there.
 	if (process.env.PI_SUBAGENT_CHILD === "1") return;
+	// The status file's heartbeat (task 320): its last fields, from the file
+	// already there at session start, written again every 5 minutes; stopped at
+	// shutdown, so a /reload leaves one timer, not two.
+	let heartbeat: ReturnType<typeof setInterval> | undefined;
+	pi.on("session_start", async () => {
+		const path = statusFilePath();
+		if (path === undefined || typeof path === "string") return;
+		if (!lastStatus && existsSync(path.target)) {
+			try {
+				lastStatus = fieldsOfRecord(readFileSync(path.target, "utf8"));
+			} catch {}
+		}
+		if (lastStatus) writeStatusFile(lastStatus);
+		clearInterval(heartbeat);
+		heartbeat = setInterval(() => {
+			if (lastStatus) writeStatusFile(lastStatus);
+		}, 5 * 60000);
+		heartbeat.unref();
+	});
+	pi.on("session_shutdown", async () => clearInterval(heartbeat));
 	pi.registerMarkdownTransformer(
 		(markdown: string) => {
 			const tool = mdHtml();
@@ -510,7 +559,7 @@ export default function openQuestions(pi: ExtensionAPI) {
 			if (fields) publish(fields);
 			const ctxPercent = ctx.getContextUsage()?.percent;
 			if (typeof ctxPercent === "number") setWindowOption([], "@ctx", ctxPercent.toFixed(1));
-			const statusNotice = fields ? writeStatusFile(fields, ctxPercent ?? undefined) : undefined;
+			const statusNotice = fields ? writeStatusFile(statusFields(fields, ctxPercent ?? undefined)) : undefined;
 			if (statusNotice && ctx.hasUI) ctx.ui.notify(statusNotice, "warning");
 			const tab = tabFor(reply);
 			if (tab) colourTab(tab);
