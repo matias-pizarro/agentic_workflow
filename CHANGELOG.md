@@ -2,6 +2,21 @@
 
 Every release of this repo, newest first, in the [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) format. Versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as `README.md` defines it for this repo: a major release asks a project to act, and its entries say how.
 
+## [2.39.0] - 2026-12-12
+
+### Added
+
+- `install.mjs` turns pi-subagents' `share` option off, its one path to a GitHub Gist: `"session-sharing"` added to `disabledFeatures` in `<agent folder>/extensions/subagent/config.json`, every other key kept (task 325; HM-Q102, CS-Q294, the operator, 12 Dec). Only for a plain release of pi-subagents 0.90.0 or later, since 0.88.0 fails to load that name; with an older one the install writes nothing and says so.
+- `board.mjs`: a view that dies on an uncaught error or rejection appends the error, its view and its stack to `board-crash.log` in the team's spool, and prints it (task 319; CO-Q240, the operator, 10 Dec).
+
+### Fixed
+
+- An idle remote seat showed as stale on the board: each seat's status file now gets a heartbeat every 5 minutes while pi runs, its last fields kept, so a current file shows pi wrote it in the last 10 minutes; a failed write is noticed in the seat's pane (task 320; CO-Q239, the operator, 10 Dec).
+- **Act:**
+    - the lead: install, at the commit the operator named; on a host with pi-subagents 0.90.0, the install turns sharing off at once;
+    - each sandbox session: install there; sharing goes off once its pi-subagents pin moves to 0.90.0 and the install runs again;
+    - every seat: reload (changed extensions).
+
 ## [2.38.0] - 2026-12-07
 
 ### Added
