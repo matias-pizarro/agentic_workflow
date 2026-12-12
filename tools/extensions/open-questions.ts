@@ -197,22 +197,26 @@ function writeStatusFile(fields: StatusFields): string | undefined {
 
 // The words of a text that look like paths not given in full (task 335): a
 // word holding a / and ending in a file extension or a /, not starting with /
-// or http(s)://; a leading name= (pointer=/x) and a Markdown link's text
-// ([x](/y.md)) dropped, then its quotes, brackets, backticks and closing
-// punctuation. Branch and ref names (feat/335-x, refs/tags/v2.39.0) don't
-// match. The same rule as team.sh's relative_paths. Each once, in order.
+// or http(s)://. Dropped first: a Markdown link's text ([x](/y.md)), quotes,
+// brackets and backticks, a leading name= (pointer=/x), closing punctuation
+// and a :line suffix. An extension holds a letter (.md, .7z; not .0, so
+// chore/329-v2.39.0 doesn't match), and a final / needs two characters before
+// it (infra/net/, not w/). Branch and ref names don't match. The same rule as
+// team.sh's relative_paths. Each once, in order.
 export function relativePaths(text: string): string[] {
 	const found: string[] = [];
 	for (const raw of text.split(/[ \t\n]+/)) {
 		const word = raw
-			.replace(/^[A-Za-z_][A-Za-z0-9_-]*=/, "")
-			.replace(/^.*\]\(/, "")
+			.replace(/^[^]*\]\(/, "")
 			.replace(/^[`"'([]+/, "")
-			.replace(/[`"),;:.!?]+$/, "")
+			.replace(/^[A-Za-z_][A-Za-z0-9_-]*=/, "")
+			.replace(/^[`"'([]+/, "")
+			.replace(/[\]`"),;:.!?]+$/, "")
 			.replace(/'s$/, "")
-			.replace(/[`"'),;:.!?]+$/, "");
+			.replace(/[\]`"'),;:.!?]+$/, "")
+			.replace(/(:[0-9]+)+$/, "");
 		if (!word.includes("/") || /^(\/|https?:\/\/)/.test(word)) continue;
-		if (!/(\.[A-Za-z][A-Za-z0-9]{0,7}|\/)$/.test(word)) continue;
+		if (!/(\.[0-9]{0,7}[A-Za-z][A-Za-z0-9]{0,7}|[^/]{2}\/)$/.test(word)) continue;
 		if (!found.includes(word)) found.push(word);
 	}
 	return found;

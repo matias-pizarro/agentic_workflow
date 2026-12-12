@@ -245,15 +245,16 @@ outbox() { # target text where [sender]
 
 # The words of a text that look like paths not given in full (task 335): a
 # word holding a / and ending in a file extension or a /, not starting with /
-# or http(s)://; a leading name= (pointer=/x) and a Markdown link's text
-# ([x](/y.md)) dropped, then its quotes, brackets, backticks and closing
-# punctuation. Branch and ref names (feat/335-x, refs/tags/v2.39.0) don't
-# match. The same rule as open-questions.ts's relativePaths. Space-separated,
-# once each.
+# or http(s)://. Dropped first: a Markdown link's text ([x](/y.md)), quotes,
+# brackets and backticks, a leading name= (pointer=/x), closing punctuation
+# and a :line suffix. An extension holds a letter (.md, .7z; not .0, so
+# chore/329-v2.39.0 doesn't match), and a final / needs two characters before
+# it (infra/net/, not w/). Branch and ref names don't match. The same rule as
+# open-questions.ts's relativePaths. Space-separated, once each.
 relative_paths() { # text
   printf '%s\n' "$1" | tr -s ' \t' '\n\n' |
-    sed -E "s/^[A-Za-z_][A-Za-z0-9_-]*=//; s/^.*\]\(//; s/^[\`\"'([]+//; s/[\`\"),;:.!?]+\$//; s/'s\$//; s/[\`\"'),;:.!?]+\$//" |
-    grep '/' | grep -Ev '^(/|https?://)' | grep -E '(\.[A-Za-z][A-Za-z0-9]{0,7}|/)$' |
+    sed -E "s/^.*\]\(//; s/^[\`\"'([]+//; s/^[A-Za-z_][A-Za-z0-9_-]*=//; s/^[\`\"'([]+//; s/[]\`\"),;:.!?]+\$//; s/'s\$//; s/[]\`\"'),;:.!?]+\$//; s/(:[0-9]+)+\$//" |
+    grep '/' | grep -Ev '^(/|https?://)' | grep -E '(\.[0-9]{0,7}[A-Za-z][A-Za-z0-9]{0,7}|[^/]{2}/)$' |
     awk '!seen[$0]++' | tr '\n' ' ' | sed 's/ $//'
 }
 
@@ -1620,7 +1621,7 @@ report)
   [ "${TEAM_QIDS_SKIP:-}" = 1 ] || register_qids "$2"
   not_full=$(relative_paths "$2")
   [ -z "$not_full" ] ||
-    echo "report: warning: not from /: $not_full; give each path in full (rules.md, Team mechanics, Pointers and pages); sent anyway" >&2
+    printf '%s\n' "report: warning: not from /: $not_full; give each path in full (rules.md, Team mechanics, Pointers and pages)" >&2 || true
   enqueue lead "$2"
   ;;
 _deliver)
