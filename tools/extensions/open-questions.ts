@@ -58,6 +58,9 @@
 //   name, in the question-ID registry whose path team.sh puts in the tmux
 //   server option @team-qids, under team.sh's lock; an ID another seat holds is
 //   noticed in the pane (RT3-Q9), and so is a turn whose IDs it cannot register.
+// - A reply asking a ❓ question gets a notice in the pane naming each path in
+//   it not given from / (rules.md, Team mechanics, "Pointers and pages"):
+//   relativePaths, the rule team.sh report warns with (task 335; CS-Q297).
 // - Every full path to an existing Markdown file in a reply gets its md-html
 //   page (AW-Q135, the user, 20 Nov 00:00): the pane lists the pages before the
 //   reply's STATUS line, display only, and the end of the turn runs md-html,
@@ -190,6 +193,33 @@ function writeStatusFile(fields: StatusFields): string | undefined {
 		} catch {}
 		return `status file not written: ${target}: ${(error as Error).message}`;
 	}
+}
+
+// The words of a text that look like paths not given in full (task 335): a
+// word holding a / and ending in a file extension or a /, not starting with /
+// or http(s)://. Dropped first: a Markdown link's text ([x](/y.md)), quotes,
+// brackets and backticks, a leading name= (pointer=/x), closing punctuation
+// and a :line suffix. An extension holds a letter (.md, .7z; not .0, so
+// chore/329-v2.39.0 doesn't match), and a final / needs two characters before
+// it (infra/net/, not w/). Branch and ref names don't match. The same rule as
+// team.sh's relative_paths. Each once, in order.
+export function relativePaths(text: string): string[] {
+	const found: string[] = [];
+	for (const raw of text.split(/[ \t\n]+/)) {
+		const word = raw
+			.replace(/^[^]*\]\(/, "")
+			.replace(/^[`"'([]+/, "")
+			.replace(/^[A-Za-z_][A-Za-z0-9_-]*=/, "")
+			.replace(/^[`"'([]+/, "")
+			.replace(/[\]`"),;:.!?]+$/, "")
+			.replace(/'s$/, "")
+			.replace(/[\]`"'),;:.!?]+$/, "")
+			.replace(/(:[0-9]+)+$/, "");
+		if (!word.includes("/") || /^(\/|https?:\/\/)/.test(word)) continue;
+		if (!/(\.[0-9]{0,7}[A-Za-z][A-Za-z0-9]{0,7}|[^/]{2}\/)$/.test(word)) continue;
+		if (!found.includes(word)) found.push(word);
+	}
+	return found;
 }
 
 // The tab's colour a reply's last STATUS line asks for: "green" at open=0,
@@ -592,6 +622,9 @@ export default function openQuestions(pi: ExtensionAPI) {
 			if (notice && ctx.hasUI) ctx.ui.notify(notice, "warning");
 			const pageNotice = makePages(reply);
 			if (pageNotice && ctx.hasUI) ctx.ui.notify(pageNotice, "warning");
+			const notFull = reply.includes("❓") ? relativePaths(reply) : [];
+			if (notFull.length && ctx.hasUI)
+				ctx.ui.notify(`not from /: ${notFull.join(" ")}; give each path in full (rules.md, Team mechanics, Pointers and pages)`, "warning");
 		}
 		if (!asked) return;
 		asked = false;
