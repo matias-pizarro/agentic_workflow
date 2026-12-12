@@ -31,7 +31,7 @@ From `tools/extensions/`, installed into `~/.pi/agent/extensions/`.
 | Extension | Loaded by | What it does |
 |---|---|---|
 | `guards.ts` | every session and subagent | sibling-guard, heredoc-guard, and the time stamp on each typed message |
-| `open-questions.ts` | the main session | `/o`; question colours and the answer prefill; the tab's colour, `[n]` and ⚡; question-ID registration; the `reload_runtime` tool and `/reload-runtime` |
+| `open-questions.ts` | the main session | `/o`; question colours and the answer prefill; the tab's colour, `[n]` and ⚡; question-ID registration; a notice naming each path in a question not given from `/`; the `reload_runtime` tool and `/reload-runtime` |
 | `draft.ts` | the main session | `/draft` |
 | `unattended.ts` | the main session | the four unattended-window commands |
 | `ledger.ts` | the main session | appends each session's start and stop to the ledger, `tools/ledger`; sets the pane's `@session-id` and `@session-name`, which `team.sh refresh` reads |

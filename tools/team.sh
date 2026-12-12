@@ -13,7 +13,8 @@
 #   team.sh report "<text>"                  agent -> lead: queue one message for the lead's pane; registers
 #                                            each "❓ <ID>" it carries in tools/qids (TEAM_QIDS overrides) and
 #                                            refuses an ID registered to another seat, naming it;
-#                                            TEAM_QIDS_SKIP=1 relays the text as is, registering nothing
+#                                            TEAM_QIDS_SKIP=1 relays the text as is, registering nothing;
+#                                            warns on stderr of each path not given from / (task 335)
 #   team.sh status                           last STATUS line of every agent (its window's @status-line, which
 #                                            open-questions.ts sets; the screen's last one without it), [busy], [input box holds text] and
 #                                            [input box unreadable] flags; queued messages (saying which) and failed ones;
@@ -240,6 +241,20 @@ outbox() { # target text where [sender]
   mv "$tmp" "$d/out/$(date +%s).$$"
   log "out for $1@$3 from $from"
   say "queued for $1 via the Zulip bridge ($3)"
+}
+
+# The words of a text that look like paths not given in full (task 335): a
+# word holding a / and ending in a file extension or a /, not starting with /
+# or http(s)://; a leading name= (pointer=/x) and a Markdown link's text
+# ([x](/y.md)) dropped, then its quotes, brackets, backticks and closing
+# punctuation. Branch and ref names (feat/335-x, refs/tags/v2.39.0) don't
+# match. The same rule as open-questions.ts's relativePaths. Space-separated,
+# once each.
+relative_paths() { # text
+  printf '%s\n' "$1" | tr -s ' \t' '\n\n' |
+    sed -E "s/^[A-Za-z_][A-Za-z0-9_-]*=//; s/^.*\]\(//; s/^[\`\"'([]+//; s/[\`\"),;:.!?]+\$//; s/'s\$//; s/[\`\"'),;:.!?]+\$//" |
+    grep '/' | grep -Ev '^(/|https?://)' | grep -E '(\.[A-Za-z][A-Za-z0-9]{0,7}|/)$' |
+    awk '!seen[$0]++' | tr '\n' ' ' | sed 's/ $//'
 }
 
 # Append text to the target's queue, then make sure a deliverer runs.
@@ -1069,6 +1084,11 @@ st_remote() {
   check "... and starts no deliverer, queues nothing to type" no_queue to-far
   check "report to a remote lead is accepted" sh "$self" report "a7: selftest remote two"
   check "... sent by that seat" outbox_holds lead "from=a7" "a7: selftest remote two"
+  # Relative paths in a report (task 335): warned on, and the report still goes.
+  check "report warns on a relative path, naming it" warns_with "not from /: .scratch/net-cutover/checklist.md" "a7: selftest see .scratch/net-cutover/checklist.md"
+  check "... and still sends it" outbox_holds lead "from=a7" "a7: selftest see .scratch/net-cutover/checklist.md"
+  check "... and on a home or placeholder path" warns_with "not from /: ~/.pi/agent/settings.json <root>/html/" "a7: selftest see ~/.pi/agent/settings.json and <root>/html/."
+  check "report gives no warning for full paths, URLs, links, pointers, branches and refs" warns_with "" "a7: selftest see /shared/x/page.html, https://github.com/a/b.md, [the page](/shared/x/b.html), pointer=/shared/x/c.md, feat/335-x, origin/integration and refs/tags/v2.39.0"
   check "send to a remote seat with no sender is refused, saying so" refused_with "no sender" send far "selftest remote three"
   check "status lists an outbox message, saying no bridge runs" status_says_bridge "VIA BRIDGE to-far/out/" "NO BRIDGE"
   if [ "$(id -u)" != 0 ]; then
@@ -1078,6 +1098,10 @@ st_remote() {
   fi
   rm -f "$TEAM_REMOTE"
   unset TEAM_REMOTE
+}
+warns_with() { # warning-or-empty report-text: report exits 0 and its stderr holds the warning, or none
+  err=$(sh "$self" report "$2" 2>&1 > /dev/null) || return 1
+  if [ -z "$1" ]; then ! printf '%s\n' "$err" | grep -q 'not from /'; else printf '%s\n' "$err" | grep -qF -- "$1"; fi
 }
 lead_prints() { # line command...: as prints_line, run as the lead
   want=$1; shift
@@ -1590,6 +1614,9 @@ go)
 report)
   [ $# -eq 2 ] || { echo "usage: $0 report <text>" >&2; exit 2; }
   [ "${TEAM_QIDS_SKIP:-}" = 1 ] || register_qids "$2"
+  not_full=$(relative_paths "$2")
+  [ -z "$not_full" ] ||
+    echo "report: warning: not from /: $not_full; give each path in full (rules.md, Team mechanics, Pointers and pages); sent anyway" >&2
   enqueue lead "$2"
   ;;
 _deliver)
