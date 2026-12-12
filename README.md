@@ -173,6 +173,7 @@ It also installs, for the main session only, `tools/extensions/beep.ts`: an audi
 When `TEAM_STATUS_DIR` names the shared volume's status folder, `/shared/<project>/team/status`:
 
 - **In each seat's session:** `open-questions.ts` writes `<folder>/<seat>` at the end of each turn with a STATUS line: one JSON object of the line's fields, `@ctx` and the time.
+    - **A heartbeat:** while pi runs, it writes the seat's last fields again every 5 minutes, taking them from the file already there when the session has none. A current file shows pi wrote it in the last 10 minutes, idle or not; a failed write is noticed in the seat's pane.
 - **On the board's host:** `board.mjs` (the variable in its environment or `board.conf`) shows each seat `tools/remote` lists as `<seat>@<where>`, from its file.
     - A file older than 10 minutes shows as stale; an absent or unreadable one as `?`.
     - A remote seat newly `waiting-for-PM` plays the signal, unless it is muted.

@@ -46,7 +46,11 @@
 //   end of each turn with a STATUS line also writes <folder>/<seat>, one JSON
 //   object of that line's fields, @ctx and the time, for the board on the
 //   operator's host (task 256; CO-Q173, the user, 4 Dec 2026 16:09). A
-//   failed write is noticed in the pane.
+//   failed write is noticed in the pane. While pi runs, a heartbeat rewrites
+//   the file every 5 minutes with the seat's last fields and the time, taken
+//   from the file there when this session has none, so a current file shows
+//   pi wrote it recently, idle or not; its first failure and its recovery are
+//   noticed in the pane (task 320; CO-Q239, CO-Q246 to CO-Q250, the user).
 // - While the agent works, its window carries the tmux option @working, which
 //   the tab format in tmux.conf shows as ⚡ after the name (the user, 16 Nov).
 // - At the end of each turn, each new "❓ <ID>" of the reply (an -Q ID, as
@@ -110,11 +114,11 @@ export function statusOf(reply: string): { state: string; for?: string; open: nu
 }
 
 // The board's window options (TB-Q1): set each field, unset an absent one.
-function publish(s: NonNullable<ReturnType<typeof statusOf>>) {
+function publish(status: NonNullable<ReturnType<typeof statusOf>>) {
 	// @status-open: the line's open=, changed only by a STATUS line (team.sh waiting, CO-Q4).
 	// @status-line: the whole line, which team.sh status prints: a pane scrolled back
 	// shows an older one (CS-Q164).
-	const fields: [string, string | undefined][] = [["@state", s.state], ["@for", s.for], ["@worst", s.worst], ["@ask", s.ask], ["@status-open", String(s.open)], ["@status-line", s.line]];
+	const fields: [string, string | undefined][] = [["@state", status.state], ["@for", status.for], ["@worst", status.worst], ["@ask", status.ask], ["@status-open", String(status.open)], ["@status-line", status.line]];
 	for (const [option, value] of fields) {
 		if (value === undefined) setWindowOption(["-u"], option);
 		// A line tmux refuses leaves no older one behind: status then reads the screen.
@@ -122,34 +126,61 @@ function publish(s: NonNullable<ReturnType<typeof statusOf>>) {
 	}
 }
 
-// The status file's content (task 256): the STATUS line's fields, the context
-// percentage ("" when unknown) and the time.
-export function statusRecord(s: NonNullable<ReturnType<typeof statusOf>>, contextPercent: number | undefined, at: Date): string {
-	const record = {
-		state: s.state,
-		for: s.for ?? "",
-		open: s.open,
-		worst: s.worst ?? "",
-		ask: s.ask ?? "",
+// The status file's fields (task 256): the STATUS line's, and the context
+// percentage ("" when unknown).
+export type StatusFields = { state: string; for: string; open: number; worst: string; ask: string; ctx: string };
+export function statusFields(status: NonNullable<ReturnType<typeof statusOf>>, contextPercent: number | undefined): StatusFields {
+	return {
+		state: status.state,
+		for: status.for ?? "",
+		open: status.open,
+		worst: status.worst ?? "",
+		ask: status.ask ?? "",
 		ctx: typeof contextPercent === "number" ? contextPercent.toFixed(1) : "",
-		at: at.toISOString(),
 	};
-	return `${JSON.stringify(record)}\n`;
 }
 
-// Write <TEAM_STATUS_DIR>/<seat> through a file beside it, so a reader never
-// sees half of it. A sentence for the pane when it fails; nothing without the
-// variable.
-function writeStatusFile(s: NonNullable<ReturnType<typeof statusOf>>, contextPercent: number | undefined): string | undefined {
+// The fields of a status file's text, or undefined when it holds none (task 320).
+export function fieldsOfRecord(text: string): StatusFields | undefined {
+	try {
+		const record = JSON.parse(text);
+		if (record === null || typeof record !== "object" || typeof record.state !== "string") return undefined;
+		const word = (value: unknown) => (typeof value === "string" ? value : "");
+		return { state: record.state, for: word(record.for), open: Number(record.open) || 0, worst: word(record.worst), ask: word(record.ask), ctx: word(record.ctx) };
+	} catch {
+		return undefined;
+	}
+}
+
+// The status file's content: its fields and the time.
+export function statusRecord(fields: StatusFields, at: Date): string {
+	return `${JSON.stringify({ ...fields, at: at.toISOString() })}\n`;
+}
+
+// The seat's status file, or why there is none: undefined without the variable.
+function statusFilePath(): { seat: string; target: string; partial: string } | string | undefined {
 	const folder = process.env.TEAM_STATUS_DIR;
 	if (!folder) return undefined;
 	const pane = process.env.TMUX_PANE;
 	const seat = pane ? tmuxOut(["display", "-p", "-t", pane, "#{window_name}"]) : undefined;
 	if (!seat || seat.includes("/")) return `status file not written: this pane's tmux window name cannot be read or holds a /`;
-	const target = join(folder, seat);
-	const partial = join(folder, `.${seat}.${process.pid}`);
+	return { seat, target: join(folder, seat), partial: join(folder, `.${seat}.${process.pid}`) };
+}
+
+// The last fields written, and the seat they are for, which the heartbeat
+// writes again only while the window keeps that name (task 320).
+let lastStatus: { seat: string; fields: StatusFields } | undefined;
+
+// Write <TEAM_STATUS_DIR>/<seat> through a file beside it, so a reader never
+// sees half of it. A sentence for the pane when it fails; nothing without the
+// variable.
+function writeStatusFile(fields: StatusFields): string | undefined {
+	const path = statusFilePath();
+	if (path === undefined || typeof path === "string") return path;
+	const { seat, target, partial } = path;
+	lastStatus = { seat, fields };
 	try {
-		writeFileSync(partial, statusRecord(s, contextPercent, new Date()));
+		writeFileSync(partial, statusRecord(fields, new Date()));
 		renameSync(partial, target);
 		return undefined;
 	} catch (error) {
@@ -443,6 +474,41 @@ export default function openQuestions(pi: ExtensionAPI) {
 	// but loads only settings.json's subagents.defaultSubagentOnlyExtensions,
 	// which install.mjs keeps to guards.ts, so this file never runs there.
 	if (process.env.PI_SUBAGENT_CHILD === "1") return;
+	// The status file's heartbeat (task 320): the seat's last fields written
+	// again at session start and every 5 minutes. Each tick looks the file up
+	// anew; fields cached for another window name are not written, and a seat
+	// with none takes them from its file. One timer while the extension runs,
+	// cleared at shutdown so a /reload leaves one, not two.
+	let heartbeat: ReturnType<typeof setInterval> | undefined;
+	let heartbeatFailing = false;
+	let notify: ((text: string, level: "info" | "warning") => void) | undefined;
+	const beat = () => {
+		const path = statusFilePath();
+		if (path === undefined || typeof path === "string") return;
+		if (lastStatus?.seat !== path.seat) {
+			let fields: StatusFields | undefined;
+			try {
+				fields = fieldsOfRecord(readFileSync(path.target, "utf8"));
+			} catch {}
+			lastStatus = fields ? { seat: path.seat, fields } : undefined;
+		}
+		if (!lastStatus) return;
+		const failure = writeStatusFile(lastStatus.fields);
+		if (failure && !heartbeatFailing) notify?.(`heartbeat: ${failure}; the board shows this seat stale until it is written`, "warning");
+		if (!failure && heartbeatFailing) notify?.("heartbeat: the status file is written again", "info");
+		heartbeatFailing = Boolean(failure);
+	};
+	pi.on("session_start", async (_event, ctx) => {
+		notify = ctx.hasUI ? (text, level) => ctx.ui.notify(text, level) : undefined;
+		beat();
+		if (heartbeat) return;
+		heartbeat = setInterval(beat, 5 * 60000);
+		heartbeat.unref();
+	});
+	pi.on("session_shutdown", async () => {
+		clearInterval(heartbeat);
+		heartbeat = undefined;
+	});
 	pi.registerMarkdownTransformer(
 		(markdown: string) => {
 			const tool = mdHtml();
@@ -510,7 +576,7 @@ export default function openQuestions(pi: ExtensionAPI) {
 			if (fields) publish(fields);
 			const ctxPercent = ctx.getContextUsage()?.percent;
 			if (typeof ctxPercent === "number") setWindowOption([], "@ctx", ctxPercent.toFixed(1));
-			const statusNotice = fields ? writeStatusFile(fields, ctxPercent ?? undefined) : undefined;
+			const statusNotice = fields ? writeStatusFile(statusFields(fields, ctxPercent ?? undefined)) : undefined;
 			if (statusNotice && ctx.hasUI) ctx.ui.notify(statusNotice, "warning");
 			const tab = tabFor(reply);
 			if (tab) colourTab(tab);
