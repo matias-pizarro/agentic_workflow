@@ -2,6 +2,18 @@
 
 Every release of this repo, newest first, in the [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) format. Versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as `README.md` defines it for this repo: a major release asks a project to act, and its entries say how.
 
+## [2.40.0] - 2026-12-12
+
+### Added
+
+- A path handed to the operator that doesn't start from `/` is flagged (rules.md, Team mechanics, "Pointers and pages", "Full paths"; task 335; CS-Q297, the operator, 12 Dec):
+    - `team.sh report` warns on stderr, naming each such path; the report is still sent;
+    - `open-questions.ts` shows a notice in the pane when a reply asking a ❓ question holds one.
+- **Act:**
+    - the lead: install, at the commit the operator named;
+    - each sandbox session: install there;
+    - every seat: reload (a changed extension).
+
 ## [2.39.0] - 2026-12-12
 
 ### Added
