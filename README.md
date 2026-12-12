@@ -18,7 +18,7 @@ A way to run software work with a team of [Pi](https://github.com/earendil-works
 Clone it beside the project, at a release tag, and point your agents at it by path ([docs/kickoff.md](docs/kickoff.md) has every step):
 
 ```sh
-git clone --branch v2.38.0 https://github.com/matias-pizarro/agentic_workflow.git <root>/agentic_workflow
+git clone --branch v2.39.0 https://github.com/matias-pizarro/agentic_workflow.git <root>/agentic_workflow
 ```
 
 Install a skill globally with the [skills CLI](https://github.com/vercel-labs/skills), which asks which agents to install it for:
@@ -48,6 +48,11 @@ It also adds the `Read` deny rules of `tools/extensions/claude-read-deny.json` t
 - **What they stop:** a secret's path named with `@` in a claude-bridge seat's turn no longer attaches the file, and Claude Code's own `Read` of it is refused.
 - **What they don't:** a seat's own reads go through Pi's tools (`read`, `bash`), which these rules don't cover.
 - **A rule dropped from the list** stays in the settings until removed by hand.
+
+It turns pi-subagents' session sharing off: `"session-sharing"` added to `disabledFeatures` in `~/.pi/agent/extensions/subagent/config.json` (or under `PI_CODING_AGENT_DIR`), the file's other keys kept. That disables pi-subagents' `share` option, its one path to a GitHub Gist.
+
+- **Older pi-subagents:** 0.88.0 refuses that name, so with a version before 0.90.0, or a pre-release, the install writes nothing and says so; run it again after the upgrade.
+- **Not covered:** a pi-subagents installed inside a project.
 
 [docs/commands.md](docs/commands.md) lists each, with where each command is typed and which file provides it. The commands:
 
@@ -173,6 +178,7 @@ It also installs, for the main session only, `tools/extensions/beep.ts`: an audi
 When `TEAM_STATUS_DIR` names the shared volume's status folder, `/shared/<project>/team/status`:
 
 - **In each seat's session:** `open-questions.ts` writes `<folder>/<seat>` at the end of each turn with a STATUS line: one JSON object of the line's fields, `@ctx` and the time.
+    - **A heartbeat:** while pi runs, it writes the seat's last fields again every 5 minutes, taking them from the file already there when the session has none. A current file shows pi wrote it in the last 10 minutes, idle or not; a failed write is noticed in the seat's pane.
 - **On the board's host:** `board.mjs` (the variable in its environment or `board.conf`) shows each seat `tools/remote` lists as `<seat>@<where>`, from its file.
     - A file older than 10 minutes shows as stale; an absent or unreadable one as `?`.
     - A remote seat newly `waiting-for-PM` plays the signal, unless it is muted.

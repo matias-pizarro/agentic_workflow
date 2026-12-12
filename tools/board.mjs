@@ -87,6 +87,11 @@
 // <seat>" "board pane hh:mm" and team.sh retire <seat>; R does nothing on the
 // lead, and retire never passes --no-checkout.
 //
+// An error nothing caught, or a rejection nothing handled, is appended to
+// board-crash.log in the team's spool (TEAM_SPOOL, else beside team.sh) with
+// the time, the view and its stack, and printed; then the view exits, as
+// before, without the cleanup a signal runs (task 319).
+//
 // In the worktrees table, D requests the selected worktree's deletion, after a
 // typed y (task 244, CO-Q157 (c)). The board deletes nothing: it sends the
 // lead, with team.sh send lead, a request for the owning seat to leave the
@@ -94,7 +99,7 @@
 // BOARD_BASE, asking the user if it isn't, then remove the worktree and its
 // branch (CO-Q159).
 import { spawn, spawnSync } from "node:child_process";
-import { readdirSync, readFileSync, statSync } from "node:fs";
+import { appendFileSync, readdirSync, readFileSync, statSync, writeSync } from "node:fs";
 import { homedir, tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -843,9 +848,13 @@ function draw(lines) {
 	process.stdout.write(`\x1b[H${out}\x1b[J`);
 }
 
+// Whether this view drew in the alternate screen, which a crash leaves first (task 319).
+let inAlternateScreen = false;
+
 function screen(onExit) {
 	// Alternate screen, cursor hidden, autowrap off: a row wider than the pane is clipped (TB-Q22).
 	process.stdout.write("\x1b[?1049h\x1b[?25l\x1b[?7l");
+	inAlternateScreen = true;
 	const restore = () => {
 		if (process.stdin.isTTY) process.stdin.setRawMode(false);
 		process.stdout.write("\x1b[?7h\x1b[?25h\x1b[?1049l");
@@ -1193,7 +1202,7 @@ async function once(name) {
 	return errors.length ? 1 : 0;
 }
 
-const CONF_KEYS = ["VIKUNJA_URL", "VIKUNJA_PROJECT", "VIKUNJA_TOKEN_FILE", "TEAM_AGENTS", "TEAM_LEDGER", "TEAM_REMOTE", "TEAM_STATUS_DIR", "BOARD_REPOS", "BOARD_BASE", "BOARD_GITHUB_REPOS", "BOARD_GITHUB_TOKEN_FILE", "PI_SUBAGENTS_TEMP_ROOT"];
+const CONF_KEYS = ["VIKUNJA_URL", "VIKUNJA_PROJECT", "VIKUNJA_TOKEN_FILE", "TEAM_SPOOL", "TEAM_AGENTS", "TEAM_LEDGER", "TEAM_REMOTE", "TEAM_STATUS_DIR", "BOARD_REPOS", "BOARD_BASE", "BOARD_GITHUB_REPOS", "BOARD_GITHUB_TOKEN_FILE", "PI_SUBAGENTS_TEMP_ROOT"];
 
 // Fill the variables the environment lacks from board.conf beside the registry.
 function loadConf() {
@@ -1231,9 +1240,50 @@ function joinPhoneBot(session) {
 	return 0;
 }
 
+// Log what kills a view, then exit 1 (task 319).
+// The spool as team.sh finds it: TEAM_SPOOL unless empty, else beside team.sh.
+function spoolDir() {
+	if (process.env.TEAM_SPOOL) return process.env.TEAM_SPOOL;
+	const teamScript = tmux(["show", "-gv", "@team-sh"])?.trim();
+	return teamScript ? join(dirname(teamScript), "spool") : undefined;
+}
+
+// Each step on its own, synchronous, so one failing never stops the next.
+function logCrashes(view) {
+	const crash = (error) => {
+		let detail;
+		try {
+			detail = error?.stack ?? String(error);
+		} catch {
+			detail = "an error that cannot be shown";
+		}
+		const entry = `${new Date().toISOString()} board ${view}, pid ${process.pid}: ${detail}\n`;
+		try {
+			if (inAlternateScreen) writeSync(1, "\x1b[?7h\x1b[?25h\x1b[?1049l");
+		} catch {}
+		try {
+			writeSync(2, entry);
+		} catch {}
+		try {
+			const spool = spoolDir();
+			if (!spool) throw new Error("no spool: TEAM_SPOOL unset and no @team-sh");
+			appendFileSync(join(spool, "board-crash.log"), entry);
+		} catch (logError) {
+			try {
+				writeSync(2, `board: the crash above was not logged: ${logError?.message ?? logError}\n`);
+			} catch {}
+		}
+		process.exit(1);
+	};
+	process.on("uncaughtException", crash);
+	process.on("unhandledRejection", crash);
+}
+
 const self = fileURLToPath(import.meta.url);
 if (process.argv[1] === self) {
 	const mode = process.argv[2] ?? "both";
+	// The view started with no argument shows the seats.
+	logCrashes(mode === "both" ? "seats" : mode);
 	loadConf();
 	if (process.argv[3] === "--once") {
 		process.exitCode = await once(mode);
