@@ -1,5 +1,5 @@
 #!/bin/sh
-# Task 320's live run, about 26 minutes: a real pi (window "seatone", loading
+# Task 320's live run, about 43 minutes: a real pi (window "seatone", loading
 # only this worktree's open-questions.ts, TEAM_STATUS_DIR set) takes one turn,
 # then sits idle 11 minutes; it is stopped for 11 minutes; then started again
 # and left without a turn. This worktree's board (seats view) reads the same
@@ -16,9 +16,9 @@ trap 'tmux -L "$seat_server" kill-server 2> /dev/null; tmux -L "$board_server" k
 mkdir -p "$run/status"
 : > "$run/agents"
 printf 'seatone\tseat-host\n' > "$run/remote"
-fails=0
+failure_count=0
 ok() { echo "ok   $*"; }
-bad() { echo "FAIL $*"; fails=$((fails + 1)); }
+bad() { echo "FAIL $*"; failure_count=$((failure_count + 1)); }
 stamp() { jq -r .at "$run/status/seatone" 2> /dev/null; }
 row() { tmux -L "$board_server" capture-pane -p -t board:board | grep -F "seatone@seat-host"; }
 start_seat() {
@@ -51,9 +51,30 @@ row | grep -q "stale" && ok "the board shows it stale: $(row)" || bad "not stale
 tmux -L "$board_server" capture-pane -p -t board:board > "$output/board-stopped.txt"
 
 echo "== 3. pi started again, no turn: current at once, its last fields kept"
+started=$(date +%s)
 start_seat
 sleep 5
 row | grep -q "waiting-for-PM" && ok "current again without a turn: $(row)" || bad "not current: $(row)"
 jq -e '.state == "waiting-for-PM" and .ask == "320 live"' "$run/status/seatone" > /dev/null && ok "the last fields taken from the file" || bad "fields: $(cat "$run/status/seatone")"
 cp "$run/status/seatone" "$output/status-seatone.json"
-[ "$fails" -eq 0 ] && echo "live run passed" || { echo "live run: $fails failed"; exit 1; }
+# Ticks come every 5 minutes from the start: wait until just past the next one.
+past_tick() { while [ $(($(date +%s) - started)) -lt $((300 * $1 + 20)) ]; do sleep 5; done; }
+seat_pane() { tmux -L "$seat_server" capture-pane -p -J -S -200 -t seats:seatone; }
+
+echo "== 4. a write that fails: noticed in the pane once"
+chmod 555 "$run/status"
+past_tick 1
+seat_pane | grep -q "heartbeat: status file not written" && ok "the failure is noticed in the pane" || bad "no notice of the failure"
+
+echo "== 5. the write works again: the recovery is noticed"
+chmod 755 "$run/status"
+past_tick 2
+seat_pane | grep -q "heartbeat: the status file is written again" && ok "the recovery is noticed" || bad "no notice of the recovery"
+
+echo "== 6. the window renamed: nothing written under the new name"
+tmux -L "$seat_server" rename-window -t seats:seatone seattwo
+past_tick 3
+[ ! -e "$run/status/seattwo" ] && ok "no file written for seattwo with seatone's fields" || bad "seattwo's file written: $(cat "$run/status/seattwo")"
+seat_pane() { tmux -L "$seat_server" capture-pane -p -J -S -200 -t seats:seattwo; }
+seat_pane > "$output/seat-pane.txt"
+[ "$failure_count" -eq 0 ] && echo "live run passed" || { echo "live run: $failure_count failed"; exit 1; }
