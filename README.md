@@ -49,6 +49,8 @@ It also adds the `Read` deny rules of `tools/extensions/claude-read-deny.json` t
 - **What they don't:** a seat's own reads go through Pi's tools (`read`, `bash`), which these rules don't cover.
 - **A rule dropped from the list** stays in the settings until removed by hand.
 
+It turns pi-subagents' session sharing off, so no agent uploads a session to a GitHub Gist: `"session-sharing"` added to `disabledFeatures` in `~/.pi/agent/extensions/subagent/config.json`, the file's other keys kept. pi-subagents 0.88.0 refuses that name, so with an older pi-subagents the install writes nothing and says so; run it again after the upgrade.
+
 [docs/commands.md](docs/commands.md) lists each, with where each command is typed and which file provides it. The commands:
 
 | Command | What it does |
