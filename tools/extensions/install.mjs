@@ -28,6 +28,14 @@
 // and rule there, so an @-named secret is kept out of a claude-bridge seat's
 // turn (task 300; HM-Q87 (c)). A rule dropped from the list stays there until
 // removed by hand.
+//
+// It turns pi-subagents' session sharing off: "session-sharing" added to
+// disabledFeatures in <agent folder>/extensions/subagent/config.json, the
+// file's other keys kept, which disables pi-subagents' share option, its one
+// path to a GitHub Gist (task 325; HM-Q102, CS-Q294). The agent folder is
+// PI_CODING_AGENT_DIR when set, else ~/.pi/agent. Only for a plain release of
+// pi-subagents 0.90.0 or later: 0.88.0 refuses the name and fails to load its
+// config, so an older one or a pre-release gets nothing, said.
 // Safe to
 // rerun: the copies overwrite, the path is added only once, and what is gone
 // stays gone. pi sessions already running load them at their next start or
@@ -164,6 +172,78 @@ try {
 } catch (error) {
 	console.error(error.message);
 	process.exitCode = 1;
+}
+
+// pi-subagents' session sharing off (task 325). The agent folder as pi and
+// pi-subagents find it: PI_CODING_AGENT_DIR when set, else ~/.pi/agent; a
+// project-local pi-subagents is not covered.
+const configuredAgentDir = process.env.PI_CODING_AGENT_DIR;
+const subagentAgentDir = !configuredAgentDir
+	? agent
+	: configuredAgentDir === "~"
+		? homedir()
+		: configuredAgentDir.startsWith("~/")
+			? join(homedir(), configuredAgentDir.slice(2))
+			: configuredAgentDir;
+const subagentConfigPath = join(subagentAgentDir, "extensions", "subagent", "config.json");
+try {
+	const manifestPath = join(subagentAgentDir, "npm", "node_modules", "pi-subagents", "package.json");
+	let manifest;
+	try {
+		manifest = JSON.parse(readFileSync(manifestPath, "utf8"));
+	} catch (error) {
+		if (error.code !== "ENOENT") throw new Error(`install: ${manifestPath} cannot be read, so session sharing was not turned off: ${error.message}`);
+	}
+	if (manifest === undefined) console.log(`install: no pi-subagents in ${join(subagentAgentDir, "npm")}, so session sharing was not turned off`);
+	else {
+		const subagentVersion = manifest?.version;
+		if (typeof subagentVersion !== "string" || subagentVersion === "") throw new Error(`install: ${manifestPath} names no version, so session sharing was not turned off`);
+		// A plain release only: a pre-release may lack the feature.
+		const release = subagentVersion.match(/^(\d+)\.(\d+)\.(\d+)$/);
+		const [major, minor] = release ? [Number(release[1]), Number(release[2])] : [];
+		if (!release) console.log(`install: pi-subagents ${subagentVersion} is not a plain release, so "session-sharing" was not written`);
+		else if (!(major > 0 || minor >= 90))
+			console.log(`install: pi-subagents ${subagentVersion} refuses "session-sharing" (0.90.0 has it), so it was not written; run the install again after the upgrade`);
+		else writeSessionSharingOff(subagentVersion);
+	}
+} catch (error) {
+	console.error(error.message);
+	process.exitCode = 1;
+}
+
+// Add "session-sharing" to disabledFeatures, every other key kept; through a
+// symlink, the file it points to is rewritten and the link kept.
+function writeSessionSharingOff(subagentVersion) {
+	let isLink = false;
+	try {
+		isLink = lstatSync(subagentConfigPath).isSymbolicLink();
+	} catch (error) {
+		if (error.code !== "ENOENT") throw error;
+	}
+	if (isLink && !existsSync(subagentConfigPath)) throw new Error(`install: ${subagentConfigPath} is a symlink to a missing file, so session sharing was not turned off`);
+	const resolvedConfigPath = existsSync(subagentConfigPath) ? realpathSync(subagentConfigPath) : subagentConfigPath;
+	let subagentConfig = {};
+	try {
+		subagentConfig = JSON.parse(readFileSync(resolvedConfigPath, "utf8"));
+	} catch (error) {
+		if (error.code !== "ENOENT") throw new Error(`install: ${resolvedConfigPath} cannot be read as JSON, so session sharing was not turned off: ${error.message}`);
+	}
+	if (!isObject(subagentConfig)) throw new Error(`install: ${resolvedConfigPath} is not a JSON object, so session sharing was not turned off`);
+	const disabled = subagentConfig.disabledFeatures ?? [];
+	if (!Array.isArray(disabled)) throw new Error(`install: ${resolvedConfigPath}'s disabledFeatures is not a list, so session sharing was not turned off`);
+	// pi-subagents refuses a name listed twice, and would not load the file.
+	const repeated = disabled.find((name, index) => disabled.indexOf(name) !== index);
+	if (repeated !== undefined) throw new Error(`install: ${resolvedConfigPath}'s disabledFeatures lists ${JSON.stringify(repeated)} twice, which pi-subagents refuses; fix it, then run the install again`);
+	if (!disabled.includes("session-sharing")) {
+		subagentConfig.disabledFeatures = [...disabled, "session-sharing"];
+		mkdirSync(dirname(resolvedConfigPath), { recursive: true });
+		const mode = existsSync(resolvedConfigPath) ? statSync(resolvedConfigPath).mode & 0o777 : 0o600;
+		const partial = `${resolvedConfigPath}.new.${process.pid}`;
+		writeFileSync(partial, `${JSON.stringify(subagentConfig, null, 2)}\n`, { mode, flag: "wx" });
+		chmodSync(partial, mode);
+		renameSync(partial, resolvedConfigPath);
+	}
+	console.log(`install: ${resolvedConfigPath} turns pi-subagents ${subagentVersion}'s share option off`);
 }
 
 // The panes running pi: the pane's process is pi itself (`exec pi`, as team.sh
