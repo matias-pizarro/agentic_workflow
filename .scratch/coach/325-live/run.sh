@@ -70,4 +70,48 @@ echo '{"disabledFeatures":"watchdog"}' > "$(config shape)"
 if install shape; then bad "install exited 0"; else ok "install exited non-zero: $(grep 'disabledFeatures' "$run/shape.out")"; fi
 [ "$(cat "$(config shape)")" = '{"disabledFeatures":"watchdog"}' ] && ok "... and left it as it was" || bad "changed: $(cat "$(config shape)")"
 
+echo "== a duplicate already in disabledFeatures: refused, untouched (CO-Q251)"
+make_home duplicate "$PI_SUBAGENTS_090"
+mkdir -p "$(dirname "$(config duplicate)")"
+echo '{"disabledFeatures":["watchdog","watchdog"]}' > "$(config duplicate)"
+if install duplicate; then bad "install exited 0"; else ok "install exited non-zero: $(grep 'twice' "$run/duplicate.out")"; fi
+[ "$(cat "$(config duplicate)")" = '{"disabledFeatures":["watchdog","watchdog"]}' ] && ok "... and left it as it was" || bad "changed"
+
+echo "== a symlinked config: written where it points, the link kept (CO-Q252)"
+make_home linked "$PI_SUBAGENTS_090"
+mkdir -p "$(dirname "$(config linked)")" "$run/linked/managed"
+echo '{"toolActivation":"dynamic"}' > "$run/linked/managed/subagent.json"
+ln -s "$run/linked/managed/subagent.json" "$(config linked)"
+install linked && [ -L "$(config linked)" ] && [ "$(jq -c .disabledFeatures "$run/linked/managed/subagent.json")" = '["session-sharing"]' ] &&
+  ok "the link kept, its target written: $(jq -c . "$run/linked/managed/subagent.json")" || bad "symlink: $(cat "$run/linked.out")"
+ls "$run/linked/managed" | grep -q '\.new' && bad "a temporary file left behind" || ok "no temporary file left behind"
+
+echo "== a symlink to a missing file: refused, the link kept (CO-Q252)"
+make_home broken "$PI_SUBAGENTS_090"
+mkdir -p "$(dirname "$(config broken)")"
+ln -s "$run/broken/missing.json" "$(config broken)"
+if install broken; then bad "install exited 0"; else ok "install exited non-zero: $(grep 'symlink' "$run/broken.out")"; fi
+[ -L "$(config broken)" ] && [ ! -e "$run/broken/missing.json" ] && ok "... the link left as it was" || bad "the link was replaced or followed"
+
+echo "== PI_CODING_AGENT_DIR: its folder written, the path printed (CO-Q253)"
+make_home other "$PI_SUBAGENTS_090"
+mv "$run/other/.pi/agent" "$run/other/elsewhere"
+mkdir -p "$run/other/.pi/agent"
+echo '{}' > "$run/other/.pi/agent/settings.json"
+HOME=$run/other PI_CODING_AGENT_DIR=$run/other/elsewhere node "$repo/tools/extensions/install.mjs" > "$run/other.out" 2>&1
+[ "$(jq -c .disabledFeatures "$run/other/elsewhere/extensions/subagent/config.json" 2> /dev/null)" = '["session-sharing"]' ] && grep -q "$run/other/elsewhere/extensions/subagent/config.json" "$run/other.out" &&
+  ok "written under PI_CODING_AGENT_DIR, its path printed" || bad "PI_CODING_AGENT_DIR: $(grep pi-subagents "$run/other.out")"
+
+# A manifest holding only the field the install reads stands in for a
+# pre-release or a broken install: no such pi-subagents release exists.
+echo "== a pre-release, and a manifest without a version (CO-Q254)"
+mkdir -p "$run/manifests/prerelease" "$run/manifests/noversion"
+echo '{"name":"pi-subagents","version":"0.90.0-beta.1"}' > "$run/manifests/prerelease/package.json"
+echo '{"name":"pi-subagents"}' > "$run/manifests/noversion/package.json"
+make_home prerelease "$run/manifests/prerelease"
+install prerelease && [ ! -e "$(config prerelease)" ] && grep -q "not a plain release" "$run/prerelease.out" &&
+  ok "a pre-release: nothing written, said" || bad "pre-release: $(cat "$run/prerelease.out")"
+make_home noversion "$run/manifests/noversion"
+if install noversion; then bad "no version: install exited 0"; else ok "no version: install exited non-zero: $(grep 'names no version' "$run/noversion.out")"; fi
+
 [ "$failure_count" -eq 0 ] && echo "live run passed" || { echo "live run: $failure_count failed"; exit 1; }

@@ -8,12 +8,12 @@ import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 
 const bundle = join(process.env.PI_SUBAGENTS_DIR, "bundle");
-const exporting = (name) =>
+const findExportingChunk = (name) =>
 	readdirSync(bundle).filter((file) => file.startsWith("chunk-")).find((file) => {
 		const text = readFileSync(join(bundle, file), "utf8");
 		return new RegExp(`^export \\{[^}]*\\b${name}\\b`, "m").test(text);
 	});
-const configModule = await import(pathToFileURL(join(bundle, exporting("loadConfig"))).href);
+const configModule = await import(pathToFileURL(join(bundle, findExportingChunk("loadConfig"))).href);
 let config;
 try {
 	config = configModule.loadConfig();
