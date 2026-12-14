@@ -1459,6 +1459,25 @@ st_doctor_grown() {
   : > "$t/grown-plain/lint-2026-01-01.md"
   printf 'grown %s/grown-plain/lint-*.md 150 %s/log-*.md | run the lint by hand\n' "$t" "$wiki" > "$t/expect-grown"
   check "doctor's grown fails when the lint is in no git repo, naming the failed read" refused_with "got cannot read the commit that added lint-2026-01-01.md:" doctor
+  printf 'grown %s/sources/lint-*.md 150 %s/log-*.md | run the lint by hand\n' "$wiki" "$wiki" > "$t/expect-grown"
+  if [ "$(id -u)" != 0 ]; then
+    chmod 000 "$wiki/log-team.md"
+    check "doctor's grown fails when a log file can't be read, naming it" refused_with "got cannot read log-team.md" doctor
+    chmod 644 "$wiki/log-team.md"
+  fi
+  # Two broken copies: the lint's blob of the log gone; the lint removed in a
+  # commit, then written again and left uncommitted.
+  cp -R "$wiki" "$t/grown-noblob"
+  blob=$(git -C "$t/grown-noblob" rev-parse "$(git -C "$t/grown-noblob" log -1 --format=%H --diff-filter=A -- sources/lint-2026-01-08.md):log-team.md")
+  rm -f "$t/grown-noblob/.git/objects/$(printf '%s' "$blob" | cut -c1-2)/$(printf '%s' "$blob" | cut -c3-)"
+  printf 'grown %s/grown-noblob/sources/lint-*.md 150 %s/grown-noblob/log-*.md | run the lint by hand\n' "$t" "$t" > "$t/expect-grown"
+  check "doctor's grown fails when the log at the lint's commit can't be read, naming it" refused_with "got cannot read log-team.md in the lint's commit" doctor
+  cp -R "$wiki" "$t/grown-rewritten"
+  git -C "$t/grown-rewritten" rm -q sources/lint-2026-01-08.md
+  wiki_commit "$t/grown-rewritten" "the new lint removed"
+  : > "$t/grown-rewritten/sources/lint-2026-01-08.md"
+  printf 'grown %s/grown-rewritten/sources/lint-*.md 150 %s/grown-rewritten/log-*.md | run the lint by hand\n' "$t" "$t" > "$t/expect-grown"
+  check "doctor's grown fails when the newest lint was removed and written again, uncommitted" refused_with "got lint-2026-01-08.md is not committed" doctor
   unset TEAM_EXPECT
 }
 

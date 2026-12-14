@@ -32,8 +32,11 @@ grown=$(($(wc -l < "$run/wiki/decision-team-shape.md") - since))
 i=$grown
 while [ "$i" -lt 149 ]; do echo "- a line $i" >> "$run/wiki/decision-team-shape.md"; i=$((i + 1)); done
 out=$(doctor) && ok "149 lines: $out" || bad "149 lines: $out"
-echo "- line 150, on a new monthly page" > "$run/wiki/log-2026-12.md"
-if out=$(doctor); then bad "150 lines held: $out"; else ok "150 lines, one on log-2026-12.md: $(printf '%s\n' "$out" | tr '\n' '|')"; fi
+# A monthly page no clone holds (CO-Q268 (a)).
+echo "- line 150, on a new monthly page" > "$run/wiki/log-2099-12.md"
+if out=$(doctor); then bad "150 lines held: $out"
+elif printf '%s\n' "$out" | grep -qF "got 150 lines since ${lint##*/}"; then ok "150 lines, one on log-2099-12.md: $(printf '%s\n' "$out" | tr '\n' '|')"
+else bad "150 lines failed otherwise: $out"; fi
 date -u +%F > "$run/wiki/sources/lint-2099-01-01.md"
 git -C "$run/wiki" add -A
 git -C "$run/wiki" -c user.name=live -c user.email=live@invalid -c core.hooksPath=/dev/null commit -q -m "a new lint"
