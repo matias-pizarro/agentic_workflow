@@ -814,10 +814,56 @@ refresh_run() { # seat words source
 #                              (UTC); a match with no date in its name fails.
 #                              Names, not modification times, which a git
 #                              clone, pull or checkout rewrites (task 310, CO-Q221)
+#   grown <glob> <lines> <log glob>...
+#                              the files the log globs match have grown by
+#                              fewer lines, together, than they had in the git
+#                              commit that added the newest dated file the
+#                              first glob matches (as fresh picks it); a log
+#                              file absent then counts from 0 (task 345, CS-Q306)
 #   jail <name>                the jail's name for the fix block, checking nothing
 # Prints each failure, then one block for the host: one jail -m line with
 # every sysctl fix, then the other fixes. A read that fails is a failure.
 # Exit 1 on any failure.
+# The newest YYYY-MM-DD in the names of the regular files a glob matches
+# (doctor's fresh and grown): sets newest (the date), newest_file and
+# newest_name, all empty when nothing matches, or got when a match has no
+# date in its name.
+newest_dated() { # glob
+  newest='' newest_file='' newest_name=''
+  # shellcheck disable=SC2086 # the glob, expanded here: set -f is off
+  for file in $1; do
+    [ -f "$file" ] || continue
+    name=${file##*/}
+    # The latest date in the name, when it holds more than one.
+    name_date=$(printf '%s\n' "$name" | grep -oE '[0-9]{4}-[0-9]{2}-[0-9]{2}' | sort | tail -1)
+    if [ -z "$name_date" ]; then got="no YYYY-MM-DD in $name"; return; fi
+    if [ -z "$newest" ] || [ "$name_date" \> "$newest" ]; then newest=$name_date newest_file=$file newest_name=$name; fi
+  done
+}
+
+# Lines the files the log globs match have grown by since a commit (doctor's
+# grown): sets growth and log_count, or got when a read fails. A file the
+# commit lacks counts from 0; a glob matching nothing adds nothing.
+log_growth() { # commit log-glob...
+  since=$1; shift
+  growth=0 log_count=0
+  for log_glob; do
+    # shellcheck disable=SC2086 # the glob, expanded here: set -f is off
+    for log in $log_glob; do
+      [ -f "$log" ] || continue
+      log_count=$((log_count + 1))
+      log_dir=$(dirname "$log") log_name=${log##*/}
+      if ! listed=$(git -C "$log_dir" ls-tree --name-only "$since" -- "$log_name" 2>&1); then
+        got="cannot read $log_name in the lint's commit: $(printf '%s' "$listed" | head -1)"
+        return
+      fi
+      lines_then=0
+      [ -z "$listed" ] || lines_then=$(git -C "$log_dir" cat-file blob "$since:./$log_name" | wc -l)
+      growth=$((growth + $(wc -l < "$log") - $lines_then))
+    done
+  done
+}
+
 doctor() {
   f=${TEAM_EXPECT:-$here/expect}
   [ -f "$f" ] && [ -r "$f" ] || die "doctor: cannot read $f"
@@ -888,17 +934,7 @@ doctor() {
       limit=$want
       want="a dated name under $limit days old"
       case $limit in '' | *[!0-9]*) got="days '$limit' is not a number" ;; esac
-      newest='' newest_name=''
-      # The glob, expanded here: set -f is off. Regular files only.
-      # shellcheck disable=SC2086
-      [ -n "$got" ] || for file in $target; do
-        [ -f "$file" ] || continue
-        name=${file##*/}
-        # The latest date in the name, when it holds more than one.
-        name_date=$(printf '%s\n' "$name" | grep -oE '[0-9]{4}-[0-9]{2}-[0-9]{2}' | sort | tail -1)
-        if [ -z "$name_date" ]; then got="no YYYY-MM-DD in $name"; break; fi
-        if [ -z "$newest" ] || [ "$name_date" \> "$newest" ]; then newest=$name_date newest_name=$name; fi
-      done
+      [ -n "$got" ] || newest_dated "$target"
       if [ -n "$got" ]; then :
       elif [ -z "$newest" ]; then got='no file matches'
       # Midnight UTC of that date: FreeBSD's date -j fills a field the format
@@ -910,6 +946,26 @@ doctor() {
       else
         age=$((($(date -u +%s) - date_seconds) / 86400))
         if [ "$age" -lt "$limit" ]; then ok=1; else got="$newest_name, $age days old"; fi
+      fi ;;
+    grown)
+      limit=$want
+      want="under $limit lines added to the log since the last lint"
+      case $limit in '' | *[!0-9]*) got="lines '$limit' is not a number" ;; esac
+      [ $# -gt 3 ] || got=${got:-no log file named}
+      [ -n "$got" ] || newest_dated "$target"
+      if [ -n "$got" ]; then :
+      elif [ -z "$newest" ]; then got='no lint file matches'
+      elif ! lint_commit=$(git -C "$(dirname "$newest_file")" log -1 --format=%H --diff-filter=A -- "$newest_name" 2>&1); then
+        got="cannot read the commit that added $newest_name: $(printf '%s' "$lint_commit" | head -1)"
+      elif [ -z "$lint_commit" ]; then got="$newest_name is not committed"
+      else
+        shift 3
+        log_growth "$lint_commit" "$@"
+        if [ -n "$got" ]; then :
+        elif [ "$log_count" = 0 ]; then got='no log file matches'
+        elif [ "$growth" -lt "$limit" ]; then ok=1
+        else got="$growth lines since $newest_name"
+        fi
       fi ;;
     *) got="unknown kind '$kind'" ;;
     esac
@@ -1324,6 +1380,7 @@ st_doctor() {
   kill "$lpid" 2> /dev/null
   lpid=''
   st_doctor_fresh
+  st_doctor_grown
 }
 
 # The date some days ago, as YYYY-MM-DD in UTC.
@@ -1357,6 +1414,51 @@ st_doctor_fresh() {
   check "doctor's fresh fails on a match with no date in its name" refused_with "FAIL fresh $fresh_dir/undated/lint-*.md: expected a dated name under 8 days old, got no YYYY-MM-DD in lint-latest.md" doctor
   export TEAM_EXPECT="$t/expect-baddays"
   check "doctor's fresh fails when its days are not a number" refused_with "got days 'eight' is not a number" doctor
+  unset TEAM_EXPECT
+}
+# doctor's grown kind (task 345; CS-Q306 (a)): the log's lines added since the
+# commit that added the newest lint file, in a throwaway git repo.
+wiki_commit() { # wiki message
+  git -C "$1" add -A && git -C "$1" -c user.name=selftest -c user.email=selftest@invalid -c core.hooksPath=/dev/null commit -q -m "$2"
+}
+add_lines() { # file count
+  i=0
+  while [ "$i" -lt "$2" ]; do echo "- line $i" >> "$1"; i=$((i + 1)); done
+}
+st_doctor_grown() {
+  wiki=$t/grown-wiki
+  mkdir -p "$wiki/sources"
+  git init -q "$wiki"
+  add_lines "$wiki/log-team.md" 100
+  : > "$wiki/sources/lint-2026-01-01.md"
+  wiki_commit "$wiki" "the old lint"
+  add_lines "$wiki/log-team.md" 200
+  wiki_commit "$wiki" "200 lines"
+  : > "$wiki/sources/lint-2026-01-08.md"
+  wiki_commit "$wiki" "the new lint"
+  add_lines "$wiki/log-team.md" 20
+  wiki_commit "$wiki" "20 lines"
+  add_lines "$wiki/log-team.md" 9
+  printf 'grown %s/sources/lint-*.md 150 %s/log-*.md %s/nothing-*.md | run the lint by hand\n' "$wiki" "$wiki" "$wiki" > "$t/expect-grown"
+  export TEAM_EXPECT="$t/expect-grown"
+  check "doctor's grown holds under the limit, counting from the newest lint's commit, uncommitted lines too" sh "$self" doctor
+  add_lines "$wiki/log-month.md" 121
+  check "doctor's grown fails at the limit, a page the lint's commit lacks counting from 0, naming the lint" refused_with "FAIL grown $wiki/sources/lint-*.md: expected under 150 lines added to the log since the last lint, got 150 lines since lint-2026-01-08.md" doctor
+  check "... and prints its fix" refused_with "  run the lint by hand" doctor
+  rm "$wiki/log-month.md"
+  : > "$wiki/sources/lint-2026-01-15.md"
+  check "doctor's grown fails when the newest lint is not committed" refused_with "got lint-2026-01-15.md is not committed" doctor
+  rm "$wiki/sources/lint-2026-01-15.md"
+  printf 'grown %s/sources/lint-*.md 150 %s/none-*.md | run the lint by hand\n' "$wiki" "$wiki" > "$t/expect-grown"
+  check "doctor's grown fails when no log file matches" refused_with "got no log file matches" doctor
+  printf 'grown %s/sources/none-*.md 150 %s/log-*.md | run the lint by hand\n' "$wiki" "$wiki" > "$t/expect-grown"
+  check "doctor's grown fails when no lint file matches" refused_with "got no lint file matches" doctor
+  printf 'grown %s/sources/lint-*.md many %s/log-*.md | run the lint by hand\n' "$wiki" "$wiki" > "$t/expect-grown"
+  check "doctor's grown fails when its lines are not a number" refused_with "got lines 'many' is not a number" doctor
+  mkdir -p "$t/grown-plain"
+  : > "$t/grown-plain/lint-2026-01-01.md"
+  printf 'grown %s/grown-plain/lint-*.md 150 %s/log-*.md | run the lint by hand\n' "$t" "$wiki" > "$t/expect-grown"
+  check "doctor's grown fails when the lint is in no git repo, naming the failed read" refused_with "got cannot read the commit that added lint-2026-01-01.md:" doctor
   unset TEAM_EXPECT
 }
 
