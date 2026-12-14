@@ -857,9 +857,20 @@ log_growth() { # commit log-glob...
         got="cannot read $log_name in the lint's commit: $(printf '%s' "$listed" | head -1)"
         return
       fi
+      if ! lines_now=$(wc -l < "$log" 2> /dev/null) || [ -z "$lines_now" ]; then
+        got="cannot read $log_name"
+        return
+      fi
       lines_then=0
-      [ -z "$listed" ] || lines_then=$(git -C "$log_dir" cat-file blob "$since:./$log_name" | wc -l)
-      growth=$((growth + $(wc -l < "$log") - $lines_then))
+      if [ -n "$listed" ]; then
+        # Checked apart: a failed read in the pipe below would count as 0.
+        if ! git -C "$log_dir" cat-file -e "$since:./$log_name" 2> /dev/null; then
+          got="cannot read $log_name in the lint's commit"
+          return
+        fi
+        lines_then=$(git -C "$log_dir" cat-file blob "$since:./$log_name" | wc -l)
+      fi
+      growth=$((growth + $lines_now - $lines_then))
     done
   done
 }
@@ -957,7 +968,8 @@ doctor() {
       elif [ -z "$newest" ]; then got='no lint file matches'
       elif ! lint_commit=$(git -C "$(dirname "$newest_file")" log -1 --format=%H --diff-filter=A -- "$newest_name" 2>&1); then
         got="cannot read the commit that added $newest_name: $(printf '%s' "$lint_commit" | head -1)"
-      elif [ -z "$lint_commit" ]; then got="$newest_name is not committed"
+      elif [ -z "$lint_commit" ] || ! git -C "$(dirname "$newest_file")" cat-file -e "HEAD:./$newest_name" 2> /dev/null; then
+        got="$newest_name is not committed"
       else
         shift 3
         log_growth "$lint_commit" "$@"
