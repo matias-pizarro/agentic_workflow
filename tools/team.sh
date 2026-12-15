@@ -1262,8 +1262,10 @@ st_remote_status() {
   TEAM_REMOTE=$st_dir/remote-status TEAM_STATUS_DIR=$st_dir/status
   export TEAM_REMOTE TEAM_STATUS_DIR
   mkdir -p "$TEAM_STATUS_DIR"
-  printf 'current1\tbt-sbx\nidle1\tbt-sbx\nstale1\tbt-sbx\nbroken1\tbt-sbx\nnofile1\tbt-sbx\nhere1\tbt-sbx\nlead\tbt-sbx\n' > "$TEAM_REMOTE"
-  printf '{"state":"waiting-for-PM","for":"PM","open":2,"worst":"high","ask":"read it","ctx":"5","at":"%s"}\n' "$(iso_ago 120)" > "$TEAM_STATUS_DIR/current1"
+  printf 'current1\tbt-sbx\nidle1\tbt-sbx\nstale1\tbt-sbx\nbroken1\tbt-sbx\nhalf1\tbt-sbx\nnofile1\tbt-sbx\nhere1\tbt-sbx\ncrlf1\tbt-sbx\r\nlead\tbt-sbx\n' > "$TEAM_REMOTE"
+  printf '{"state":"waiting-for-PM","for":"PM","open":2,"worst":"high","ask":"read \\"it\\" \\\\n","ctx":"5","at":"%s"}\n' "$(iso_ago 120)" > "$TEAM_STATUS_DIR/current1"
+  printf '{"state":"idle","open":0,"at":"%s"\n' "$(iso_ago 60)" > "$TEAM_STATUS_DIR/half1"
+  cp "$TEAM_STATUS_DIR/current1" "$TEAM_STATUS_DIR/crlf1"
   printf '{"state":"idle","for":"","open":0,"worst":"","ask":"","ctx":"5","at":"%s"}\n' "$(iso_ago 60)" > "$TEAM_STATUS_DIR/idle1"
   printf '{"state":"working","for":"","open":0,"worst":"","ask":"","ctx":"5","at":"%s"}\n' "$(iso_ago 900)" > "$TEAM_STATUS_DIR/stale1"
   printf 'not a status\n' > "$TEAM_STATUS_DIR/broken1"
@@ -1271,19 +1273,30 @@ st_remote_status() {
   tmux new-window -d -t st: -n here1 "sleep 3600"
   cp "$TEAM_STATUS_DIR/stale1" "$TEAM_STATUS_DIR/lead"
   check "status marks a remote seat whose status file is over 10 minutes old as stale, with its age" status_shows "stale1@bt-sbx " "[STALE 15m: no heartbeat, its pi is likely gone] last: state=working"
-  check "status shows a current remote seat unmarked, with its fields" status_shows "current1@bt-sbx " "(status file) state=waiting-for-PM open=2 worst=high ask=\"read it\""
+  check "status shows a current remote seat unmarked, with its fields, its ask decoded" status_shows "current1@bt-sbx " "(status file) state=waiting-for-PM open=2 worst=high ask=\"read \"it\" \\n\""
   check "status marks a remote seat's unreadable status file" status_shows "broken1@bt-sbx " "[status file unreadable]"
+  check "... and one that is not whole JSON, though it holds a state and a time" status_shows "half1@bt-sbx " "[status file unreadable]"
+  check "status reads a tools/remote line ending in CRLF" status_shows "crlf1@bt-sbx " "(status file) state=waiting-for-PM"
   check "status marks a remote seat with no status file" status_shows "nofile1@bt-sbx " "[no status file]"
   check "status leaves out a remote seat with a window here" status_omits "here1@bt-sbx"
   check "... and the lead" status_omits "lead@bt-sbx"
-  check "waiting lists a current remote seat waiting on the operator" waiting_shows "| current1@bt-sbx | 2 open, worst high: read it |"
+  check "waiting lists a current remote seat waiting on the operator" waiting_shows "| current1@bt-sbx | 2 open, worst high: read \"it\" \\n |"
   check "waiting lists a stale remote seat, saying it may be gone" waiting_shows "| stale1@bt-sbx | STALE 15m: no heartbeat, its pi is likely gone (last: working, 0 open) |"
   check "waiting lists an unreadable status file" waiting_shows "| broken1@bt-sbx | status file unreadable |"
   check "waiting gives no row for a current remote seat not waiting" waiting_omits "idle1@bt-sbx"
-  check "... nor for one with no status file" waiting_omits "nofile1@bt-sbx"
+  check "waiting marks a remote seat with no status file" waiting_shows "| nofile1@bt-sbx | no status file |"
+  chmod 000 "$TEAM_REMOTE"
+  if [ "$(id -u)" != 0 ]; then
+    check "status says it cannot read tools/remote, naming it" status_shows "REMOTE: cannot read $TEAM_REMOTE" ""
+    check "... and waiting too" waiting_shows "| REMOTE | cannot read $TEAM_REMOTE |"
+  fi
+  chmod 644 "$TEAM_REMOTE"
   unset TEAM_STATUS_DIR
-  printf 'TEAM_STATUS_DIR=%s\n' "$st_dir/status" > "$(dirname "$agents")/board.conf"
-  check "status takes the folder from board.conf without TEAM_STATUS_DIR" status_shows "stale1@bt-sbx " "[STALE 15m"
+  printf '  TEAM_STATUS_DIR=  %s  \nTEAM_STATUS_DIR=%s/nowhere\n' "$st_dir/status" "$st_dir" > "$(dirname "$agents")/board.conf"
+  check "status takes the folder from board.conf's first line without TEAM_STATUS_DIR, trimmed, as the board does" status_shows "stale1@bt-sbx " "[STALE 15m"
+  export TEAM_STATUS_DIR=''
+  check "... and none when TEAM_STATUS_DIR is set but empty, as the board does" status_omits "stale1@bt-sbx"
+  unset TEAM_STATUS_DIR
   rm -f "$(dirname "$agents")/board.conf"
   tmux kill-window -t st:here1
   rm -f "$TEAM_REMOTE"
