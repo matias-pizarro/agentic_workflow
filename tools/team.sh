@@ -17,13 +17,17 @@
 #                                            warns on stderr of each path not given from / (task 335)
 #   team.sh status                           last STATUS line of every agent (its window's @status-line, which
 #                                            open-questions.ts sets; the screen's last one without it), [busy], [input box holds text] and
-#                                            [input box unreadable] flags; queued messages (saying which) and failed ones;
+#                                            [input box unreadable] flags; each seat on another host from its status
+#                                            file, marked STALE when over 10 minutes old (task 346);
+#                                            queued messages (saying which) and failed ones;
 #                                            a CRON line when the last run in tools/spool/cron.log exited non-zero;
 #                                            a WIKI line when the wiki's last commit outside sources/ is a day old
 #                                            or more, or unreadable (rules.md rule 11; TEAM_WIKI overrides the wiki)
 #   team.sh waiting                          the rows of the lead's "Waiting for you" table: one per seat whose last
 #                                            STATUS line has open above 0 or says waiting-for-PM, from its window's
-#                                            options (open-questions.ts sets them), never from memory (RT4-Q5 (b))
+#                                            options (open-questions.ts sets them), never from memory (RT4-Q5 (b));
+#                                            a seat on another host from its status file, and a row for one whose
+#                                            file is stale or unreadable (task 346)
 #   team.sh refresh <name>…|all|lead [--min <percent>] "<the user's words>" "<pane> <time>"
 #                                            with --min, a seat whose context window (@ctx) is below the percent,
 #                                            or unknown, is skipped and listed, with its percentage when known (CS-Q90)
@@ -106,6 +110,7 @@ pi_cmd=${TEAM_PI:-pi}
 tab=$(printf '\t')
 rule=$(printf '\342\224\200') # the box-drawing character of pi's rules
 cr=$(printf '\r')
+separator=$(printf '\037') # the unit separator, between the fields of a row
 
 # TEAM_TMUX names a separate tmux server (tmux -L), used by selftest.
 tmux() { command tmux ${TEAM_TMUX:+-L "$TEAM_TMUX"} "$@"; }
@@ -147,6 +152,69 @@ busy() { tmux capture-pane -p -J -t "$1" 2> /dev/null | tail -8 | grep -q 'Worki
 
 # Seconds since a file was last changed (GNU stat, else BSD stat).
 mtime() { stat -c %Y "$1" 2> /dev/null || stat -f %m "$1"; }
+
+# The remote seats' status files (task 346; CS-Q309 (a)), for status and
+# waiting: each seat tools/remote lists, but the lead and a seat with a window
+# here, as the board shows it. The folder is TEAM_STATUS_DIR, else its line in
+# board.conf beside tools/agents, as the board reads it: the variable when set,
+# even empty, else board.conf's first such line, trimmed. A file whose time is
+# over 10 minutes old is stale: its pi wrote no heartbeat (task 320), so it is
+# likely gone. One line per seat, fields split by the unit separator:
+# seat@where, mark (current, stale <minutes>m, no status file, status file
+# unreadable), state, open, worst, ask; or REMOTE and "cannot read <file>"
+# when tools/remote can't be read.
+status_folder() {
+  if [ "${TEAM_STATUS_DIR+set}" = set ]; then printf '%s\n' "$TEAM_STATUS_DIR"; return; fi
+  sed -n 's/^[[:space:]]*TEAM_STATUS_DIR=//p' "$(dirname "$agents")/board.conf" 2> /dev/null |
+    head -1 | sed 's/^[[:space:]]*//; s/[[:space:]]*$//'
+}
+# One status file, read by node's JSON parser (CO-Q272 (a)): its state, open,
+# worst, ask and age in seconds, split by the separator, control characters
+# in them made spaces. Exits 1 unless it is one JSON object with a string
+# state and a time Date.parse reads.
+read_status_file() { # file
+  node -e '
+    const [file, separator] = process.argv.slice(1);
+    let record;
+    try { record = JSON.parse(require("fs").readFileSync(file, "utf8")); } catch { process.exit(1); }
+    if (record === null || typeof record !== "object" || typeof record.state !== "string") process.exit(1);
+    const at = Date.parse(typeof record.at === "string" ? record.at : "");
+    if (Number.isNaN(at)) process.exit(1);
+    const text = (value) => String(value ?? "").replace(/[\x00-\x1f\x7f]/g, " ");
+    console.log([record.state, record.open, record.worst, record.ask, Math.round((Date.now() - at) / 1000)].map(text).join(separator));
+  ' "$1" "$separator" 2> /dev/null
+}
+remote_rows() {
+  folder=$(status_folder)
+  [ -n "$folder" ] && [ -e "$remote" ] || return 0
+  if [ ! -r "$remote" ] || [ ! -f "$remote" ]; then
+    printf '%s\n' "REMOTE${separator}cannot read $remote"
+    return 0
+  fi
+  local_windows=$(tmux list-windows -a -F '#{window_name}' 2> /dev/null) || local_windows=''
+  while IFS="$tab" read -r seat where || [ -n "$seat" ]; do
+    where=${where%"$cr"}
+    case $seat in '' | '#'*) continue ;; esac
+    [ -n "$where" ] || continue
+    [ "$seat" = lead ] && continue
+    printf '%s\n' "$local_windows" | grep -qxF -- "$seat" && continue
+    file=$folder/$seat
+    state='' open='' worst='' ask=''
+    if [ ! -e "$file" ]; then mark='no status file'
+    elif ! fields=$(read_status_file "$file") || [ -z "$fields" ]; then mark='status file unreadable'
+    else
+      saved_ifs=$IFS IFS=$separator
+      set -f
+      # shellcheck disable=SC2086 # split on the separator alone; empty fields kept
+      set -- $fields
+      set +f
+      IFS=$saved_ifs
+      state=${1:-} open=${2:-} worst=${3:-} ask=${4:-} age=${5:-}
+      if [ "$age" -gt 600 ] 2> /dev/null; then mark="stale $((age / 60))m"; else mark=current; fi
+    fi
+    printf '%s\n' "$seat@$where$separator$mark$separator$state$separator$open$separator$worst$separator$ask"
+  done < "$remote"
+}
 
 log() { printf '%s %s\n' "$(date '+%F %T')" "$*" >> "$spool/log"; }
 
@@ -1194,6 +1262,59 @@ lines_kept() { # pane: the multi-line selftest message shows its three lines apa
 no_queue() { ! ls "$spool/$1/q" 2> /dev/null | grep -q . && [ ! -e "$spool/$1/deliver.lock" ]; }
 status_says_bridge() { sh "$self" status 2> /dev/null | grep -F "$1" | grep -qF "$2"; }
 
+# status and waiting read the remote seats' status files (task 346; CS-Q309 (a)).
+iso_ago() { # seconds: that long ago, as a status file's time
+  seconds=$(($(date +%s) - $1))
+  date -u -r "$seconds" +%Y-%m-%dT%H:%M:%S.000Z 2> /dev/null || date -u -d "@$seconds" +%Y-%m-%dT%H:%M:%S.000Z
+}
+status_shows() { sh "$self" status 2> /dev/null | grep -F -- "$1" | grep -qF -- "$2"; } # seat text
+status_omits() { ! sh "$self" status 2> /dev/null | grep -q -- "^$1 "; } # seat
+waiting_shows() { sh "$self" waiting 2> /dev/null | grep -qF -- "$1"; } # text
+waiting_omits() { ! sh "$self" waiting 2> /dev/null | grep -qF -- "$1"; } # text
+st_remote_status() {
+  TEAM_REMOTE=$st_dir/remote-status TEAM_STATUS_DIR=$st_dir/status
+  export TEAM_REMOTE TEAM_STATUS_DIR
+  mkdir -p "$TEAM_STATUS_DIR"
+  printf 'current1\tbt-sbx\nidle1\tbt-sbx\nstale1\tbt-sbx\nbroken1\tbt-sbx\nhalf1\tbt-sbx\nnofile1\tbt-sbx\nhere1\tbt-sbx\ncrlf1\tbt-sbx\r\nlead\tbt-sbx\n' > "$TEAM_REMOTE"
+  printf '{"state":"waiting-for-PM","for":"PM","open":2,"worst":"high","ask":"read \\"it\\" \\\\n","ctx":"5","at":"%s"}\n' "$(iso_ago 120)" > "$TEAM_STATUS_DIR/current1"
+  printf '{"state":"idle","open":0,"at":"%s"\n' "$(iso_ago 60)" > "$TEAM_STATUS_DIR/half1"
+  cp "$TEAM_STATUS_DIR/current1" "$TEAM_STATUS_DIR/crlf1"
+  printf '{"state":"idle","for":"","open":0,"worst":"","ask":"","ctx":"5","at":"%s"}\n' "$(iso_ago 60)" > "$TEAM_STATUS_DIR/idle1"
+  printf '{"state":"working","for":"","open":0,"worst":"","ask":"","ctx":"5","at":"%s"}\n' "$(iso_ago 900)" > "$TEAM_STATUS_DIR/stale1"
+  printf 'not a status\n' > "$TEAM_STATUS_DIR/broken1"
+  cp "$TEAM_STATUS_DIR/idle1" "$TEAM_STATUS_DIR/here1"
+  tmux new-window -d -t st: -n here1 "sleep 3600"
+  cp "$TEAM_STATUS_DIR/stale1" "$TEAM_STATUS_DIR/lead"
+  check "status marks a remote seat whose status file is over 10 minutes old as stale, with its age" status_shows "stale1@bt-sbx " "[STALE 15m: no heartbeat, its pi is likely gone] last: state=working"
+  check "status shows a current remote seat unmarked, with its fields, its ask decoded" status_shows "current1@bt-sbx " "(status file) state=waiting-for-PM open=2 worst=high ask=\"read \"it\" \\n\""
+  check "status marks a remote seat's unreadable status file" status_shows "broken1@bt-sbx " "[status file unreadable]"
+  check "... and one that is not whole JSON, though it holds a state and a time" status_shows "half1@bt-sbx " "[status file unreadable]"
+  check "status reads a tools/remote line ending in CRLF" status_shows "crlf1@bt-sbx " "(status file) state=waiting-for-PM"
+  check "status marks a remote seat with no status file" status_shows "nofile1@bt-sbx " "[no status file]"
+  check "status leaves out a remote seat with a window here" status_omits "here1@bt-sbx"
+  check "... and the lead" status_omits "lead@bt-sbx"
+  check "waiting lists a current remote seat waiting on the operator" waiting_shows "| current1@bt-sbx | 2 open, worst high: read \"it\" \\n |"
+  check "waiting lists a stale remote seat, saying it may be gone" waiting_shows "| stale1@bt-sbx | STALE 15m: no heartbeat, its pi is likely gone (last: working, 0 open) |"
+  check "waiting lists an unreadable status file" waiting_shows "| broken1@bt-sbx | status file unreadable |"
+  check "waiting gives no row for a current remote seat not waiting" waiting_omits "idle1@bt-sbx"
+  check "waiting marks a remote seat with no status file" waiting_shows "| nofile1@bt-sbx | no status file |"
+  chmod 000 "$TEAM_REMOTE"
+  if [ "$(id -u)" != 0 ]; then
+    check "status says it cannot read tools/remote, naming it" status_shows "REMOTE: cannot read $TEAM_REMOTE" ""
+    check "... and waiting too" waiting_shows "| REMOTE | cannot read $TEAM_REMOTE |"
+  fi
+  chmod 644 "$TEAM_REMOTE"
+  unset TEAM_STATUS_DIR
+  printf '  TEAM_STATUS_DIR=  %s  \nTEAM_STATUS_DIR=%s/nowhere\n' "$st_dir/status" "$st_dir" > "$(dirname "$agents")/board.conf"
+  check "status takes the folder from board.conf's first line without TEAM_STATUS_DIR, trimmed, as the board does" status_shows "stale1@bt-sbx " "[STALE 15m"
+  export TEAM_STATUS_DIR=''
+  check "... and none when TEAM_STATUS_DIR is set but empty, as the board does" status_omits "stale1@bt-sbx"
+  unset TEAM_STATUS_DIR
+  rm -f "$(dirname "$agents")/board.conf"
+  tmux kill-window -t st:here1
+  rm -f "$TEAM_REMOTE"
+  unset TEAM_REMOTE
+}
 st_refresh() {
   cat > "$t/box-pi" <<'BOX'
 #!/usr/bin/env bash
@@ -1703,6 +1824,7 @@ STUB
   st_refresh
   st_doctor
   st_remote
+  st_remote_status
 
   if [ "$st_fails" -eq 0 ]; then echo "selftest passed"; else echo "selftest: $st_fails failed"; return 1; fi
 }
@@ -1799,6 +1921,22 @@ waiting)
         echo "| $name | open unknown: ${ask:-(no ask)} |"
       fi
     done
+  # The remote seats (task 346): waiting as their status files say; a stale,
+  # missing or unreadable file always, since that seat may be gone (CO-Q270).
+  # printf, not echo, which may read a backslash in the ask (CO-Q272).
+  remote_rows | while IFS="$separator" read -r seat mark state open worst ask; do
+    ask=$(printf '%s' "$ask" | sed 's/|/\\|/g')
+    case $mark in
+    current)
+      if [ -n "$open" ] && [ "$open" -gt 0 ] 2> /dev/null; then
+        printf '| %s | %s open%s%s |\n' "$seat" "$open" "${worst:+, worst $worst}" "${ask:+: $ask}"
+      elif [ "$state" = waiting-for-PM ]; then
+        printf '| %s | no ID: %s |\n' "$seat" "${ask:-(no ask)}"
+      fi ;;
+    stale*) printf '| %s | STALE %s: no heartbeat, its pi is likely gone (last: %s, %s open) |\n' "$seat" "${mark#stale }" "$state" "${open:-?}" ;;
+    *) printf '| %s | %s |\n' "$seat" "$mark" ;;
+    esac
+  done
   ;;
 queue)
   for f in "$spool"/*/q/* "$spool"/*/failed/*; do
@@ -1838,6 +1976,16 @@ status)
       flag="${flag}[input box unreadable] "
     fi
     printf '%-16s %s%s\n' "$name" "$flag" "${line:-(no STATUS line)}"
+  done
+  # The remote seats, from their status files (task 346); a stale one marked
+  # STALE, as its pi is likely gone.
+  remote_rows | while IFS="$separator" read -r seat mark state open worst ask; do
+    case $mark in
+    'cannot read '*) printf 'REMOTE: %s\n' "$mark" ;;
+    current) printf '%-16s (status file) state=%s open=%s%s%s\n' "$seat" "$state" "${open:-?}" "${worst:+ worst=$worst}" "${ask:+ ask=\"$ask\"}" ;;
+    stale*) printf '%-16s [STALE %s: no heartbeat, its pi is likely gone] last: state=%s open=%s%s\n' "$seat" "${mark#stale }" "$state" "${open:-?}" "${ask:+ ask=\"$ask\"}" ;;
+    *) printf '%-16s [%s]\n' "$seat" "$mark" ;;
+    esac
   done
   for f in "$spool"/*/failed/*; do
     [ -f "$f" ] && printf 'FAILED %s: %s\n' "${f#"$spool"/}" "$(head -1 "$f" | cut -c1-100)"
