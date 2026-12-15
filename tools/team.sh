@@ -1402,9 +1402,26 @@ st_host_flag() {
   check "TEAM_SWAP_WARN sets the limit, a host at it included" status_shows "HOST low1: " "swap 40% of 5120 MB used"
   TEAM_SWAP_WARN=74.5
   check "... a decimal limit too, the percentage shown with its decimal" status_shows "HOST decimal1: " "swap 74.6% of 5120 MB used"
-  unset TEAM_SWAP_WARN TEAM_STATUS_DIR
+  unset TEAM_SWAP_WARN
+  # A planted name (task 365; heimdall, 15 Dec 22:06): escape codes in it.
+  write_host_file "$(printf 'evil\033[2Jx')" 99 30
+  check "status names no host whose file name is not a host name, and prints no escape byte" status_shows "HOST ?: " "a file whose name is not a host name, in $st_dir/team/hosts"
+  check "... and no escape byte at all" status_printable
+  unset TEAM_STATUS_DIR
   rm -rf "$st_dir/team"
 }
+# The lines status prints from a spool file (task 365's sweep): a message's
+# first line holding an escape code, queued and failed.
+st_status_printable() {
+  mkdir -p "$spool/nobody/q" "$spool/nobody/failed"
+  printf 'selftest \033[2Jqueued\n' > "$spool/nobody/q/000000001"
+  printf 'selftest \033[2Jfailed\n' > "$spool/nobody/failed/000000001"
+  check "status prints a queued and a failed message without their escape bytes" status_printable
+  check "... and the queue command too" queue_printable
+  rm -rf "$spool/nobody"
+}
+status_printable() { ! sh "$self" status 2> /dev/null | grep -q "$(printf '\033')"; }
+queue_printable() { out=$(sh "$self" queue 2> /dev/null) && ! printf '%s\n' "$out" | grep -q "$(printf '\033')"; }
 st_refresh() {
   cat > "$t/box-pi" <<'BOX'
 #!/usr/bin/env bash
@@ -1916,6 +1933,7 @@ STUB
   st_remote
   st_remote_status
   st_host_flag
+  st_status_printable
 
   if [ "$st_fails" -eq 0 ]; then echo "selftest passed"; else echo "selftest: $st_fails failed"; return 1; fi
 }
