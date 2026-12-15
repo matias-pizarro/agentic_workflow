@@ -1122,10 +1122,13 @@ doctor() {
   return 1
 }
 
-# selftest: the team-fix test, on a separate tmux server (-L teamtest-<pid>,
-# one per run, so a run started as the last one's server exits doesn't meet
-# it: task 355) with a
-# spool, registry and pi session directory of its own. Real pi panes (no tools,
+# selftest: the team-fix test, on a separate tmux server (-L teamtest-<pid>)
+# with a spool, registry and pi session directory of its own. The server is
+# named per run because the last run's server may still be exiting when the
+# next run starts, and tmux then refuses the same name (task 355). A run
+# killed with SIGKILL leaves its server, which no later run sees: list them
+# with ls "/tmp/tmux-$(id -u)" and end one with tmux -L teamtest-<pid>
+# kill-server once its run is gone. Real pi panes (no tools,
 # no session) check the input-box detection; the test submits four one-line
 # prompts to the model. spawn and revive run a stub in place of pi.
 st_ok() { echo "ok   $*"; }
