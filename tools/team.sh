@@ -153,9 +153,27 @@ input_empty() { # pane
 # A pane is busy while pi's "Working" line shows near its bottom.
 busy() { tmux capture-pane -p -J -t "$1" 2> /dev/null | tail -8 | grep -q 'Working'; }
 
-# A message's text with its control characters dropped, for status and queue to
-# print: a message from another host can hold escape codes (task 365).
-printable() { tr -d '\000-\010\013-\037\177'; }
+# Text from a seat or another host, for status, waiting and queue to print
+# (task 365): read as UTF-8 (a bad byte becomes U+FFFD), its control
+# characters (C0, DEL, C1) made spaces as the board's clean() does, cut to at
+# most that many characters, never inside one. Plain printable ASCII, the
+# common case, is only cut, with no node started.
+printable() { # characters: stdin's text, one line
+  text=$(cat)
+  if ! printf '%s' "$text" | LC_ALL=C grep -q '[^ -~]'; then
+    printf '%s\n' "$text" | cut -c"1-$1"
+    return
+  fi
+  printf '%s' "$text" | node -e '
+    const text = require("fs").readFileSync(0, "utf8").replace(/\n$/, "").replace(/[\u0000-\u001f\u007f-\u009f]/g, " ");
+    process.stdout.write([...text].slice(0, Number(process.argv[1])).join("") + "\n");
+  ' "$1"
+}
+# A host's name: lowercase letters, digits and "-", read byte by byte (task
+# 365): sh's own pattern match lets a raw 0x9b (CSI) through.
+is_host_name() { # name
+  [ -n "$1" ] && [ -z "$(printf '%s' "$1" | LC_ALL=C tr -d 'abcdefghijklmnopqrstuvwxyz0123456789-')" ]
+}
 
 # Seconds since a file was last changed (GNU stat, else BSD stat).
 mtime() { stat -c %Y "$1" 2> /dev/null || stat -f %m "$1"; }
@@ -289,10 +307,10 @@ host_flag() {
     host=${file##*/}
     # Any seat on the shared volume can name a file there: a name that is not
     # a host name (escape codes, say) is never printed (task 365, heimdall).
-    case $host in *[!a-z0-9-]*)
+    if ! is_host_name "$host"; then
       printf 'HOST ?: a file whose name is not a host name, in %s\n' "$hosts"
-      continue ;;
-    esac
+      continue
+    fi
     if ! fields=$(read_host_file "$file" "${TEAM_SWAP_WARN:-75}") || [ -z "$fields" ]; then
       printf 'HOST %s: its memory file is unreadable: %s\n' "$host" "$file"
       continue
@@ -2044,16 +2062,18 @@ waiting)
   printf '%s\n' "$rows" |
     while IFS="$us" read -r wid name open tabopen worst state ask; do
       [ "$wid" = "$leadwin" ] && continue
-      ask=$(printf '%s' "$ask" | sed 's/|/\\|/g')
+      # The ask is a seat's own text: no control character reaches the
+      # terminal (task 365); printf, not echo, which may read a backslash.
+      [ -z "$ask" ] || ask=$(printf '%s' "$ask" | printable 1000 | sed 's/|/\\|/g')
       count=${open:-$tabopen} # the STATUS line's count, else the tab's (CO-Q16)
       if [ -n "$count" ] && [ "$count" -gt 0 ] 2> /dev/null; then
-        echo "| $name | $count open${worst:+, worst $worst}${ask:+: $ask} |"
+        printf '| %s | %s open%s%s |\n' "$name" "$count" "${worst:+, worst $worst}" "${ask:+: $ask}"
       elif [ "$state" != waiting-for-PM ]; then
         :
       elif [ "$open" = 0 ]; then
-        echo "| $name | no ID: ${ask:-(no ask)} |"
+        printf '| %s | no ID: %s |\n' "$name" "${ask:-(no ask)}"
       else
-        echo "| $name | open unknown: ${ask:-(no ask)} |"
+        printf '| %s | open unknown: %s |\n' "$name" "${ask:-(no ask)}"
       fi
     done
   # The remote seats (task 346): waiting as their status files say; a stale,
@@ -2075,7 +2095,7 @@ waiting)
   ;;
 queue)
   for f in "$spool"/*/q/* "$spool"/*/failed/*; do
-    [ -f "$f" ] && printf '%s: %s\n' "${f#"$spool"/}" "$(head -1 "$f" | printable | cut -c1-100)"
+    [ -f "$f" ] && printf '%s: %s\n' "${f#"$spool"/}" "$(head -1 "$f" | printable 100)"
   done
   true
   ;;
@@ -2110,6 +2130,7 @@ status)
     else
       flag="${flag}[input box unreadable] "
     fi
+    [ -z "$line" ] || line=$(printf '%s' "$line" | printable 1000) # a seat's own text (task 365)
     printf '%-16s %s%s\n' "$name" "$flag" "${line:-(no STATUS line)}"
   done
   # The remote seats, from their status files (task 346); a stale one marked
@@ -2123,7 +2144,7 @@ status)
     esac
   done
   for f in "$spool"/*/failed/*; do
-    [ -f "$f" ] && printf 'FAILED %s: %s\n' "${f#"$spool"/}" "$(head -1 "$f" | printable | cut -c1-100)"
+    [ -f "$f" ] && printf 'FAILED %s: %s\n' "${f#"$spool"/}" "$(head -1 "$f" | printable 100)"
   done
   now=$(date +%s)
   # Messages for seats on another host, waiting for the Zulip bridge.
@@ -2149,7 +2170,7 @@ status)
       elif holds_text "$p"; then held="$held (waits: its input box holds text)"
       fi
     fi
-    printf 'QUEUED %s %s: %s%s\n' "${target%%/*}" "$age" "$(head -1 "$f" | printable | cut -c1-80)" "$held"
+    printf 'QUEUED %s %s: %s%s\n' "${target%%/*}" "$age" "$(head -1 "$f" | printable 80)" "$held"
   done
   cron_flag
   wiki_flag
