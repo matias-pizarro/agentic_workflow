@@ -153,6 +153,10 @@ input_empty() { # pane
 # A pane is busy while pi's "Working" line shows near its bottom.
 busy() { tmux capture-pane -p -J -t "$1" 2> /dev/null | tail -8 | grep -q 'Working'; }
 
+# A message's text with its control characters dropped, for status and queue to
+# print: a message from another host can hold escape codes (task 365).
+printable() { tr -d '\000-\010\013-\037\177'; }
+
 # Seconds since a file was last changed (GNU stat, else BSD stat).
 mtime() { stat -c %Y "$1" 2> /dev/null || stat -f %m "$1"; }
 
@@ -283,6 +287,12 @@ host_flag() {
   for file in "$hosts"/*; do
     [ -f "$file" ] || continue
     host=${file##*/}
+    # Any seat on the shared volume can name a file there: a name that is not
+    # a host name (escape codes, say) is never printed (task 365, heimdall).
+    case $host in *[!a-z0-9-]*)
+      printf 'HOST ?: a file whose name is not a host name, in %s\n' "$hosts"
+      continue ;;
+    esac
     if ! fields=$(read_host_file "$file" "${TEAM_SWAP_WARN:-75}") || [ -z "$fields" ]; then
       printf 'HOST %s: its memory file is unreadable: %s\n' "$host" "$file"
       continue
@@ -2049,7 +2059,7 @@ waiting)
   ;;
 queue)
   for f in "$spool"/*/q/* "$spool"/*/failed/*; do
-    [ -f "$f" ] && printf '%s: %s\n' "${f#"$spool"/}" "$(head -1 "$f" | cut -c1-100)"
+    [ -f "$f" ] && printf '%s: %s\n' "${f#"$spool"/}" "$(head -1 "$f" | printable | cut -c1-100)"
   done
   true
   ;;
@@ -2097,7 +2107,7 @@ status)
     esac
   done
   for f in "$spool"/*/failed/*; do
-    [ -f "$f" ] && printf 'FAILED %s: %s\n' "${f#"$spool"/}" "$(head -1 "$f" | cut -c1-100)"
+    [ -f "$f" ] && printf 'FAILED %s: %s\n' "${f#"$spool"/}" "$(head -1 "$f" | printable | cut -c1-100)"
   done
   now=$(date +%s)
   # Messages for seats on another host, waiting for the Zulip bridge.
@@ -2123,7 +2133,7 @@ status)
       elif holds_text "$p"; then held="$held (waits: its input box holds text)"
       fi
     fi
-    printf 'QUEUED %s %s: %s%s\n' "${target%%/*}" "$age" "$(head -1 "$f" | cut -c1-80)" "$held"
+    printf 'QUEUED %s %s: %s%s\n' "${target%%/*}" "$age" "$(head -1 "$f" | printable | cut -c1-80)" "$held"
   done
   cron_flag
   wiki_flag
