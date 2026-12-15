@@ -254,12 +254,13 @@ publish_qids() {
 # writes <the status folder's parent>/hosts/<host> every minute, through a
 # temporary file (a name starting with ".") and mv: one flat JSON object,
 # swap_percent, swap_total_mb, mem_free_mb and at (UTC). One HOST line per host
-# whose swap use is at TEAM_SWAP_WARN percent or more (75), whose file is over
-# 10 minutes old, or whose file can't be read; nothing otherwise, nor without
-# the folder.
-read_host_file() { # file: swap percent, swap MB, free MB, age in seconds, hh:mm
+# whose swap use is at TEAM_SWAP_WARN percent or more (75; a decimal taken),
+# compared as measured, whose file is over 10 minutes old, or whose file can't
+# be read; nothing otherwise, nor without the folder.
+read_host_file() { # file limit: swap percent (one decimal), swap MB, free MB, age in seconds, hh:mm, over (1 or 0)
   node -e '
-    const [file, separator] = process.argv.slice(1);
+    const [file, separator, limitText] = process.argv.slice(1);
+    const limit = limitText.trim() !== "" && Number.isFinite(Number(limitText)) ? Number(limitText) : 75;
     let record;
     try { record = JSON.parse(require("fs").readFileSync(file, "utf8")); } catch { process.exit(1); }
     if (record === null || typeof record !== "object") process.exit(1);
@@ -267,21 +268,21 @@ read_host_file() { # file: swap percent, swap MB, free MB, age in seconds, hh:mm
     if (!numbers.every((value) => typeof value === "number" && Number.isFinite(value))) process.exit(1);
     const at = Date.parse(typeof record.at === "string" ? record.at : "");
     if (Number.isNaN(at)) process.exit(1);
-    const fields = [...numbers.map(Math.round), Math.round((Date.now() - at) / 1000), new Date(at).toISOString().slice(11, 16)];
+    const percent = Math.round(record.swap_percent * 10) / 10;
+    const over = record.swap_percent >= limit ? 1 : 0;
+    const fields = [percent, Math.round(record.swap_total_mb), Math.round(record.mem_free_mb), Math.round((Date.now() - at) / 1000), new Date(at).toISOString().slice(11, 16), over];
     console.log(fields.join(separator));
-  ' "$1" "$separator" 2> /dev/null
+  ' "$1" "$separator" "$2" 2> /dev/null
 }
 host_flag() {
   folder=$(status_folder)
   [ -n "$folder" ] || return 0
   hosts=$(dirname "$folder")/hosts
   [ -d "$hosts" ] || return 0
-  limit=${TEAM_SWAP_WARN:-75}
-  case $limit in '' | *[!0-9]*) limit=75 ;; esac
   for file in "$hosts"/*; do
     [ -f "$file" ] || continue
     host=${file##*/}
-    if ! fields=$(read_host_file "$file") || [ -z "$fields" ]; then
+    if ! fields=$(read_host_file "$file" "${TEAM_SWAP_WARN:-75}") || [ -z "$fields" ]; then
       printf 'HOST %s: its memory file is unreadable: %s\n' "$host" "$file"
       continue
     fi
@@ -291,11 +292,11 @@ host_flag() {
     set -- $fields
     set +f
     IFS=$saved_ifs
-    swap_percent=$1 swap_total=$2 memory_free=$3 age=$4 measured=$5
+    swap_percent=$1 swap_total=$2 memory_free=$3 age=$4 measured=$5 over=$6
     if [ "$age" -gt 600 ]; then
       printf 'HOST %s: no memory reading for %sm: is its probe running? %s\n' "$host" "$((age / 60))" "$file"
-    elif [ "$swap_percent" -ge "$limit" ]; then
-      printf 'HOST %s: swap %s%% of %s MB used, %s MB of memory free (%s UTC): at 100%% the kernel kills a process\n' "$host" "$swap_percent" "$swap_total" "$memory_free" "$measured"
+    elif [ "$over" = 1 ]; then
+      printf 'HOST %s: swap %s%% of %s MB used, %s MB of memory free (%s UTC): when swap and memory run out, the kernel kills a process (14 Dec)\n' "$host" "$swap_percent" "$swap_total" "$memory_free" "$measured"
     fi
   done
 }
