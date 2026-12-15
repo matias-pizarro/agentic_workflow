@@ -110,6 +110,7 @@ pi_cmd=${TEAM_PI:-pi}
 tab=$(printf '\t')
 rule=$(printf '\342\224\200') # the box-drawing character of pi's rules
 cr=$(printf '\r')
+separator=$(printf '\037') # the unit separator, between the fields of a row
 
 # TEAM_TMUX names a separate tmux server (tmux -L), used by selftest.
 tmux() { command tmux ${TEAM_TMUX:+-L "$TEAM_TMUX"} "$@"; }
@@ -155,32 +156,44 @@ mtime() { stat -c %Y "$1" 2> /dev/null || stat -f %m "$1"; }
 # The remote seats' status files (task 346; CS-Q309 (a)), for status and
 # waiting: each seat tools/remote lists, but the lead and a seat with a window
 # here, as the board shows it. The folder is TEAM_STATUS_DIR, else its line in
-# board.conf beside tools/agents, as the board reads it. A file whose time is
+# board.conf beside tools/agents, as the board reads it: the variable when set,
+# even empty, else board.conf's first such line, trimmed. A file whose time is
 # over 10 minutes old is stale: its pi wrote no heartbeat (task 320), so it is
-# likely gone. One line per seat, fields split by a unit separator:
+# likely gone. One line per seat, fields split by the unit separator:
 # seat@where, mark (current, stale <minutes>m, no status file, status file
-# unreadable), state, open, worst, ask.
+# unreadable), state, open, worst, ask; or REMOTE and "cannot read <file>"
+# when tools/remote can't be read.
 status_folder() {
-  if [ -n "${TEAM_STATUS_DIR:-}" ]; then printf '%s\n' "$TEAM_STATUS_DIR"; return; fi
-  sed -n 's/^[[:space:]]*TEAM_STATUS_DIR=//p' "$(dirname "$agents")/board.conf" 2> /dev/null | tail -1 | sed 's/[[:space:]]*$//'
+  if [ "${TEAM_STATUS_DIR+set}" = set ]; then printf '%s\n' "$TEAM_STATUS_DIR"; return; fi
+  sed -n 's/^[[:space:]]*TEAM_STATUS_DIR=//p' "$(dirname "$agents")/board.conf" 2> /dev/null |
+    head -1 | sed 's/^[[:space:]]*//; s/[[:space:]]*$//'
 }
-# A string or number field of a status file's one flat JSON object; empty when absent.
-json_field() { # json name
-  printf '%s\n' "$1" | sed -nE 's/.*"'"$2"'":("(([^"\\]|\\.)*)"|(-?[0-9.]+)).*/\2\4/p' | head -1
-}
-# Seconds since the epoch of a status file's time, 2026-12-14T20:19:00.000Z.
-iso_seconds() { # time
-  stamp=${1%%.*}
-  stamp=${stamp%Z}
-  date -j -u -f '%Y-%m-%dT%H:%M:%S' "$stamp" +%s 2> /dev/null || date -u -d "${stamp}Z" +%s 2> /dev/null
+# One status file, read by node's JSON parser (CO-Q272 (a)): its state, open,
+# worst, ask and age in seconds, split by the separator, control characters
+# in them made spaces. Exits 1 unless it is one JSON object with a string
+# state and a time Date.parse reads.
+read_status_file() { # file
+  node -e '
+    const [file, separator] = process.argv.slice(1);
+    let record;
+    try { record = JSON.parse(require("fs").readFileSync(file, "utf8")); } catch { process.exit(1); }
+    if (record === null || typeof record !== "object" || typeof record.state !== "string") process.exit(1);
+    const at = Date.parse(typeof record.at === "string" ? record.at : "");
+    if (Number.isNaN(at)) process.exit(1);
+    const text = (value) => String(value ?? "").replace(/[\x00-\x1f\x7f]/g, " ");
+    console.log([record.state, record.open, record.worst, record.ask, Math.round((Date.now() - at) / 1000)].map(text).join(separator));
+  ' "$1" "$separator" 2> /dev/null
 }
 remote_rows() {
   folder=$(status_folder)
-  [ -n "$folder" ] && [ -f "$remote" ] || return 0
-  us=$(printf '\037')
+  [ -n "$folder" ] && [ -e "$remote" ] || return 0
+  if [ ! -r "$remote" ] || [ ! -f "$remote" ]; then
+    printf '%s\n' "REMOTE${separator}cannot read $remote"
+    return 0
+  fi
   local_windows=$(tmux list-windows -a -F '#{window_name}' 2> /dev/null) || local_windows=''
-  now=$(date +%s)
   while IFS="$tab" read -r seat where || [ -n "$seat" ]; do
+    where=${where%"$cr"}
     case $seat in '' | '#'*) continue ;; esac
     [ -n "$where" ] || continue
     [ "$seat" = lead ] && continue
@@ -188,18 +201,18 @@ remote_rows() {
     file=$folder/$seat
     state='' open='' worst='' ask=''
     if [ ! -e "$file" ]; then mark='no status file'
-    elif ! record=$(cat "$file" 2> /dev/null); then mark='status file unreadable'
+    elif ! fields=$(read_status_file "$file") || [ -z "$fields" ]; then mark='status file unreadable'
     else
-      state=$(json_field "$record" state)
-      at=$(iso_seconds "$(json_field "$record" at)") || at=''
-      if [ -z "$state" ] || [ -z "$at" ]; then
-        mark='status file unreadable' state=''
-      else
-        open=$(json_field "$record" open) worst=$(json_field "$record" worst) ask=$(json_field "$record" ask)
-        if [ $((now - at)) -gt 600 ]; then mark="stale $(((now - at) / 60))m"; else mark=current; fi
-      fi
+      saved_ifs=$IFS IFS=$separator
+      set -f
+      # shellcheck disable=SC2086 # split on the separator alone; empty fields kept
+      set -- $fields
+      set +f
+      IFS=$saved_ifs
+      state=${1:-} open=${2:-} worst=${3:-} ask=${4:-} age=${5:-}
+      if [ "$age" -gt 600 ] 2> /dev/null; then mark="stale $((age / 60))m"; else mark=current; fi
     fi
-    printf '%s\n' "$seat@$where$us$mark$us$state$us$open$us$worst$us$ask"
+    printf '%s\n' "$seat@$where$separator$mark$separator$state$separator$open$separator$worst$separator$ask"
   done < "$remote"
 }
 
@@ -1908,20 +1921,20 @@ waiting)
         echo "| $name | open unknown: ${ask:-(no ask)} |"
       fi
     done
-  # The remote seats (task 346): waiting as their status files say, and a
-  # stale or unreadable file always, since that seat may be gone. A seat
-  # with no file has never written one, and gets no row.
-  remote_rows | while IFS="$us" read -r seat mark state open worst ask; do
+  # The remote seats (task 346): waiting as their status files say; a stale,
+  # missing or unreadable file always, since that seat may be gone (CO-Q270).
+  # printf, not echo, which may read a backslash in the ask (CO-Q272).
+  remote_rows | while IFS="$separator" read -r seat mark state open worst ask; do
     ask=$(printf '%s' "$ask" | sed 's/|/\\|/g')
     case $mark in
     current)
       if [ -n "$open" ] && [ "$open" -gt 0 ] 2> /dev/null; then
-        echo "| $seat | $open open${worst:+, worst $worst}${ask:+: $ask} |"
+        printf '| %s | %s open%s%s |\n' "$seat" "$open" "${worst:+, worst $worst}" "${ask:+: $ask}"
       elif [ "$state" = waiting-for-PM ]; then
-        echo "| $seat | no ID: ${ask:-(no ask)} |"
+        printf '| %s | no ID: %s |\n' "$seat" "${ask:-(no ask)}"
       fi ;;
-    stale*) echo "| $seat | STALE ${mark#stale }: no heartbeat, its pi is likely gone (last: $state, ${open:-?} open) |" ;;
-    'status file unreadable') echo "| $seat | status file unreadable |" ;;
+    stale*) printf '| %s | STALE %s: no heartbeat, its pi is likely gone (last: %s, %s open) |\n' "$seat" "${mark#stale }" "$state" "${open:-?}" ;;
+    *) printf '| %s | %s |\n' "$seat" "$mark" ;;
     esac
   done
   ;;
@@ -1964,10 +1977,11 @@ status)
     fi
     printf '%-16s %s%s\n' "$name" "$flag" "${line:-(no STATUS line)}"
   done
-  # The remote seats, from their status files (task 346): a stale one loudly.
-  us=$(printf '\037')
-  remote_rows | while IFS="$us" read -r seat mark state open worst ask; do
+  # The remote seats, from their status files (task 346); a stale one marked
+  # STALE, as its pi is likely gone.
+  remote_rows | while IFS="$separator" read -r seat mark state open worst ask; do
     case $mark in
+    'cannot read '*) printf 'REMOTE: %s\n' "$mark" ;;
     current) printf '%-16s (status file) state=%s open=%s%s%s\n' "$seat" "$state" "${open:-?}" "${worst:+ worst=$worst}" "${ask:+ ask=\"$ask\"}" ;;
     stale*) printf '%-16s [STALE %s: no heartbeat, its pi is likely gone] last: state=%s open=%s%s\n' "$seat" "${mark#stale }" "$state" "${open:-?}" "${ask:+ ask=\"$ask\"}" ;;
     *) printf '%-16s [%s]\n' "$seat" "$mark" ;;
