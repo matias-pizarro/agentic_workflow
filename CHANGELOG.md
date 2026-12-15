@@ -2,6 +2,16 @@
 
 Every release of this repo, newest first, in the [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) format. Versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as `README.md` defines it for this repo: a major release asks a project to act, and its entries say how.
 
+## [2.41.0] - 2026-12-15
+
+### Added
+
+- `team.sh doctor`'s `grown` kind, `grown <lint glob> <lines> <log glob>...`: it fails once the log files have grown that many lines, together, since the git commit that added the newest dated lint file. A log file absent from that commit counts from 0, and a read that fails is a failure (task 345; CS-Q306, the operator, 14 Dec). The `fresh` kind's search for the newest dated file is now shared with it.
+- **Act:**
+    - the lead: install, at the commit the operator named;
+    - the lead: add to the wiki's `tools/expect`: `grown <wiki>/sources/lint-*.md 150 <wiki>/decision-team-shape.md <wiki>/log-*.md | <fix>`, the by-hand lint trigger of CS-Q284;
+    - each sandbox session: install there. No seat reloads: no extension changed.
+
 ## [2.40.0] - 2026-12-12
 
 ### Added
