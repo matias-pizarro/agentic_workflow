@@ -18,7 +18,7 @@ A way to run software work with a team of [Pi](https://github.com/earendil-works
 Clone it beside the project, at a release tag, and point your agents at it by path ([docs/kickoff.md](docs/kickoff.md) has every step):
 
 ```sh
-git clone --branch v2.41.0 https://github.com/matias-pizarro/agentic_workflow.git <root>/agentic_workflow
+git clone --branch v2.42.0 https://github.com/matias-pizarro/agentic_workflow.git <root>/agentic_workflow
 ```
 
 Install a skill globally with the [skills CLI](https://github.com/vercel-labs/skills), which asks which agents to install it for:
@@ -182,6 +182,9 @@ When `TEAM_STATUS_DIR` names the shared volume's status folder, `/shared/<projec
 - **On the board's host:** `board.mjs` (the variable in its environment or `board.conf`) shows each seat `tools/remote` lists as `<seat>@<where>`, from its file.
     - A file older than 10 minutes shows as stale; an absent or unreadable one as `?`.
     - A remote seat newly `waiting-for-PM` plays the signal, unless it is muted.
+- **In `team.sh status` and `team.sh waiting`,** on the lead's turn, from the same files (the variable, else `board.conf`):
+    - `status` shows each remote seat's state, and marks a file over 10 minutes old `STALE` with its age: its pi has written no heartbeat, so it is likely gone. It also marks a missing or unreadable file.
+    - `waiting` lists a remote seat waiting on the operator, and always a stale or unreadable one.
 
 ### The session ledger
 
