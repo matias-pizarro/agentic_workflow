@@ -22,7 +22,9 @@
 #                                            queued messages (saying which) and failed ones;
 #                                            a CRON line when the last run in tools/spool/cron.log exited non-zero;
 #                                            a WIKI line when the wiki's last commit outside sources/ is a day old
-#                                            or more, or unreadable (rules.md rule 11; TEAM_WIKI overrides the wiki)
+#                                            or more, or unreadable (rules.md rule 11; TEAM_WIKI overrides the wiki);
+#                                            a HOST line per remote host whose swap use is at TEAM_SWAP_WARN percent
+#                                            or more (75), or whose memory file is old or unreadable (task 347)
 #   team.sh waiting                          the rows of the lead's "Waiting for you" table: one per seat whose last
 #                                            STATUS line has open above 0 or says waiting-for-PM, from its window's
 #                                            options (open-questions.ts sets them), never from memory (RT4-Q5 (b));
@@ -246,6 +248,57 @@ resolve() { # target -> pane id (empty if absent)
 publish_qids() {
   tmux set -g @team-qids "$qids" 2> /dev/null && tmux set -g @team-sh "$self" 2> /dev/null &&
     tmux set -g @team-ledger "$ledger" 2> /dev/null || true
+}
+
+# The remote hosts' memory (task 347; CS-Q310 (a)). warden's probe on each host
+# writes <the status folder's parent>/hosts/<host> every minute, through a
+# temporary file (a name starting with ".") and mv: one flat JSON object,
+# swap_percent, swap_total_mb, mem_free_mb and at (UTC). One HOST line per host
+# whose swap use is at TEAM_SWAP_WARN percent or more (75; a decimal taken),
+# compared as measured, whose file is over 10 minutes old, or whose file can't
+# be read; nothing otherwise, nor without the folder.
+read_host_file() { # file limit: swap percent (one decimal), swap MB, free MB, age in seconds, hh:mm, over (1 or 0)
+  node -e '
+    const [file, separator, limitText] = process.argv.slice(1);
+    const limit = limitText.trim() !== "" && Number.isFinite(Number(limitText)) ? Number(limitText) : 75;
+    let record;
+    try { record = JSON.parse(require("fs").readFileSync(file, "utf8")); } catch { process.exit(1); }
+    if (record === null || typeof record !== "object") process.exit(1);
+    const numbers = [record.swap_percent, record.swap_total_mb, record.mem_free_mb];
+    if (!numbers.every((value) => typeof value === "number" && Number.isFinite(value))) process.exit(1);
+    const at = Date.parse(typeof record.at === "string" ? record.at : "");
+    if (Number.isNaN(at)) process.exit(1);
+    const percent = Math.round(record.swap_percent * 10) / 10;
+    const over = record.swap_percent >= limit ? 1 : 0;
+    const fields = [percent, Math.round(record.swap_total_mb), Math.round(record.mem_free_mb), Math.round((Date.now() - at) / 1000), new Date(at).toISOString().slice(11, 16), over];
+    console.log(fields.join(separator));
+  ' "$1" "$separator" "$2" 2> /dev/null
+}
+host_flag() {
+  folder=$(status_folder)
+  [ -n "$folder" ] || return 0
+  hosts=$(dirname "$folder")/hosts
+  [ -d "$hosts" ] || return 0
+  for file in "$hosts"/*; do
+    [ -f "$file" ] || continue
+    host=${file##*/}
+    if ! fields=$(read_host_file "$file" "${TEAM_SWAP_WARN:-75}") || [ -z "$fields" ]; then
+      printf 'HOST %s: its memory file is unreadable: %s\n' "$host" "$file"
+      continue
+    fi
+    saved_ifs=$IFS IFS=$separator
+    set -f
+    # shellcheck disable=SC2086 # split on the separator alone
+    set -- $fields
+    set +f
+    IFS=$saved_ifs
+    swap_percent=$1 swap_total=$2 memory_free=$3 age=$4 measured=$5 over=$6
+    if [ "$age" -gt 600 ]; then
+      printf 'HOST %s: no memory reading for %sm: is its probe running? %s\n' "$host" "$((age / 60))" "$file"
+    elif [ "$over" = 1 ]; then
+      printf 'HOST %s: swap %s%% of %s MB used, %s MB of memory free (%s UTC): when swap and memory run out, the kernel kills a process (14 Dec)\n' "$host" "$swap_percent" "$swap_total" "$memory_free" "$measured"
+    fi
+  done
 }
 
 # The last cron run, when it exited non-zero: "CRON <name> exit <n>, <d Mon hh:mm>: see <log>".
@@ -1315,6 +1368,37 @@ st_remote_status() {
   rm -f "$TEAM_REMOTE"
   unset TEAM_REMOTE
 }
+# status's HOST lines (task 347; CS-Q310 (a)): the hosts folder beside the
+# status folder, as warden's probe writes it.
+write_host_file() { # host swap-percent seconds-ago
+  printf '{"swap_percent":%s,"swap_total_mb":5120,"mem_free_mb":310,"at":"%s"}\n' "$2" "$(iso_ago "$3")" > "$st_dir/team/hosts/$1"
+}
+st_host_flag() {
+  TEAM_STATUS_DIR=$st_dir/team/status
+  export TEAM_STATUS_DIR
+  mkdir -p "$TEAM_STATUS_DIR"
+  check "status prints no HOST line without a hosts folder" status_omits "HOST"
+  mkdir -p "$st_dir/team/hosts"
+  write_host_file high1 82 30
+  write_host_file low1 40 30
+  write_host_file old1 20 900
+  printf '{"swap_percent":"many","at":"%s"}\n' "$(iso_ago 30)" > "$st_dir/team/hosts/broken1"
+  write_host_file .high2.123 99 30
+  write_host_file decimal1 74.6 30
+  check "status prints a HOST line for a host whose swap use is past the limit, with its numbers" status_shows "HOST high1: " "swap 82% of 5120 MB used, 310 MB of memory free ("
+  check "... and none for a host under it" status_omits "HOST low1:"
+  check "... nor for one just under it, its decimal not rounded up (74.6 against 75)" status_omits "HOST decimal1:"
+  check "status says when a host's memory file is over 10 minutes old" status_shows "HOST old1: " "no memory reading for 15m: is its probe running?"
+  check "status says when a host's memory file is unreadable, naming it" status_shows "HOST broken1: " "its memory file is unreadable: $st_dir/team/hosts/broken1"
+  check "status skips the probe's temporary file" status_omits "HOST .high2.123:"
+  TEAM_SWAP_WARN=40
+  export TEAM_SWAP_WARN
+  check "TEAM_SWAP_WARN sets the limit, a host at it included" status_shows "HOST low1: " "swap 40% of 5120 MB used"
+  TEAM_SWAP_WARN=74.5
+  check "... a decimal limit too, the percentage shown with its decimal" status_shows "HOST decimal1: " "swap 74.6% of 5120 MB used"
+  unset TEAM_SWAP_WARN TEAM_STATUS_DIR
+  rm -rf "$st_dir/team"
+}
 st_refresh() {
   cat > "$t/box-pi" <<'BOX'
 #!/usr/bin/env bash
@@ -1825,6 +1909,7 @@ STUB
   st_doctor
   st_remote
   st_remote_status
+  st_host_flag
 
   if [ "$st_fails" -eq 0 ]; then echo "selftest passed"; else echo "selftest: $st_fails failed"; return 1; fi
 }
@@ -2018,6 +2103,7 @@ status)
   done
   cron_flag
   wiki_flag
+  host_flag
   true
   ;;
 refresh)
