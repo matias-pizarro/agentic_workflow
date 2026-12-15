@@ -2,6 +2,19 @@
 
 Every release of this repo, newest first, in the [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) format. Versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as `README.md` defines it for this repo: a major release asks a project to act, and its entries say how.
 
+## [2.43.0] - 2026-12-15
+
+### Added
+
+- `team.sh status` prints a `HOST` line per remote host, from the memory file a probe on that host writes to `<the status folder's parent>/hosts/<host>` (task 347; CS-Q310, the operator, 14 Dec):
+    - **the file:** one flat JSON object, `swap_percent`, `swap_total_mb`, `mem_free_mb` and `at`, written through a temporary `.<host>.<pid>` that `status` skips;
+    - **swap high:** swap use at `TEAM_SWAP_WARN` percent (75; a decimal taken) or more, with its numbers;
+    - **an old or unreadable file:** over 10 minutes old, or not readable as that object;
+    - **otherwise:** nothing, nor without the folder.
+- **Act:**
+    - the lead: install, at the commit the operator named;
+    - each sandbox session: install there. No seat reloads: no extension changed.
+
 ## [2.42.0] - 2026-12-15
 
 ### Added
