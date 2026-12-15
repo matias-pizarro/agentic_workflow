@@ -1369,7 +1369,7 @@ st_remote_status() {
 }
 # status's HOST lines (task 347; CS-Q310 (a)): the hosts folder beside the
 # status folder, as warden's probe writes it.
-host_file() { # host swap-percent seconds-ago
+write_host_file() { # host swap-percent seconds-ago
   printf '{"swap_percent":%s,"swap_total_mb":5120,"mem_free_mb":310,"at":"%s"}\n' "$2" "$(iso_ago "$3")" > "$st_dir/team/hosts/$1"
 }
 st_host_flag() {
@@ -1378,19 +1378,23 @@ st_host_flag() {
   mkdir -p "$TEAM_STATUS_DIR"
   check "status prints no HOST line without a hosts folder" status_omits "HOST"
   mkdir -p "$st_dir/team/hosts"
-  host_file high1 82 30
-  host_file low1 40 30
-  host_file old1 20 900
+  write_host_file high1 82 30
+  write_host_file low1 40 30
+  write_host_file old1 20 900
   printf '{"swap_percent":"many","at":"%s"}\n' "$(iso_ago 30)" > "$st_dir/team/hosts/broken1"
-  host_file .high2.123 99 30
+  write_host_file .high2.123 99 30
+  write_host_file decimal1 74.6 30
   check "status prints a HOST line for a host whose swap use is past the limit, with its numbers" status_shows "HOST high1: " "swap 82% of 5120 MB used, 310 MB of memory free ("
   check "... and none for a host under it" status_omits "HOST low1:"
+  check "... nor for one just under it, its decimal not rounded up (74.6 against 75)" status_omits "HOST decimal1:"
   check "status says when a host's memory file is over 10 minutes old" status_shows "HOST old1: " "no memory reading for 15m: is its probe running?"
   check "status says when a host's memory file is unreadable, naming it" status_shows "HOST broken1: " "its memory file is unreadable: $st_dir/team/hosts/broken1"
   check "status skips the probe's temporary file" status_omits "HOST .high2.123:"
   TEAM_SWAP_WARN=40
   export TEAM_SWAP_WARN
   check "TEAM_SWAP_WARN sets the limit, a host at it included" status_shows "HOST low1: " "swap 40% of 5120 MB used"
+  TEAM_SWAP_WARN=74.5
+  check "... a decimal limit too, the percentage shown with its decimal" status_shows "HOST decimal1: " "swap 74.6% of 5120 MB used"
   unset TEAM_SWAP_WARN TEAM_STATUS_DIR
   rm -rf "$st_dir/team"
 }
