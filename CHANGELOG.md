@@ -2,6 +2,19 @@
 
 Every release of this repo, newest first, in the [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) format. Versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as `README.md` defines it for this repo: a major release asks a project to act, and its entries say how.
 
+## [2.42.0] - 2026-12-15
+
+### Added
+
+- `team.sh status` and `team.sh waiting` read each remote seat's status file, as the board does, so a seat whose pi is gone shows on the lead's next turn (task 346; CS-Q309, the operator, 14 Dec):
+    - **`status`:** a file over 10 minutes old is marked `STALE` with its age; a missing or unreadable file, and an unreadable `tools/remote`, are marked too;
+    - **`waiting`:** a remote seat waiting on the operator gets its row; a stale, missing or unreadable file always gets one;
+    - **the folder:** `TEAM_STATUS_DIR`, else `board.conf`'s line, as the board reads it;
+    - **the reader:** a status file is read with node's JSON parser.
+- **Act:**
+    - the lead: install, at the commit the operator named;
+    - each sandbox session: install there. No seat reloads: no extension changed.
+
 ## [2.41.0] - 2026-12-15
 
 ### Added
