@@ -1415,8 +1415,8 @@ st_host_flag() {
   unset TEAM_SWAP_WARN
   # A planted name (task 365; heimdall, 15 Dec 22:06): escape codes in it.
   write_host_file "$(printf 'evil\033[2Jx')" 99 30
-  check "status names no host whose file name is not a host name, and prints no escape byte" status_shows "HOST ?: " "a file whose name is not a host name, in $st_dir/team/hosts"
-  check "... and no escape byte at all" status_printable
+  write_host_file "$(printf 'bad\2332m')" 99 30
+  check "status names no host whose file name is not a host name (an ESC, a raw CSI byte), printing neither" prints_cleanly "HOST ?: a file whose name is not a host name, in $st_dir/team/hosts" status
   unset TEAM_STATUS_DIR
   rm -rf "$st_dir/team"
 }
@@ -1424,14 +1424,30 @@ st_host_flag() {
 # first line holding an escape code, queued and failed.
 st_status_printable() {
   mkdir -p "$spool/nobody/q" "$spool/nobody/failed"
-  printf 'selftest \033[2Jqueued\n' > "$spool/nobody/q/000000001"
-  printf 'selftest \033[2Jfailed\n' > "$spool/nobody/failed/000000001"
-  check "status prints a queued and a failed message without their escape bytes" status_printable
-  check "... and the queue command too" queue_printable
+  printf 'selftest \033[2Jqueued \302\233 end\n' > "$spool/nobody/q/000000001"
+  printf 'selftest \033[2Jfailed \302\233 end\n' > "$spool/nobody/failed/000000001"
+  check "status prints a queued message without control bytes (ESC, C1 CSI), its text kept" prints_cleanly "QUEUED nobody" status
+  check "... and a failed one" prints_cleanly "FAILED nobody/failed/000000001: selftest  [2Jfailed   end" status
+  check "... and the queue command too" prints_cleanly "nobody/q/000000001: selftest  [2Jqueued   end" queue
   rm -rf "$spool/nobody"
+  # A seat's own STATUS line and ask, from its window's options.
+  tmux new-window -d -t st: -n esc1 "sleep 3600"
+  tmux set -w -t st:esc1 @status-line "$(printf 'STATUS seat=esc1 state=waiting-for-PM open=1 worst=low ask="a\033[2Jb"')"
+  tmux set -w -t st:esc1 @status-open 1
+  tmux set -w -t st:esc1 @worst low
+  tmux set -w -t st:esc1 @state waiting-for-PM
+  tmux set -w -t st:esc1 @ask "$(printf 'a\033[2Jb')"
+  check "status prints a seat's STATUS line without control bytes" prints_cleanly 'ask="a [2Jb"' status
+  check "waiting prints a seat's ask without control bytes" prints_cleanly "| esc1 | 1 open, worst low: a [2Jb |" waiting
+  tmux kill-window -t st:esc1
 }
-status_printable() { ! sh "$self" status 2> /dev/null | grep -q "$(printf '\033')"; }
-queue_printable() { out=$(sh "$self" queue 2> /dev/null) && ! printf '%s\n' "$out" | grep -q "$(printf '\033')"; }
+# The command succeeds, prints the text, and no ESC (1b) or CSI (9b) byte.
+prints_cleanly() { # text command...
+  want=$1; shift
+  out=$(sh "$self" "$@" 2> /dev/null) || return 1
+  printf '%s\n' "$out" | grep -qF -- "$want" || return 1
+  ! printf '%s' "$out" | od -An -tx1 | grep -qE '(^| )(1b|9b)( |$)'
+}
 st_refresh() {
   cat > "$t/box-pi" <<'BOX'
 #!/usr/bin/env bash
