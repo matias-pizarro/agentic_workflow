@@ -209,7 +209,7 @@ The lead starts seats and passes messages with `<root>/agentic_workflow/tools/te
 - `doctor` after a host reboot;
 - `waiting` for the rows of the lead's "Waiting for you" table.
 
-**`doctor`** checks the host settings and mounts the agents depend on, and that the jail cannot reach what it must not (production, outside a deploy), listed one per line in `tools/expect` beside the script (its format is in `team.sh`'s header), and prints one block of fixes for you to run on the host.
+**`doctor`** checks the host settings and mounts the agents depend on, that the jail cannot reach what it must not (production, outside a deploy), and that the wiki's lint is current: the last one recent enough (`fresh`), and the lead's log not grown past a number of lines since it (`grown`). Each check, with its limit, is a line in `tools/expect` beside the script (its format is in `team.sh`'s header). It prints one block of fixes for you to run on the host.
 
 **Messages** wait until the receiving pane's input box is empty, so a report never lands in your half-typed sentence. Every agent turn ends with a `STATUS` line, so the lead knows who needs what without polling; `waiting-for-PM` means waiting for you.
 

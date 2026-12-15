@@ -117,6 +117,7 @@ Its pane side, `tools/extensions/open-questions.ts` (installed by the same step)
     - a turn without that line leaves the colour as it is, and the tab turns green once you type in the pane (not a `Lead:` message or a `/command`), until the seat's next STATUS line.
 - **Question IDs:** at the end of each turn, it registers each new `❓ <ID>` of the reply to the seat in the question-ID registry `team.sh` names (the tmux option `@team-qids`), and warns in the pane of an ID another seat holds.
 - **A wait without a question:** a turn whose STATUS line says `state=waiting-for-PM` with `open=0` gets a warning in the pane: whatever a seat waits on you for is an open question (rule 4).
+- **A path not from `/`:** a reply asking a `❓` question gets a notice in the pane naming each path in it not given in full (rules.md, Team mechanics, "Full paths"). `team.sh report` warns the same way on stderr, and still sends the report.
 - **Reloading:** it gives the seat a `reload_runtime` tool, so a seat reloads itself when the lead or the operator says so.
 
 ### The tab's marks
