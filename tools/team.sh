@@ -45,7 +45,8 @@
 #   team.sh revive <name>|--all              after a tmux restart, reopen recorded agents in their sessions;
 #                                            --all also reopens the team board in window 0, the phone bot's pane below it (board.mjs open)
 #   team.sh queue                            undelivered and failed messages
-#   team.sh selftest                         test delivery, go, spawn and revive on tmux -L teamtest
+#   team.sh selftest                         test delivery, go, spawn and revive on tmux -L teamtest-<pid>, a
+#                                            server of its own per run (task 355)
 #   team.sh doctor                           check the host dependencies in tools/expect; print one fix block
 # Every agent ends each turn with: STATUS seat=<name> state=<state>
 # [for=<PM|lead|seat-name>] open=<n> [worst=<high|medium|low>] [ask="<one
@@ -1121,7 +1122,9 @@ doctor() {
   return 1
 }
 
-# selftest: the team-fix test, on a separate tmux server (-L teamtest) with a
+# selftest: the team-fix test, on a separate tmux server (-L teamtest-<pid>,
+# one per run, so a run started as the last one's server exits doesn't meet
+# it: task 355) with a
 # spool, registry and pi session directory of its own. Real pi panes (no tools,
 # no session) check the input-box detection; the test submits four one-line
 # prompts to the model. spawn and revive run a stub in place of pi.
@@ -1700,8 +1703,8 @@ st_doctor_grown() {
 
 selftest() {
   [ -z "${TEAM_TMUX:-}" ] || die "selftest: TEAM_TMUX is set"
-  TEAM_TMUX=teamtest
-  ! tmux has-session 2> /dev/null || die "selftest: a tmux -L teamtest server is running (tmux -L teamtest kill-server)"
+  TEAM_TMUX=teamtest-$$
+  ! tmux has-session 2> /dev/null || die "selftest: a tmux -L $TEAM_TMUX server is running (tmux -L $TEAM_TMUX kill-server)"
   st_dir=$(mktemp -d "${TMPDIR:-/tmp}/teamtest.XXXXXX")
   st_fails=0
   TEAM_SPOOL=$st_dir/spool TEAM_AGENTS=$st_dir/agents TEAM_POLL=1
