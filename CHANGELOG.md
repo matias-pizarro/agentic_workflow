@@ -2,6 +2,18 @@
 
 Every release of this repo, newest first, in the [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) format. Versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as `README.md` defines it for this repo: a major release asks a project to act, and its entries say how.
 
+## [2.45.0] - 2026-12-16
+
+### Changed
+
+- `docs/writing.md`, the block every seat's system prompt carries, gains item 11 in the operator's words (task 372; CS-Q328, the operator, 16 Dec):
+    - **item 11:** "Clarity and readability over conciseness: whole sentences with verbs, several where one would crowd. Express structure, use lists."
+    - **messages:** the line no longer says a message "stays short"; one longer than a screen is still written as a page.
+- **Act:**
+    - the lead: install, at the commit the operator named, which rewrites the block in `~/.pi/agent/AGENTS.md`;
+    - each sandbox session: install there;
+    - every seat: reload, so its system prompt carries item 11.
+
 ## [2.44.0] - 2026-12-16
 
 ### Fixed
