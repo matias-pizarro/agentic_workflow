@@ -385,10 +385,14 @@ outbox() { # target text where [sender]
   [ -n "${4:-}" ] || [ "${TEAM_ROLE:-}" = lead ] || from=$(reporter "$2")
   [ -n "$from" ] || die "no sender: run from a seat's window, or start the text with \"<name>: \""
   d=$spool/$1
-  mkdir -p "$d/out" "$d/failed"
-  tmp=$d/new.$$
-  printf 'from=%s\n%s' "$from" "$2" > "$tmp"
-  mv "$tmp" "$d/out/$(date +%s).$$"
+  # Each step checked: under an `if`, set -e stops nothing (task 373). The
+  # name holds a counter, so two messages of one run to one target, in the
+  # same second, never share a file.
+  outbox_count=$((${outbox_count:-0} + 1))
+  mkdir -p "$d/out" "$d/failed" || return 1
+  tmp=$d/new.$$.$outbox_count
+  printf 'from=%s\n%s' "$from" "$2" > "$tmp" || { rm -f "$tmp"; return 1; }
+  mv "$tmp" "$d/out/$(date +%s).$$.$outbox_count" || { rm -f "$tmp"; return 1; }
   log "out for $1@$3 from $from"
   say "queued for $1 via the Zulip bridge ($3)"
 }
@@ -2264,12 +2268,17 @@ refresh)
       [ -f "$agents" ] || [ -f "$remote" ] || die "refresh: no seat is recorded ($agents is absent)"
       all=''
       [ ! -f "$agents" ] || all=$(cut -f1 "$agents") || die "refresh: cannot read $agents"
-      # The seats on another host too (task 373): tools/remote's, but the lead.
+      # The seats on another host too (task 373): tools/remote's, but the lead
+      # and a seat with a window here, which all leaves out as the board does.
       remote_all=''
       if [ -e "$remote" ]; then
         [ -r "$remote" ] || die "refresh: cannot read $remote; nothing started"
-        remote_all=$(awk -F '\t' '$1 != "" && $1 !~ /^#/ && $1 != "lead" { print $1 }' "$remote") ||
+        listed=$(awk -F '\t' '$1 != "" && $1 !~ /^#/ && $1 != "lead" { print $1 }' "$remote") ||
           die "refresh: cannot read $remote; nothing started"
+        for listed_seat in $listed; do
+          p=$(seat_pane "$listed_seat") || die "refresh: cannot read tmux's panes; nothing started"
+          [ -n "$p" ] || remote_all="$remote_all $listed_seat"
+        done
       fi
       [ -n "$all$remote_all" ] || die "refresh: no seat is recorded in $agents"
       seats="$seats $all $remote_all"
@@ -2339,20 +2348,7 @@ refresh)
     far=$kept
     [ -n "$seats$far" ] || exit 0
   fi
-  # A remote seat: its own host's bridge refreshes it, on its lifecycle verb
-  # "refresh <seat>" posted to topic bridge@<where> by the lead's bot (task
-  # 373); the refreshed seat's report comes back to the lead from there.
-  for seat_where in $far; do
-    s=${seat_where%@*} w=${seat_where#*@}
-    if outbox "to-bridge@$w" "refresh $s" "$w" lead > /dev/null; then
-      ledger_add refresh-requested "$s" "" "" "the user, \"$words\", $src; asked of $w's bridge"
-      say "refresh of $s asked of $w's bridge (topic bridge@$w); the lead gets a report from there when it ends"
-    else
-      say_err "refresh of $s not asked: its message to $w's bridge could not be queued"
-      rc_far=1
-    fi
-  done
-  [ -n "$seats" ] || { [ -z "$ledger_err" ] || echo "$ledger_err" >&2; exit "${rc_far:-0}"; }
+  [ -n "$seats$far" ] || exit 0
   taken=''
   for s in $seats; do
     if msg=$(refresh_lock "$s"); then taken="$taken $s"; else
@@ -2360,6 +2356,22 @@ refresh)
       die "refresh: $msg; nothing started"
     fi
   done
+  # A remote seat: its own host's bridge refreshes it, on its lifecycle verb
+  # "refresh <seat>" posted to topic bridge@<where> by the lead's bot (task
+  # 373). Asked only once every local lock is held, so a refused run asks
+  # nothing. The refreshed seat's report comes from there, once that bridge
+  # runs it.
+  for seat_where in $far; do
+    s=${seat_where%@*} w=${seat_where#*@}
+    if outbox "to-bridge@$w" "refresh $s" "$w" lead > /dev/null 2>&1; then
+      ledger_add refresh-requested "$s" "" "" "the user, \"$words\", $src; asked of $w's bridge"
+      say "refresh of $s queued for $w's bridge (topic bridge@$w); a report comes once that bridge runs it"
+    else
+      say_err "refresh of $s not asked: its message to $w's bridge could not be queued in $spool/to-bridge@$w"
+      rc_far=1
+    fi
+  done
+  [ -n "$seats" ] || { [ -z "$ledger_err" ] || echo "$ledger_err" >&2; exit "${rc_far:-0}"; }
   rc=0
   for s in $seats; do
     ss=$(session_of "$s" "$(seat_pane "$s" || true)")
