@@ -1622,12 +1622,12 @@ BOX
   printf '{"state":"idle","open":0,"ctx":"99.5","at":"%s"}\n' "$(iso_ago 60)" > "$TEAM_STATUS_DIR/far1"
   printf '{"state":"idle","open":0,"ctx":"10.0","at":"%s"}\n' "$(iso_ago 60)" > "$TEAM_STATUS_DIR/far2"
   printf '{"state":"idle","open":0,"ctx":"99.9","at":"%s"}\n' "$(iso_ago 900)" > "$TEAM_STATUS_DIR/far3"
-  out=$(sh "$self" refresh far2 "/refresh far2 remote" "$src" 2>&1)
+  out=$(sh "$self" refresh far2 "/refresh far2 remote" "$src" 2>&1) || true
   check "refresh of a seat on another host asks its bridge, saying so" eval 'printf "%s\n" "$out" | grep -qxF "refresh of far2 asked of bt-far'\''s bridge (topic bridge@bt-far); the lead gets a report from there when it ends"'
   check "... with refresh <seat> in the outbox for topic bridge@<where>, from the lead" outbox_holds to-bridge@bt-far "from=lead" "refresh far2"
   check "... and logs the request with the user's words" ledgered refresh-requested far2 "/refresh far2 remote"
   rm -rf "$spool/to-bridge@bt-far"
-  out=$(sh "$self" refresh all --min 99 "/refresh all --min 99 remote" "$src" 2>&1)
+  out=$(sh "$self" refresh all --min 99 "/refresh all --min 99 remote" "$src" 2>&1) || true
   check "all asks a remote seat at or above the threshold, from its status file's ctx" outbox_holds to-bridge@bt-far "from=lead" "refresh far1"
   check "... skips one below it, naming its percentage" eval 'printf "%s\n" "$out" | grep -qxF "refresh of far2 skipped: context 10.0% is below 99%"'
   check "... skips one whose status file is stale, saying so" eval 'printf "%s\n" "$out" | grep -qF "refresh of far3 skipped: context unknown (status file stale, 15m old)"'
