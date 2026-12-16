@@ -202,7 +202,7 @@ It also installs, for the main session only, `tools/extensions/ledger.ts` and `t
 
 `/refresh <seat> [<seat>…]`, `/refresh all` or `/refresh lead`, typed in the lead's pane, hands each seat to a new session in its own pane through a handoff (`team.sh refresh`).
 
-- **`--min <percent>`,** optional, skips, and lists, each seat whose context window (the `@ctx` open-questions.ts publishes) is below the percent or unknown.
+- **`--min <percent>`,** optional, skips, and lists, each seat whose context window (the `@ctx` open-questions.ts publishes) is below the percent or unknown. For example, `/refresh all --min 35` refreshes only the seats at 35% or above.
 - **Its steps,** for each seat:
     1. it waits while the seat is busy, its input box holds text or a message is queued for it;
     2. it asks the seat for a handoff following `tools/handoff.md`, or for `REFRESH-UNADVISABLE: <reason>`;
