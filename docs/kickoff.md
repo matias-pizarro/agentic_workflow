@@ -1,13 +1,14 @@
 # Kickoff: the first hour
 
-A checklist. `<root>` is defined at the top of [index.md](index.md); the why behind each step is there too.
+This page is a checklist. `<root>` is defined at the top of [index.md](index.md), and the why behind each step is there too.
 
-A team runs on your own host or in a sandbox session; each setup step shows both, side by side. Who does it:
+A team runs on your own host or in a sandbox session, and each setup step shows both, side by side. A mark on each step says who does it:
+
 - **⌨️ You type:** commands you run, or text you write, yourself.
 - **💬 You answer:** you read what the lead shows and reply.
 - **⚙️ Automated:** a script or an agent does it; you only watch, or check the result.
 
-The sandbox column is the sandbox project's tooling (`sandbox`, in its `docs/install-sandbox.md`), with a sandbox host already set up; another project's sandbox tooling may differ.
+The sandbox column uses the sandbox project's tooling (`sandbox`, in its `docs/install-sandbox.md`), with a sandbox host already set up. Another project's sandbox tooling may differ.
 
 ## Before the lead starts
 
@@ -18,7 +19,10 @@ Steps 0 to 7 are drawn in [kickoff-setup.svg](kickoff-setup.svg), each step with
 
 ![Kickoff steps 0 to 7, on your own host and in a sandbox session](kickoff-setup.svg)
 
-**The layout (step 4).** Every project gets the same layout and tools, filled with its own content: its own wiki and its own docs tooling, never shared with another project. `src`, `wiki` and `agentic_workflow` are three separate git repositories; `worktrees/` holds linked worktrees of `src`, one per branch, made by seats with `git worktree add`:
+**The layout (step 4).** Every project gets the same layout and tools, filled with its own content. It has its own wiki and its own docs tooling, never shared with another project.
+
+- **Three repositories:** `src`, `wiki` and `agentic_workflow` are three separate git repositories.
+- **`worktrees/`** holds linked worktrees of `src`, one per branch. Seats make them with `git worktree add`.
 
 ```
 <root>/
@@ -29,9 +33,12 @@ Steps 0 to 7 are drawn in [kickoff-setup.svg](kickoff-setup.svg), each step with
   html/              the pages named to the operator (rules.md, Team mechanics), outside every repo
 ```
 
-The team script runs from `<root>/agentic_workflow/tools/team.sh` and keeps its queue and agent list beside it, git-ignored. In a sandbox session, `<root>/agentic_workflow` and the start's install come at the sandbox tooling's release (`lib/agentic_workflow.sh` in the sandbox project), which moves when Methodology names a release for it and the host's setup reruns.
+The team script runs from `<root>/agentic_workflow/tools/team.sh`. It keeps its queue and agent list beside it, git-ignored.
+
+In a sandbox session, `<root>/agentic_workflow` and the start's install come at the sandbox tooling's release (`lib/agentic_workflow.sh` in the sandbox project). That release moves when Methodology names a release for it and the host's setup reruns.
 
 **The skills (step 3):**
+
 - **`show-me`** explains the current topic with diagrams, code-shape sketches and focused HTML pages; it runs only when you type `/skill:show-me`. Where it would `open` an HTML file, the agent names its full path instead (rules.md, Team mechanics).
 - **`grilling`** stays installed: `grill-with-docs` and `review-loop` load it.
 - **`pr`** shapes each seat's ready report (rules.md rule 9).
@@ -39,13 +46,15 @@ The team script runs from `<root>/agentic_workflow/tools/team.sh` and keeps its 
 - **`review-loop`** before v1.0.0 lacks the impact ratings, backlog, drift question and delete option.
 
 **The agent docs (step 5),** each short:
-- `AGENTS.md`, with this line, `<root>` written out as the real path: `Process rules: <root>/agentic_workflow/docs/rules.md, beside this repo's main checkout. Read them before any work item, review or question.`;
-- `docs/agents/issue-tracker.md`: where the project keeps its work items and how, each shaped as [rules.md](rules.md) rule 1 says: a tracker's board (Vikunja, for example), or files such as `.scratch/<feature>/issues/NN-<slug>.md`;
-- `.scratch/backlog.md`: an empty backlog;
-- `CODING_STANDARDS.md`: the judgement rules a reviewer enforces; anything mechanical goes in a hook instead;
-- an ADR for the threat model (every agent assumed compromised) and one for simplicity (no option, layer or generality without a concrete second case).
+
+- **`AGENTS.md`** holds this line, with `<root>` written out as the real path: `Process rules: <root>/agentic_workflow/docs/rules.md, beside this repo's main checkout. Read them before any work item, review or question.`
+- **`docs/agents/issue-tracker.md`** says where the project keeps its work items, and how, each shaped as [rules.md](rules.md) rule 1 says. That is a tracker's board (Vikunja, for example), or files such as `.scratch/<feature>/issues/NN-<slug>.md`.
+- **`.scratch/backlog.md`** starts as an empty backlog.
+- **`CODING_STANDARDS.md`** holds the judgement rules a reviewer enforces. Anything mechanical goes in a hook instead.
+- **Two ADRs:** one for the threat model, in which every agent is assumed compromised, and one for simplicity: no option, layer or generality without a concrete second case.
 
 **The guards (step 6):**
+
 - **The lead's commit guard** refuses any commit made with `TEAM_ROLE=lead`, then runs the hooks the `pre-commit` tool installed, kept as `pre-commit.generated`.
 - **The agents' guards:**
     - a Pi extension refusing tool calls known to go wrong (the README's "Guards" lists them);
@@ -76,11 +85,17 @@ The same on a host and in a sandbox session, in a tmux window in `<root>/wiki`.
 
 The same on a host and in a sandbox session, but for what rules.md's Team mechanics says of pages and the signal in a sandbox.
 
-10. ⚙️ **Check the wiki start.** The lead writes it; you read it: `goal.md` holds your goal with a date; `index.md` lists it.
+10. ⚙️ **Check the wiki start.** The lead writes it, and you read it. `goal.md` holds your goal with a date, and `index.md` lists it.
 
 11. 💬 **Answer the first sizing question.** It quotes your words, says what each tier would build and recommends the lowest. An option labelled `widens:` adds something you did not ask for. Pick consciously.
 
-12. 💬 **Name the seats.** Tell the lead the project's builder areas, a name for each (one lowercase, expressive word: GLOSSARY.md, "Seat name"), and which of them stay always on (rules.md rule 16). ⚙️ The lead spawns the coordinators, `architect`, `coach`, `librarian` and `heimdall`, and the always-on builders first; the other builders roll on when their area gets work.
+12. 💬 **Name the seats.** Tell the lead:
+
+    - the project's builder areas;
+    - a name for each, one lowercase, expressive word (GLOSSARY.md, "Seat name");
+    - which of them stay always on (rules.md rule 16).
+
+    ⚙️ The lead spawns the coordinators first, `architect`, `coach`, `librarian` and `heimdall`, with the always-on builders. The other builders roll on when their area gets work.
 
 13. ⚙️ **Watch the first seat spawn.** Its brief's first line is `Ceremony: <tier> (the operator, "<your words>", <date> hh:mm)`. This shows its `STATUS` line:
     ```sh

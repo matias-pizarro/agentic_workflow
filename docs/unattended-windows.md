@@ -1,6 +1,10 @@
 # Unattended windows
 
-How the lead runs work while the operator is away: a night, or a day out. [rules.md](rules.md) rule 15 says what binds every agent during one; this page is the lead's procedure around it. Only the operator opens, starts, aborts or ends a window, with four commands typed in the lead's pane. Without them there is no window, and every agent works under the attended rules, waiting for the operator's answers as usual.
+This page says how the lead runs work while the operator is away, for a night or a day out.
+
+- **What binds every agent** during a window is [rules.md](rules.md) rule 15. This page is the lead's procedure around it.
+- **Only the operator** opens, starts, aborts or ends a window, with four commands typed in the lead's pane.
+- **Without them** there is no window. Every agent then works under the attended rules, and waits for the operator's answers as usual.
 
 ## The commands
 
@@ -41,7 +45,11 @@ At the start, every need still unmet is recorded in the ledger's terms as not gr
 
 ### The terms
 
-The lead turns the intent and the readiness list into terms with a short grill, its questions in rule 4's and rule 6's form, under its own question prefix. It is free to propose whatever the intent suggests; rule 10 still holds: each `➡️` is the smallest option that meets the operator's words, and anything beyond them is labelled `widens:`. The grill settles at least:
+The lead turns the intent and the readiness list into terms with a short grill. Its questions take rule 4's and rule 6's form, under the lead's own question prefix.
+
+The lead is free to propose whatever the intent suggests, and rule 10 still holds. Each `➡️` is the smallest option that meets the operator's words, and anything beyond them is labelled `widens:`.
+
+The grill settles at least:
 
 - **The expected end.** A guide for planning; only `/end-unattended-window` ends the window.
 - **Where.** The projects, accounts and components the window may touch, and the seats taking part.
@@ -92,14 +100,18 @@ A later state is added as a dated note on the line; the old one stays (rule 11).
 
 ## During the window
 
-- The lead writes each reported ledger line, and otherwise waits for reports: nobody polls.
-- On a 🔴 report (a change's own undo run after a check failing on something the window did not create for that seat alone), the lead tells every seat working on that component to hold, and marks the line. A failing check on a seat's own throwaway host is no 🔴: the seat keeps trying there, within the grill's caps (rule 15).
-- A seat that has nothing left, its queue included, says so in its report and stops.
+- **The ledger:** the lead writes each reported ledger line, and otherwise waits for reports. Nobody polls.
+- **A 🔴 report** says a seat ran a change's own undo after a check failed on something the window did not create for that seat alone. On one, the lead tells every seat working on that component to hold, and marks the line.
+- **A failing check on a seat's own throwaway host** is no 🔴. The seat keeps trying there, within the grill's caps (rule 15).
+- **A seat with nothing left,** its queue included, says so in its report and stops.
 
 ## End: `/end-unattended-window`
 
 1. **Stop and hold.** The lead tells every taking-part seat that the window has ended. Each finishes or safely stops its current step, starts nothing new, and reports what is live. No agent rewinds anything on its own.
-2. **Sweep the temporary credentials.** Every temporary credential still on the ledger without a read showing it retired is retired now, with its written undo: by its seat if the seat is up, else by the lead. Each retirement gets its read on the ledger; one that fails, or whose read still shows it live, heads the morning report as 🔴.
+2. **Sweep the temporary credentials.** Every temporary credential still on the ledger without a read showing it retired is retired now, with its written undo.
+    - **Who:** its seat, if the seat is up, else the lead.
+    - **The read:** each retirement gets its read on the ledger.
+    - **A failure:** a retirement that fails, or whose read still shows the credential live, heads the morning report as 🔴.
 3. **The morning report**, printed in the lead's pane once the seats have reported, in this order, pointing at panes and the ledger rather than pasting them, its first screen readable in about two minutes:
     1. **🔴 Incidents**, each in rule 6's issue form, with what was undone and what is held; a temporary credential the sweep could not retire comes first.
     2. **Floor stops**: work that reached the floor and waits for the operator.

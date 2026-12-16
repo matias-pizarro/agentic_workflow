@@ -64,7 +64,7 @@ It turns pi-subagents' session sharing off: `"session-sharing"` added to `disabl
 | `/abort-unattended-window` | drops that grill before the start |
 | `/start-unattended-window` | starts the window |
 | `/end-unattended-window` | ends the window |
-| `/refresh <seat>…`, `all`, `lead`, then optionally `--min <percent>` | hands seats to new sessions in their panes through a handoff, in the lead's pane; with `--min` (`/refresh all --min 35`), only seats whose context window is at or above the percent, the others listed as skipped |
+| `/refresh <seat>…`, `all`, `lead`, then optionally `--min <percent>` | hands seats to new sessions in their panes, through a handoff, from the lead's pane; `--min` is in [`/refresh`](#refresh) below |
 | `/beep-from all\|<seat>`, `/mute all\|<seat>` | turns the audible signal on or off, for the whole team or one seat; muted by default |
 | `/reload-runtime` | the same as pi's `/reload`; there for the `reload_runtime` tool |
 
@@ -112,9 +112,10 @@ Its pane side, `tools/extensions/open-questions.ts` (installed by the same step)
 
 - **Colours** each question's criticality line (🔴 high, 🟠 medium, 🟡 low).
 - **Answer rows:** then fills the empty input box with one row per question, `<marker> <criticality> · <ID>: Yes`, to edit and send. Messages from `team.sh` wait while the box holds those rows.
-- **The tab:** colours the seat's tmux window tab from the STATUS line that ends each turn (`docs/rules.md`, Team mechanics):
-    - green at `open=0`; red, orange or yellow by `worst=` when questions are open;
-    - a turn without that line leaves the colour as it is, and the tab turns green once you type in the pane (not a `Lead:` message or a `/command`), until the seat's next STATUS line.
+- **The tab:** it colours the seat's tmux window tab from the STATUS line that ends each turn (`docs/rules.md`, Team mechanics).
+    - The tab is green at `open=0`. When questions are open, it is red, orange or yellow by `worst=`.
+    - A turn without that line leaves the colour as it is.
+    - The tab turns green once you type in the pane, until the seat's next STATUS line. A `Lead:` message or a `/command` doesn't count as typing.
 - **Question IDs:** at the end of each turn, it registers each new `❓ <ID>` of the reply to the seat in the question-ID registry `team.sh` names (the tmux option `@team-qids`), and warns in the pane of an ID another seat holds.
 - **A wait without a question:** a turn whose STATUS line says `state=waiting-for-PM` with `open=0` gets a warning in the pane: whatever a seat waits on you for is an open question (rule 4).
 - **A path not from `/`:** a reply asking a `❓` question gets a notice in the pane naming each path in it not given in full (rules.md, Team mechanics, "Full paths"). `team.sh report` warns the same way on stderr, and still sends the report.
@@ -169,10 +170,10 @@ It also installs, for the main session only, `tools/extensions/beep.ts`: an audi
     - Everything starts muted, and a tmux server restart mutes everything again.
     - `all` clears every seat's own setting.
 - **Seats on another host:** a seat that `tools/remote` lists, without a window here, is switched by the global option `@beep-<seat>`. The board plays its signal (below).
-- **A failed turn:** a turn that ends aborted or in error marks the seat blocked, until its next STATUS line (RT4-Q3):
-    - its window's `@state` becomes `blocked`;
-    - its `@ask` says "turn failed: <error>; re-send your message";
-    - its tab and its board row turn red, and the signal plays unless the seat is muted.
+- **A failed turn:** a turn that ends aborted or in error marks the seat blocked, until its next STATUS line (RT4-Q3).
+    - Its window's `@state` becomes `blocked`.
+    - Its `@ask` says "turn failed: <error>; re-send your message".
+    - Its tab and its board row turn red, and the signal plays unless the seat is muted.
 
 ### Seats on another host, on the board
 
