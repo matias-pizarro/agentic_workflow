@@ -14,7 +14,7 @@ Text agents write for people shows its structure at a first glance, before anyon
 
 **Applies to:** every text you write for people to read: docs, briefs, findings, notes, wiki pages, handoffs, reports written to a file, questions in a pane, Vikunja task bodies and comments.
 
-**Messages:** a `team.sh` send or report, and so every Zulip message, follows this layout too, and stays short: anything longer than a screen is written as a page and named by its path.
+**Messages:** a `team.sh` send or report, and so every Zulip message, follows this layout too. Anything longer than a screen is written as a page and named by its path.
 
 **A prescribed format comes first:** where a template or a rule fixes a layout (the `/open-questions` template, rule 6's question blocks, STATUS lines, commit subjects), follow it.
 
@@ -30,6 +30,7 @@ Text agents write for people shows its structure at a first glance, before anyon
 8. **Code formatting for what is typed.** Names, paths and identifiers go in `code`. Each command to run goes in its own block, so it can be copied whole.
 9. **No walls.** No paragraph, bullet or table cell runs past about five lines on screen. Split it, or move the detail into a sub-list.
 10. **Changes as before and after.** A change you show the operator (a diff to read, a ready report's evidence, a review's subject) is a page: under each file's name, each changed passage as it read before and as it reads after. Make it with `<root>/agentic_workflow/tools/diff-page <repo> <base> <head> <title> <out.md> [<path>…]`, then `md-html`, and name the page. Patch text (`@@`, `+` and `-` lines) is for tools.
+11. **Clarity and readability over conciseness:** whole sentences with verbs, several where one would crowd. Express stucture, use lists.
 
 ## Names in code
 
