@@ -50,6 +50,7 @@ These are heimdall's conditions (D1, D2 and PM-Q25's five).
     - one `bot=` line per seat with a bot, on either host. A seat of this host names its key file, which has mode 0600 and a key of letters and digits only. A seat on another host carries `-`, so each host holds only its own seats' keys.
 
     The bridge refuses to start otherwise.
+
 2. **The seats elsewhere:** list them in `tools/remote`.
 3. **Start it** in a tmux window of its own:
 

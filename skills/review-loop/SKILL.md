@@ -98,6 +98,7 @@ A **turn** is one pass through the three phases, **submit**, **discuss** and **c
     Commit the review file alone: `docs: record codex <topic> review`.
 
     If a commit hook refuses it for a link, bring the link to the brief's citation format and to the citation rules in the project's `AGENTS.md`. Change only its target, plus the line number in its text when the target carried one the text lacks. Commit again.
+
 6. **Completion:** the review file exists, is committed, and has been read. Report its finding count and severities in one line.
 
 ## discuss
@@ -115,6 +116,7 @@ Every summary of a round follows these four rules, in this order: the summary pr
     3. continue.
 
     A stop answer writes a backlog entry and a response entry for each finding, then goes to close, which commits and ends the loop.
+
 3. **Impact, effort and Pareto.** Rate every finding's impact and effort (see Vocabulary). Then recommend:
     - fix, for the important ones;
     - fix now, for a finding of low impact and very low effort;
