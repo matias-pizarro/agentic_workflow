@@ -51,7 +51,7 @@ It also adds the `Read` deny rules of `tools/extensions/claude-read-deny.json` t
 
 It turns pi-subagents' session sharing off: `"session-sharing"` added to `disabledFeatures` in `~/.pi/agent/extensions/subagent/config.json` (or under `PI_CODING_AGENT_DIR`), the file's other keys kept. That disables pi-subagents' `share` option, its one path to a GitHub Gist.
 
-- **Older pi-subagents:** 0.88.0 refuses that name, so with a version before 0.90.0, or a pre-release, the install writes nothing and says so; run it again after the upgrade.
+- **Older pi-subagents:** 0.88.0 refuses that name. So with a version before 0.90.0, or a pre-release, the install writes nothing and says so. Run it again after the upgrade.
 - **Not covered:** a pi-subagents installed inside a project.
 
 [docs/commands.md](docs/commands.md) lists each, with where each command is typed and which file provides it. The commands:
@@ -73,14 +73,14 @@ It turns pi-subagents' session sharing off: `"session-sharing"` added to `disabl
 `tools/extensions/guards.ts` is one pi extension with one handler per guard:
 
 - **sibling-guard** refuses a `bash` call issued in the same assistant message as a `write` or `edit`.
-    - pi runs one message's tool calls at the same time, so the command could read the file half-written; it is told to run in the next message.
+    - pi runs one message's tool calls at the same time, so the command could read the file half-written. The guard tells it to run in the next message.
     - It also refuses a `bash` call beside another `bash` call when either runs a git step that changes state (commit, merge, push, checkout, add, ...) or `merge-ready`.
 - **time-stamp** starts each message typed in the pane, other than a `/command`, with its local time, `[17 Nov 12:59] `, so a quoted time is the stamp, never an estimate. Messages `team.sh` types are stamped with their delivery time.
 - **heredoc-guard** refuses a `bash` call holding a heredoc whose delimiter is not a plain name, or whose delimiter line appears more than once, since bash would end the heredoc early and run the rest of its body as shell.
 
 ### Installing it
 
-Install it for your user, after backing up pi's settings. Both steps are safe to rerun; on a rerun, `cp -n` keeps the first backup and exits 1:
+Install it for your user, after backing up pi's settings. Both steps are safe to rerun. On a rerun, `cp -n` keeps the first backup and exits 1:
 
 ```sh
 cp -n ~/.pi/agent/settings.json ~/.pi/agent/settings.json.bak-guards
@@ -91,7 +91,7 @@ node tools/extensions/install.mjs
 ```
 
 - **Where it goes:** it copies the extension into `~/.pi/agent/extensions/`, which every pi session loads at its start, and lists it in `settings.json`'s `subagents.defaultSubagentOnlyExtensions`, which foreground subagents load.
-- **Running sessions** pick it up at their next start or `/reload`; the install ends by listing the tmux panes running pi that need it.
+- **Running sessions** pick it up at their next start or `/reload`. The install ends by listing the tmux panes running pi that need it.
 - **The old guard:** it removes `heredoc-guard.ts` and its entry, installed separately before it became a handler here.
 - **Tests:** `node tests/guards/run.mjs` and `tests/guards/heredoc/run_tests`.
 
@@ -165,7 +165,7 @@ How they act:
 
 It also installs, for the main session only, `tools/extensions/beep.ts`: an audible signal (`beep` three times, from `/usr/bin/beep`) at the end of a seat's turn that asks you a new `❓` question or newly enters `waiting-for-PM`.
 
-- **Switching it:** `/beep-from all|<seat>` turns it on for the whole team or one seat (a tmux window's name) and `/mute all|<seat>` turns it off, typed in any pane; no turn starts.
+- **Switching it:** typed in any pane, `/beep-from all|<seat>` turns it on for the whole team or one seat (a tmux window's name), and `/mute all|<seat>` turns it off. Neither starts a turn.
 - **Where the switch lives:** in tmux options, the global option `@beep-all`, and `@beep` on a seat's window, which overrides it.
     - Everything starts muted, and a tmux server restart mutes everything again.
     - `all` clears every seat's own setting.
@@ -182,7 +182,7 @@ When `TEAM_STATUS_DIR` names the shared volume's status folder, `/shared/<projec
 - **In each seat's session:** `open-questions.ts` writes `<folder>/<seat>` at the end of each turn with a STATUS line: one JSON object of the line's fields, `@ctx` and the time.
     - **A heartbeat:** while pi runs, it writes the seat's last fields again every 5 minutes, taking them from the file already there when the session has none. A current file shows pi wrote it in the last 10 minutes, idle or not; a failed write is noticed in the seat's pane.
 - **On the board's host:** `board.mjs` (the variable in its environment or `board.conf`) shows each seat `tools/remote` lists as `<seat>@<where>`, from its file.
-    - A file older than 10 minutes shows as stale; an absent or unreadable one as `?`.
+    - A file older than 10 minutes shows as stale. An absent or unreadable one shows as `?`.
     - A remote seat newly `waiting-for-PM` plays the signal, unless it is muted.
 - **In `team.sh status` and `team.sh waiting`,** on the lead's turn, from the same files (the variable, else `board.conf`):
     - `status` shows each remote seat's state, and marks a file over 10 minutes old `STALE` with its age: its pi has written no heartbeat, so it is likely gone. It also marks a missing or unreadable file.
@@ -207,10 +207,10 @@ It also installs, for the main session only, `tools/extensions/ledger.ts` and `t
     1. it waits while the seat is busy, its input box holds text or a message is queued for it;
     2. it asks the seat for a handoff following `tools/handoff.md`, or for `REFRESH-UNADVISABLE: <reason>`;
     3. then it stops its pi and starts a new one in the same pane, named `<seat> <YYYY-MM-DD hh:mm>`, on a brief pointing at the handoff.
-- **Reports:** the lead's pane is free at once; each seat's refresh reports to the lead when it ends, and logs its steps in the ledger.
+- **Reports:** the lead's pane is free at once. Each seat's refresh reports to the lead when it ends, and logs its steps in the ledger.
 - **Files:** the handoff and the brief go to the wiki's `sources/cos-archive/`, uncommitted.
 - **Elsewhere:** typed in any other pane, `/refresh` is refused there.
-- **Its template:** `tools/prompts/refresh.md` makes pi's autocomplete list it; refresh.ts handles the line before the template expands.
+- **Its template:** `tools/prompts/refresh.md` makes pi's autocomplete list it. refresh.ts handles the line before the template expands.
 - **Tests:** `node tests/refresh/run.mjs` and `team.sh selftest`.
 
 ## Versions
@@ -233,7 +233,7 @@ One version covers the whole repo, as `vX.Y.Z` tags on `main`:
 git config core.hooksPath .githooks
 ```
 
-- **Their test,** `tests/check_empty_files`, makes real commits in a scratch repository; run it after changing `.githooks/` or `tools/check_empty_files`.
+- **Their test,** `tests/check_empty_files`, makes real commits in a scratch repository. Run it after changing `.githooks/` or `tools/check_empty_files`.
 - **Branches:** work starts on a feature branch from `integration` and returns to it with `git merge --no-ff` once its live checks pass. `main` moves only at a release.
 
 To cut a release:
@@ -251,4 +251,4 @@ To cut a release:
 
 4. Push `main`, `integration` and the tag once the owner says go.
 
-MIT licensed; see `LICENSE`.
+The repo is MIT licensed: see `LICENSE`.
