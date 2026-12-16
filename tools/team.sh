@@ -1618,12 +1618,15 @@ BOX
   TEAM_REMOTE=$st_dir/remote-far TEAM_STATUS_DIR=$st_dir/status-far
   export TEAM_REMOTE TEAM_STATUS_DIR
   mkdir -p "$TEAM_STATUS_DIR"
-  printf 'lead\tbt-far\nfar1\tbt-far\nfar2\tbt-far\nfar3\tbt-far\nfar4\tbt-far\r\n' > "$TEAM_REMOTE"
+  printf 'lead\tbt-far\nfar1\tbt-far\nfar2\tbt-far\nfar3\tbt-far\nfar4\tbt-far\r\nfar5\tbt-far\nhere2\tbt-far\n' > "$TEAM_REMOTE"
   printf '{"state":"idle","open":0,"ctx":"99.5","at":"%s"}\n' "$(iso_ago 60)" > "$TEAM_STATUS_DIR/far1"
+  cp "$TEAM_STATUS_DIR/far1" "$TEAM_STATUS_DIR/far5"
+  # here2: in tools/remote, with a window here but no record (review round 1).
+  tmux new-window -d -t st: -n here2 "sleep 3600"
   printf '{"state":"idle","open":0,"ctx":"10.0","at":"%s"}\n' "$(iso_ago 60)" > "$TEAM_STATUS_DIR/far2"
   printf '{"state":"idle","open":0,"ctx":"99.9","at":"%s"}\n' "$(iso_ago 900)" > "$TEAM_STATUS_DIR/far3"
   out=$(sh "$self" refresh far2 "/refresh far2 remote" "$src" 2>&1) || true
-  check "refresh of a seat on another host asks its bridge, saying so" eval 'printf "%s\n" "$out" | grep -qxF "refresh of far2 asked of bt-far'\''s bridge (topic bridge@bt-far); the lead gets a report from there when it ends"'
+  check "refresh of a seat on another host asks its bridge, saying so" eval 'printf "%s\n" "$out" | grep -qxF "refresh of far2 queued for bt-far'\''s bridge (topic bridge@bt-far); a report comes once that bridge runs it"'
   check "... with refresh <seat> in the outbox for topic bridge@<where>, from the lead" outbox_holds to-bridge@bt-far "from=lead" "refresh far2"
   check "... and logs the request with the user's words" ledgered refresh-requested far2 "/refresh far2 remote"
   rm -rf "$spool/to-bridge@bt-far"
@@ -1632,8 +1635,25 @@ BOX
   check "... skips one below it, naming its percentage" eval 'printf "%s\n" "$out" | grep -qxF "refresh of far2 skipped: context 10.0% is below 99%"'
   check "... skips one whose status file is stale, saying so" eval 'printf "%s\n" "$out" | grep -qF "refresh of far3 skipped: context unknown (status file stale, 15m old)"'
   check "... and one with no status file, its tools/remote line ending in CRLF" eval 'printf "%s\n" "$out" | grep -qF "refresh of far4 skipped: context unknown (no status file)"'
-  check "... asks nothing for the skipped ones, nor for the lead" eval '[ "$(cat "$spool/to-bridge@bt-far"/out/* | grep -c "^refresh ")" = 1 ]'
+  check "... and a second seat of the same host too, in a file of its own" outbox_holds to-bridge@bt-far "from=lead" "refresh far5"
+  check "... asks nothing for the skipped ones, nor for the lead" eval '[ "$(cat "$spool/to-bridge@bt-far"/out/* | grep -c "^refresh ")" = 2 ]'
   check "... and skips the local seats below it as before" eval 'printf "%s\n" "$out" | grep -qxF "refresh of b2 skipped: context 35.0% is below 99%"'
+  check "... and leaves out a remote seat with an unrecorded window here, without stopping" eval 'printf "%s\n" "$out" | grep -qF "refresh of far1 queued" && ! printf "%s\n" "$out" | grep -q here2'
+  rm -rf "$spool/to-bridge@bt-far"
+  # A local seat's lock held: nothing starts, the remote ask included.
+  mkdir -p "$spool/refresh/b2.lock" && echo 00:00 > "$spool/refresh/b2.lock/since"
+  out=$(sh "$self" refresh b2 far2 "/refresh b2 far2 locked" "$src" 2>&1) || true
+  check "refresh stopped by a local seat's lock asks no remote bridge" eval '! ls "$spool/to-bridge@bt-far"/out/* > /dev/null 2>&1'
+  rm -rf "$spool/refresh/b2.lock"
+  # The outbox can't be written: the ask fails, loudly, and is not logged.
+  mkdir -p "$spool/to-bridge@bt-far/out" && chmod 555 "$spool/to-bridge@bt-far/out"
+  if [ "$(id -u)" != 0 ]; then
+    out=$(sh "$self" refresh far2 "/refresh far2 unwritable" "$src" 2>&1) && status=0 || status=$?
+    check "an outbox that can't be written fails the ask, exiting non-zero" eval '[ "$status" != 0 ] && printf "%s\n" "$out" | grep -qF "refresh of far2 not asked"'
+    check "... and logs no request" eval '! ledgered refresh-requested far2 "/refresh far2 unwritable"'
+  fi
+  chmod 755 "$spool/to-bridge@bt-far/out"
+  tmux kill-window -t st:here2
   rm -rf "$spool/to-bridge@bt-far" "$TEAM_STATUS_DIR" "$TEAM_REMOTE"
   unset TEAM_STATUS_DIR
   TEAM_REMOTE=$st_dir/remote-none
