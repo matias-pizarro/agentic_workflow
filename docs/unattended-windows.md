@@ -57,7 +57,7 @@ The grill settles at least:
 - **Spend.** The cap the window's run-rate stays under.
 - **Outward steps** beyond the standing gos: pushes, releases, publication (rule 13).
 - **Merges on assumptions.** None by default; the grill may name a branch that may merge resting on unconfirmed assumptions.
-- **The queue.** Per seat, where its next independent item comes from when its work is blocked (e.g. the board's Ready column, a named list).
+- **The queue.** By default, a blocked seat takes its next item from its own Ready column, as at any time ([rules.md](rules.md), Team mechanics, "An idle seat takes its next work from Ready"). The grill may name another list for a seat.
 - **Recovery** allowed beyond a change's own undo, e.g. a server reboot.
 - **Relaxations.** Anything loosened for the window, each with its undo and who runs it.
 - **Temporary credentials.** Which seats may make credentials for their work and tests:
