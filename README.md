@@ -18,7 +18,7 @@ A way to run software work with a team of [Pi](https://github.com/earendil-works
 Clone it beside the project, at a release tag, and point your agents at it by path ([docs/kickoff.md](docs/kickoff.md) has every step):
 
 ```sh
-git clone --branch v2.43.0 https://github.com/matias-pizarro/agentic_workflow.git <root>/agentic_workflow
+git clone --branch v2.44.0 https://github.com/matias-pizarro/agentic_workflow.git <root>/agentic_workflow
 ```
 
 Install a skill globally with the [skills CLI](https://github.com/vercel-labs/skills), which asks which agents to install it for:
@@ -117,6 +117,7 @@ Its pane side, `tools/extensions/open-questions.ts` (installed by the same step)
     - a turn without that line leaves the colour as it is, and the tab turns green once you type in the pane (not a `Lead:` message or a `/command`), until the seat's next STATUS line.
 - **Question IDs:** at the end of each turn, it registers each new `❓ <ID>` of the reply to the seat in the question-ID registry `team.sh` names (the tmux option `@team-qids`), and warns in the pane of an ID another seat holds.
 - **A wait without a question:** a turn whose STATUS line says `state=waiting-for-PM` with `open=0` gets a warning in the pane: whatever a seat waits on you for is an open question (rule 4).
+- **A path not from `/`:** a reply asking a `❓` question gets a notice in the pane naming each path in it not given in full (rules.md, Team mechanics, "Full paths"). `team.sh report` warns the same way on stderr, and still sends the report.
 - **Reloading:** it gives the seat a `reload_runtime` tool, so a seat reloads itself when the lead or the operator says so.
 
 ### The tab's marks

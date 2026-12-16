@@ -2,6 +2,22 @@
 
 Every release of this repo, newest first, in the [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) format. Versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as `README.md` defines it for this repo: a major release asks a project to act, and its entries say how.
 
+## [2.44.0] - 2026-12-16
+
+### Fixed
+
+- `team.sh status`, `waiting` and `queue` print no control character from text a seat or another host wrote (task 365; heimdall's point on task 347, 15 Dec):
+    - **a host's name:** printed only when it is lowercase letters, digits and `-`, read byte by byte; any other file in the hosts folder gives one line without its name;
+    - **text:** a queued or failed message's line, a seat's own STATUS line and ask have C0, DEL and C1 made spaces, read as UTF-8 and cut by character, as the board's `clean()` does.
+- `team.sh selftest` runs on a tmux server of its own per run, `teamtest-<pid>`, so a run started as the last one's server exits no longer dies at its start (task 355).
+
+### Changed
+
+- `README.md` names the pane's notice and `team.sh report`'s warning for a path not from `/`, and `docs/index.md` names `doctor`'s `fresh` and `grown` checks (task 358).
+- **Act:**
+    - the lead: install, at the commit the operator named;
+    - each sandbox session: install there. No seat reloads: no extension changed.
+
 ## [2.43.0] - 2026-12-15
 
 ### Added

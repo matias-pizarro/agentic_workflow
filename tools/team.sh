@@ -45,7 +45,8 @@
 #   team.sh revive <name>|--all              after a tmux restart, reopen recorded agents in their sessions;
 #                                            --all also reopens the team board in window 0, the phone bot's pane below it (board.mjs open)
 #   team.sh queue                            undelivered and failed messages
-#   team.sh selftest                         test delivery, go, spawn and revive on tmux -L teamtest
+#   team.sh selftest                         test delivery, go, spawn and revive on tmux -L teamtest-<pid>, a
+#                                            server of its own per run (task 355)
 #   team.sh doctor                           check the host dependencies in tools/expect; print one fix block
 # Every agent ends each turn with: STATUS seat=<name> state=<state>
 # [for=<PM|lead|seat-name>] open=<n> [worst=<high|medium|low>] [ask="<one
@@ -151,6 +152,28 @@ input_empty() { # pane
 
 # A pane is busy while pi's "Working" line shows near its bottom.
 busy() { tmux capture-pane -p -J -t "$1" 2> /dev/null | tail -8 | grep -q 'Working'; }
+
+# Text from a seat or another host, for status, waiting and queue to print
+# (task 365): read as UTF-8 (a bad byte becomes U+FFFD), its control
+# characters (C0, DEL, C1) made spaces as the board's clean() does, cut to at
+# most that many characters, never inside one. Plain printable ASCII, the
+# common case, is only cut, with no node started.
+printable() { # characters: stdin's text, one line
+  text=$(cat)
+  if ! printf '%s' "$text" | LC_ALL=C grep -q '[^ -~]'; then
+    printf '%s\n' "$text" | cut -c"1-$1"
+    return
+  fi
+  printf '%s' "$text" | node -e '
+    const text = require("fs").readFileSync(0, "utf8").replace(/\n$/, "").replace(/[\u0000-\u001f\u007f-\u009f]/g, " ");
+    process.stdout.write([...text].slice(0, Number(process.argv[1])).join("") + "\n");
+  ' "$1"
+}
+# A host's name: lowercase letters, digits and "-", read byte by byte (task
+# 365): sh's own pattern match lets a raw 0x9b (CSI) through.
+is_host_name() { # name
+  [ -n "$1" ] && [ -z "$(printf '%s' "$1" | LC_ALL=C tr -d 'abcdefghijklmnopqrstuvwxyz0123456789-')" ]
+}
 
 # Seconds since a file was last changed (GNU stat, else BSD stat).
 mtime() { stat -c %Y "$1" 2> /dev/null || stat -f %m "$1"; }
@@ -282,6 +305,12 @@ host_flag() {
   for file in "$hosts"/*; do
     [ -f "$file" ] || continue
     host=${file##*/}
+    # Any seat on the shared volume can name a file there: a name that is not
+    # a host name (escape codes, say) is never printed (task 365, heimdall).
+    if ! is_host_name "$host"; then
+      printf 'HOST ?: a file whose name is not a host name, in %s\n' "$hosts"
+      continue
+    fi
     if ! fields=$(read_host_file "$file" "${TEAM_SWAP_WARN:-75}") || [ -z "$fields" ]; then
       printf 'HOST %s: its memory file is unreadable: %s\n' "$host" "$file"
       continue
@@ -1121,8 +1150,13 @@ doctor() {
   return 1
 }
 
-# selftest: the team-fix test, on a separate tmux server (-L teamtest) with a
-# spool, registry and pi session directory of its own. Real pi panes (no tools,
+# selftest: the team-fix test, on a separate tmux server (-L teamtest-<pid>)
+# with a spool, registry and pi session directory of its own. The server is
+# named per run because the last run's server may still be exiting when the
+# next run starts, and tmux then refuses the same name (task 355). A run
+# killed with SIGKILL leaves its server, which no later run sees: list them
+# with ls "/tmp/tmux-$(id -u)" and end one with tmux -L teamtest-<pid>
+# kill-server once its run is gone. Real pi panes (no tools,
 # no session) check the input-box detection; the test submits four one-line
 # prompts to the model. spawn and revive run a stub in place of pi.
 st_ok() { echo "ok   $*"; }
@@ -1396,8 +1430,41 @@ st_host_flag() {
   check "TEAM_SWAP_WARN sets the limit, a host at it included" status_shows "HOST low1: " "swap 40% of 5120 MB used"
   TEAM_SWAP_WARN=74.5
   check "... a decimal limit too, the percentage shown with its decimal" status_shows "HOST decimal1: " "swap 74.6% of 5120 MB used"
-  unset TEAM_SWAP_WARN TEAM_STATUS_DIR
+  unset TEAM_SWAP_WARN
+  # A planted name (task 365; heimdall, 15 Dec 22:06): escape codes in it.
+  write_host_file "$(printf 'evil\033[2Jx')" 99 30
+  write_host_file "$(printf 'bad\2332m')" 99 30
+  check "status names no host whose file name is not a host name (an ESC, a raw CSI byte), printing neither" prints_cleanly "HOST ?: a file whose name is not a host name, in $st_dir/team/hosts" status
+  unset TEAM_STATUS_DIR
   rm -rf "$st_dir/team"
+}
+# The lines status prints from a spool file (task 365's sweep): a message's
+# first line holding an escape code, queued and failed.
+st_status_printable() {
+  mkdir -p "$spool/nobody/q" "$spool/nobody/failed"
+  printf 'selftest \033[2Jqueued \302\233 end\n' > "$spool/nobody/q/000000001"
+  printf 'selftest \033[2Jfailed \302\233 end\n' > "$spool/nobody/failed/000000001"
+  check "status prints a queued message without control bytes (ESC, C1 CSI), its text kept" prints_cleanly "QUEUED nobody" status
+  check "... and a failed one" prints_cleanly "FAILED nobody/failed/000000001: selftest  [2Jfailed   end" status
+  check "... and the queue command too" prints_cleanly "nobody/q/000000001: selftest  [2Jqueued   end" queue
+  rm -rf "$spool/nobody"
+  # A seat's own STATUS line and ask, from its window's options.
+  tmux new-window -d -t st: -n esc1 "sleep 3600"
+  tmux set -w -t st:esc1 @status-line "$(printf 'STATUS seat=esc1 state=waiting-for-PM open=1 worst=low ask="a\033[2Jb"')"
+  tmux set -w -t st:esc1 @status-open 1
+  tmux set -w -t st:esc1 @worst low
+  tmux set -w -t st:esc1 @state waiting-for-PM
+  tmux set -w -t st:esc1 @ask "$(printf 'a\033[2Jb')"
+  check "status prints a seat's STATUS line without control bytes" prints_cleanly 'ask="a [2Jb"' status
+  check "waiting prints a seat's ask without control bytes" prints_cleanly "| esc1 | 1 open, worst low: a [2Jb |" waiting
+  tmux kill-window -t st:esc1
+}
+# The command succeeds, prints the text, and no ESC (1b) or CSI (9b) byte.
+prints_cleanly() { # text command...
+  want=$1; shift
+  out=$(sh "$self" "$@" 2> /dev/null) || return 1
+  printf '%s\n' "$out" | grep -qF -- "$want" || return 1
+  ! printf '%s' "$out" | od -An -tx1 | grep -qE '(^| )(1b|9b)( |$)'
 }
 st_refresh() {
   cat > "$t/box-pi" <<'BOX'
@@ -1700,8 +1767,8 @@ st_doctor_grown() {
 
 selftest() {
   [ -z "${TEAM_TMUX:-}" ] || die "selftest: TEAM_TMUX is set"
-  TEAM_TMUX=teamtest
-  ! tmux has-session 2> /dev/null || die "selftest: a tmux -L teamtest server is running (tmux -L teamtest kill-server)"
+  TEAM_TMUX=teamtest-$$
+  ! tmux has-session 2> /dev/null || die "selftest: a tmux -L $TEAM_TMUX server is running (tmux -L $TEAM_TMUX kill-server)"
   st_dir=$(mktemp -d "${TMPDIR:-/tmp}/teamtest.XXXXXX")
   st_fails=0
   TEAM_SPOOL=$st_dir/spool TEAM_AGENTS=$st_dir/agents TEAM_POLL=1
@@ -1910,6 +1977,7 @@ STUB
   st_remote
   st_remote_status
   st_host_flag
+  st_status_printable
 
   if [ "$st_fails" -eq 0 ]; then echo "selftest passed"; else echo "selftest: $st_fails failed"; return 1; fi
 }
@@ -1994,16 +2062,18 @@ waiting)
   printf '%s\n' "$rows" |
     while IFS="$us" read -r wid name open tabopen worst state ask; do
       [ "$wid" = "$leadwin" ] && continue
-      ask=$(printf '%s' "$ask" | sed 's/|/\\|/g')
+      # The ask is a seat's own text: no control character reaches the
+      # terminal (task 365); printf, not echo, which may read a backslash.
+      [ -z "$ask" ] || ask=$(printf '%s' "$ask" | printable 1000 | sed 's/|/\\|/g')
       count=${open:-$tabopen} # the STATUS line's count, else the tab's (CO-Q16)
       if [ -n "$count" ] && [ "$count" -gt 0 ] 2> /dev/null; then
-        echo "| $name | $count open${worst:+, worst $worst}${ask:+: $ask} |"
+        printf '| %s | %s open%s%s |\n' "$name" "$count" "${worst:+, worst $worst}" "${ask:+: $ask}"
       elif [ "$state" != waiting-for-PM ]; then
         :
       elif [ "$open" = 0 ]; then
-        echo "| $name | no ID: ${ask:-(no ask)} |"
+        printf '| %s | no ID: %s |\n' "$name" "${ask:-(no ask)}"
       else
-        echo "| $name | open unknown: ${ask:-(no ask)} |"
+        printf '| %s | open unknown: %s |\n' "$name" "${ask:-(no ask)}"
       fi
     done
   # The remote seats (task 346): waiting as their status files say; a stale,
@@ -2025,7 +2095,7 @@ waiting)
   ;;
 queue)
   for f in "$spool"/*/q/* "$spool"/*/failed/*; do
-    [ -f "$f" ] && printf '%s: %s\n' "${f#"$spool"/}" "$(head -1 "$f" | cut -c1-100)"
+    [ -f "$f" ] && printf '%s: %s\n' "${f#"$spool"/}" "$(head -1 "$f" | printable 100)"
   done
   true
   ;;
@@ -2060,6 +2130,7 @@ status)
     else
       flag="${flag}[input box unreadable] "
     fi
+    [ -z "$line" ] || line=$(printf '%s' "$line" | printable 1000) # a seat's own text (task 365)
     printf '%-16s %s%s\n' "$name" "$flag" "${line:-(no STATUS line)}"
   done
   # The remote seats, from their status files (task 346); a stale one marked
@@ -2073,7 +2144,7 @@ status)
     esac
   done
   for f in "$spool"/*/failed/*; do
-    [ -f "$f" ] && printf 'FAILED %s: %s\n' "${f#"$spool"/}" "$(head -1 "$f" | cut -c1-100)"
+    [ -f "$f" ] && printf 'FAILED %s: %s\n' "${f#"$spool"/}" "$(head -1 "$f" | printable 100)"
   done
   now=$(date +%s)
   # Messages for seats on another host, waiting for the Zulip bridge.
@@ -2099,7 +2170,7 @@ status)
       elif holds_text "$p"; then held="$held (waits: its input box holds text)"
       fi
     fi
-    printf 'QUEUED %s %s: %s%s\n' "${target%%/*}" "$age" "$(head -1 "$f" | cut -c1-80)" "$held"
+    printf 'QUEUED %s %s: %s%s\n' "${target%%/*}" "$age" "$(head -1 "$f" | printable 80)" "$held"
   done
   cron_flag
   wiki_flag
