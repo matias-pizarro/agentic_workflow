@@ -393,7 +393,8 @@ outbox() { # target text where [sender]
   tmp=$d/new.$$.$outbox_count
   printf 'from=%s\n%s' "$from" "$2" > "$tmp" || { rm -f "$tmp"; return 1; }
   mv "$tmp" "$d/out/$(date +%s).$$.$outbox_count" || { rm -f "$tmp"; return 1; }
-  log "out for $1@$3 from $from"
+  # A bridge's own target, to-bridge@<where>, already names its host.
+  case $1 in *@*) log "out for $1 from $from" ;; *) log "out for $1@$3 from $from" ;; esac
   say "queued for $1 via the Zulip bridge ($3)"
 }
 
