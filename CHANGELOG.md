@@ -2,6 +2,19 @@
 
 Every release of this repo, newest first, in the [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) format. Versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as `README.md` defines it for this repo: a major release asks a project to act, and its entries say how.
 
+## [2.47.0] - 2026-12-17
+
+### Added
+
+- `team.sh refresh` reaches the seats on another host, through their own bridge (task 373; CS-Q332, the operator, 16 Dec):
+    - **which seats:** `all` also takes each seat `tools/remote` lists, but the lead and a seat with a window here. A remote seat named outright is taken the same way, where it was refused;
+    - **the ask:** `refresh <seat>` is queued for topic `bridge@<where>`, from the lead. That host's bridge runs it with its lifecycle verb, and the seat's report reaches the lead from there. It needs `lifecycle=yes` there, and a bridge running on each side;
+    - **`--min`:** a remote seat's context comes from `ctx` in its status file. A stale, missing or unreadable file is skipped, with its reason;
+    - **a failed queue** says "not asked", logs nothing and exits 1. Remote seats are asked only once every local lock is held.
+- **Act:**
+    - the lead: install, at the commit the operator named; `/refresh all` now takes the remote seats too;
+    - each sandbox session: install there. No seat reloads: no extension or prompt changed.
+
 ## [2.46.0] - 2026-12-17
 
 ### Changed
