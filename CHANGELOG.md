@@ -2,6 +2,22 @@
 
 Every release of this repo, newest first, in the [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) format. Versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as `README.md` defines it for this repo: a major release asks a project to act, and its entries say how.
 
+## [2.46.0] - 2026-12-17
+
+### Changed
+
+- `tools/diff-page` shows a Markdown file by section, so a page rewritten throughout reads right (task 388; CO-Q302, the operator, 17 Dec):
+    - **a section** runs from one heading, or one glossary term (`**Term**:`), to the next. It is paired with the section of the same title and occurrence on the other side;
+    - **a changed section** is quoted whole, before and after, with its indentation, and is marked when only trailing spaces changed;
+    - **one side only:** a section is said to be new, or to have no match; unchanged sections are counted;
+    - **any other file**, or a Markdown file renamed to another type, keeps the changed-lines view. A side that can't be read stops the page.
+- `docs/writing.md` item 11 gains "Rewrite only what crowds: a clear sentence that already has its verb stays as it is, passive included." (task 389; CO-Q309, the operator, 17 Dec).
+- `GLOSSARY.md`'s crowded entries are written as lists (task 384, librarian).
+- **Act:**
+    - the lead: install, at the commit the operator named, which rewrites the block in `~/.pi/agent/AGENTS.md`;
+    - each sandbox session: install there;
+    - every seat: reload, so its system prompt carries item 11's new sentence.
+
 ## [2.45.0] - 2026-12-16
 
 ### Changed
