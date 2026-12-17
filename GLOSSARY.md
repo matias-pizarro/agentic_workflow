@@ -1,6 +1,6 @@
 # Glossary
 
-**Seat**: a named, long-lived role on the team, such as `architect`. One agent session at a time holds it, in one tmux window of that name.
+**Seat**: a named, long-lived role on the team, such as `architect`. It is held by one agent session at a time, in one tmux window of that name.
 
 **Coordinator**: a seat that keeps one dimension consistent across the team, and holds that dimension's single source of truth. A coordinator is always deployed. There are five (the operator, AW-Q173, 22 Nov 2026 21:52):
 
@@ -20,7 +20,7 @@
 
 In prose, the name stands alone: "the coach", "heimdall".
 
-**Builder**: a seat that designs, builds and maintains one area of components, which the project names. A builder is always deployed if the project says so. Otherwise, it rolls on and off on demand. In the project this playbook comes from (AW-Q173), the builders are:
+**Builder**: a seat that designs, builds and maintains one area of components, named by the project. A builder is always deployed if the project says so. Otherwise, it rolls on and off on demand. In the project this playbook comes from (AW-Q173), the builders are:
 
 - `postmaster` (comms: the board, the messenger, the comms bot), always on;
 - `ops` (systems: monitoring, storage, backups, SRE, identity and access);
@@ -37,7 +37,7 @@ In prose, the name stands alone: "the coach", "heimdall".
 - **Rolling off:** the seat retires when its area has no work, with its check-out written and those READMEs current.
 - **While it is off,** the Lead triages incidents on its components.
 
-**Session**: one pi conversation. It is identified by its session id and, optionally, its session name. A succession of sessions holds a seat.
+**Session**: one pi conversation, identified by its session id and, optionally, its session name. A seat is held by a succession of sessions.
 
 **Registry**: the record of each seat's current session: its working folder, its brief and its session id. It is overwritten when a seat changes session.
 
