@@ -16,6 +16,13 @@ Where a skill prescribes broader or automatic action than these rules (fixing ev
 - **`grill-with-docs`:** its questions carry the seat's ID prefix (rule 4), and its glossary and ADR changes go through Docs and Architecture (rule 16).
 - **`pr`:** shapes each ready report (rule 9).
 - **`retro`:** runs each retro (rule 12).
+- **`wizard`:** its first step reads `.env` and `.env.*` for the names of the values a wizard must produce. The seat reads the key names only, never a value, with this command, run where the files are; it skips the lines of a quoted value and keeps only names of capitals, digits and `_`:
+
+    ```sh
+    awk 'FNR==1{q=""} q!=""{if(index($0,q))q="";next} match($0,/^[[:space:]]*(export[[:space:]]+)?[A-Za-z_][A-Za-z0-9_]*=/){k=substr($0,1,RLENGTH-1);sub(/^[[:space:]]*(export[[:space:]]+)?/,"",k);print k;v=substr($0,RLENGTH+1);c=substr(v,1,1);if((c=="\""||c=="\047")&&!index(substr(v,2),c))q=c}' .env .env.* 2>/dev/null | grep -E '^[A-Z_][A-Z0-9_]*$'
+    ```
+
+    Neither `cut -d= -f1` nor a single `grep` is enough: a value over several lines, such as a PEM key, leaks through them.
 - **`writing-for-agents`:** every change to an agent prompt, rule, skill or guideline (this playbook, an `AGENTS.md`, a prompt template, a brief's standing instructions) is written with it.
 
 ### 1. Tier
