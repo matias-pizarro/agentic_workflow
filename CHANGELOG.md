@@ -2,6 +2,59 @@
 
 Every release of this repo, newest first, in the [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) format. Versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as `README.md` defines it for this repo: a major release asks a project to act, and its entries say how.
 
+## [2.49.0] - 2026-12-19
+
+### Added
+
+- `docs/rules.md` rule 0: a seat running the `wizard` skill reads only the key names in `.env` and `.env.*`, never a value, with the command the bullet gives (task 392; CO-Q320 to CO-Q322, the operator, 19 Dec):
+    - **the command:** a quote-aware `awk` that skips the lines of a quoted value, then a filter keeping names of capitals, digits and `_`;
+    - **why:** `cut -d= -f1` and a single `grep` print part of a PEM key; this command printed only names for 80 of 80 test keys, and heimdall read it.
+- **Act:**
+    - the lead: install, at the commit the operator named, then send each seat this line;
+    - each sandbox session: install there;
+    - every seat: read rule 0's new `wizard` bullet in the installed `docs/rules.md`. A reload doesn't reread `rules.md`; the next session start does.
+
+## [2.48.0] - 2026-12-19
+
+### Changed
+
+- The lead's skill is named `ea`, upstream's new name for `chief-of-staff` (`mattpocock/skills@4cf254e`, 15 Dec), which a fresh host can no longer install (task 391; CO-Q316, the operator, 19 Dec):
+    - **the kickoff:** step 3 installs `--skill ea`, and step 9 types `/skill:ea`;
+    - **the lead's refresh prompt** (`team.sh refresh lead`) says "Load the ea skill.";
+    - **unchanged:** "chief of staff" as the lead's role, and the skill's procedures, which upstream left as they were.
+- **Act:**
+    - the lead: install `ea` on each host where a lead runs, before installing this release (`npx -y skills@latest add mattpocock/skills -g -a pi -y --skill ea`), then install, at the commit the operator named. The next lead refresh loads `ea`; remove `chief-of-staff` once the lead runs on `ea`;
+    - each sandbox session: install there. No seat reloads: no extension or prompt template changed.
+
+## [2.47.0] - 2026-12-17
+
+### Added
+
+- `team.sh refresh` reaches the seats on another host, through their own bridge (task 373; CS-Q332, the operator, 16 Dec):
+    - **which seats:** `all` also takes each seat `tools/remote` lists, but the lead and a seat with a window here. A remote seat named outright is taken the same way, where it was refused;
+    - **the ask:** `refresh <seat>` is queued for topic `bridge@<where>`, from the lead. That host's bridge runs it with its lifecycle verb, and the seat's report reaches the lead from there. It needs `lifecycle=yes` there, and a bridge running on each side;
+    - **`--min`:** a remote seat's context comes from `ctx` in its status file. A stale, missing or unreadable file is skipped, with its reason;
+    - **a failed queue** says "not asked", logs nothing and exits 1. Remote seats are asked only once every local lock is held.
+- **Act:**
+    - the lead: install, at the commit the operator named; `/refresh all` now takes the remote seats too;
+    - each sandbox session: install there. No seat reloads: no extension or prompt changed.
+
+## [2.46.0] - 2026-12-17
+
+### Changed
+
+- `tools/diff-page` shows a Markdown file by section, so a page rewritten throughout reads right (task 388; CO-Q302, the operator, 17 Dec):
+    - **a section** runs from one heading, or one glossary term (`**Term**:`), to the next. It is paired with the section of the same title and occurrence on the other side;
+    - **a changed section** is quoted whole, before and after, with its indentation, and is marked when only trailing spaces changed;
+    - **one side only:** a section is said to be new, or to have no match; unchanged sections are counted;
+    - **any other file**, or a Markdown file renamed to another type, keeps the changed-lines view. A side that can't be read stops the page.
+- `docs/writing.md` item 11 gains "Rewrite only what crowds: a clear sentence that already has its verb stays as it is, passive included." (task 389; CO-Q309, the operator, 17 Dec).
+- `GLOSSARY.md`'s crowded entries are written as lists (task 384, librarian).
+- **Act:**
+    - the lead: install, at the commit the operator named, which rewrites the block in `~/.pi/agent/AGENTS.md`;
+    - each sandbox session: install there;
+    - every seat: reload, so its system prompt carries item 11's new sentence.
+
 ## [2.45.0] - 2026-12-16
 
 ### Changed
