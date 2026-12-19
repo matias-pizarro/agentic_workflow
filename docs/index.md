@@ -68,7 +68,7 @@ The scope grew through the lead's recommendations, which the operator accepted 5
 | Role | Who | Owns | Never |
 |---|---|---|---|
 | **Operator** | you | the goal and every decision (below the table) | is asked for a fact an agent could look up |
-| **Lead** | one Pi session running the `chief-of-staff` skill, its working directory in the wiki | the wiki and briefs; asking you questions, relaying answers, recording decisions | edits project files or commits in the project repo; grows scope |
+| **Lead** | one Pi session running the `ea` skill, its working directory in the wiki | the wiki and briefs; asking you questions, relaying answers, recording decisions | edits project files or commits in the project repo; grows scope |
 | **Seat** | one Pi session per workflow, in its own tmux window, started by the lead: a coordinator or a builder (below the table) | every edit and commit for its task, its review loop, its report | decides for you; claims a choice of its own was yours |
 | **Worker** | a subagent a seat starts (with `pi-subagents`), e.g. one implementer per work item in its own git worktree | one work item or one investigation | outlives its task |
 | **Reviewer** | a different model from the writer's (e.g. GPT reviewing Claude's code), started by the `review-loop` or `code-review` skill | a findings report | edits files |

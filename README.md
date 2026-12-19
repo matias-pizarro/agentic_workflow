@@ -18,7 +18,7 @@ A way to run software work with a team of [Pi](https://github.com/earendil-works
 Clone it beside the project, at a release tag, and point your agents at it by path ([docs/kickoff.md](docs/kickoff.md) has every step):
 
 ```sh
-git clone --branch v2.45.0 https://github.com/matias-pizarro/agentic_workflow.git <root>/agentic_workflow
+git clone --branch v2.49.0 https://github.com/matias-pizarro/agentic_workflow.git <root>/agentic_workflow
 ```
 
 Install a skill globally with the [skills CLI](https://github.com/vercel-labs/skills), which asks which agents to install it for:
@@ -203,6 +203,7 @@ It also installs, for the main session only, `tools/extensions/ledger.ts` and `t
 `/refresh <seat> [<seat>…]`, `/refresh all` or `/refresh lead`, typed in the lead's pane, hands each seat to a new session in its own pane through a handoff (`team.sh refresh`).
 
 - **`--min <percent>`,** optional, skips, and lists, each seat whose context window (the `@ctx` open-questions.ts publishes) is below the percent or unknown. For example, `/refresh all --min 35` refreshes only the seats at 35% or above.
+- **A seat on another host** (in `tools/remote`, with no window here) is refreshed by its own host's bridge. `all` takes it too. `team.sh` queues `refresh <seat>` for topic `bridge@<where>`, which the lead's bridge posts as the lead's bot. The seat's report comes only once that host's bridge runs the verb: it needs `lifecycle=yes` there, and a bridge running on each side. With `--min`, its context comes from its status file, and a stale or missing file skips it.
 - **Its steps,** for each seat:
     1. it waits while the seat is busy, its input box holds text or a message is queued for it;
     2. it asks the seat for a handoff following `tools/handoff.md`, or for `REFRESH-UNADVISABLE: <reason>`;

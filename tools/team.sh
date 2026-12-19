@@ -206,7 +206,7 @@ read_status_file() { # file
     const at = Date.parse(typeof record.at === "string" ? record.at : "");
     if (Number.isNaN(at)) process.exit(1);
     const text = (value) => String(value ?? "").replace(/[\x00-\x1f\x7f]/g, " ");
-    console.log([record.state, record.open, record.worst, record.ask, Math.round((Date.now() - at) / 1000)].map(text).join(separator));
+    console.log([record.state, record.open, record.worst, record.ask, Math.round((Date.now() - at) / 1000), record.ctx].map(text).join(separator));
   ' "$1" "$separator" 2> /dev/null
 }
 remote_rows() {
@@ -385,11 +385,16 @@ outbox() { # target text where [sender]
   [ -n "${4:-}" ] || [ "${TEAM_ROLE:-}" = lead ] || from=$(reporter "$2")
   [ -n "$from" ] || die "no sender: run from a seat's window, or start the text with \"<name>: \""
   d=$spool/$1
-  mkdir -p "$d/out" "$d/failed"
-  tmp=$d/new.$$
-  printf 'from=%s\n%s' "$from" "$2" > "$tmp"
-  mv "$tmp" "$d/out/$(date +%s).$$"
-  log "out for $1@$3 from $from"
+  # Each step checked: under an `if`, set -e stops nothing (task 373). The
+  # name holds a counter, so two messages of one run to one target, in the
+  # same second, never share a file.
+  outbox_count=$((${outbox_count:-0} + 1))
+  mkdir -p "$d/out" "$d/failed" || return 1
+  tmp=$d/new.$$.$outbox_count
+  printf 'from=%s\n%s' "$from" "$2" > "$tmp" || { rm -f "$tmp"; return 1; }
+  mv "$tmp" "$d/out/$(date +%s).$$.$outbox_count" || { rm -f "$tmp"; return 1; }
+  # A bridge's own target, to-bridge@<where>, already names its host.
+  case $1 in *@*) log "out for $1 from $from" ;; *) log "out for $1@$3 from $from" ;; esac
   say "queued for $1 via the Zulip bridge ($3)"
 }
 
@@ -885,7 +890,7 @@ refresh_run() { # seat words source
   {
     printf 'Ceremony: none (the user, "%s", %s %s)\n\n' "$words" "$day" "${src##* }"
     if [ "$seat" = lead ]; then
-      printf 'You are the lead, the chief of staff of this team, taking over from session `%s` (%s), refreshed at the user'\''s request. Load the chief-of-staff skill. Read first, whole, in order:\n1. %s (the outgoing session'\''s handoff).\n2. %s.\n3. %s.\n\nThen run `%s status`.\n' \
+      printf 'You are the lead, the chief of staff of this team, taking over from session `%s` (%s), refreshed at the user'\''s request. Load the ea skill. Read first, whole, in order:\n1. %s (the outgoing session'\''s handoff).\n2. %s.\n3. %s.\n\nThen run `%s status`.\n' \
         "$old_shown" "$old_id" "$h" "$(cd "$here/.." && pwd)/index.md" "$rules" "$here/team.sh"
     else
       printf 'You take over the seat `%s` from session `%s` (%s), refreshed at the user'\''s request. Read first, whole, in order:\n1. %s (the outgoing session'\''s handoff).\n2. %s.\n\nAsk again in your pane, in full, every open question the handoff lists, under the same IDs. Then report to the lead with `team.sh report` that you hold the seat, naming the handoff, and end your turn with your STATUS line.\n' \
@@ -1324,7 +1329,7 @@ st_remote() {
     chmod 644 "$TEAM_REMOTE"
   fi
   rm -f "$TEAM_REMOTE"
-  unset TEAM_REMOTE
+  TEAM_REMOTE=$st_dir/remote-none remote=$st_dir/remote-none
 }
 reports_without_stderr() { sh "$self" report "$1" > /dev/null 2>&-; } # report-text: exits 0
 warns_with() { # warning-or-empty report-text: report exits 0 and its stderr holds the warning, or none
@@ -1400,7 +1405,7 @@ st_remote_status() {
   rm -f "$(dirname "$agents")/board.conf"
   tmux kill-window -t st:here1
   rm -f "$TEAM_REMOTE"
-  unset TEAM_REMOTE
+  TEAM_REMOTE=$st_dir/remote-none remote=$st_dir/remote-none
 }
 # status's HOST lines (task 347; CS-Q310 (a)): the hosts folder beside the
 # status folder, as warden's probe writes it.
@@ -1612,6 +1617,51 @@ BOX
   check "a refresh's report to a lead on another host leaves through the outbox, from the refreshed seat" waitfor 20 outbox_holds lead "from=b2" "refresh b2: unadvisable: selftest remote lead (the seat's answer, $(requested_path b2))"
   check "(setup: b2's lock released)" waitfor 20 unlocked b2
   rm -rf "$spool/lead/out" "$st_dir/remote-lead"
+  # Seats on another host (task 373; CS-Q332): refresh asks each one's own
+  # bridge, "refresh <seat>" on topic bridge@<where>, from the lead; --min
+  # reads ctx from its status file. --min 99 keeps the local seats out.
+  TEAM_REMOTE=$st_dir/remote-far TEAM_STATUS_DIR=$st_dir/status-far
+  export TEAM_REMOTE TEAM_STATUS_DIR
+  mkdir -p "$TEAM_STATUS_DIR"
+  printf 'lead\tbt-far\nfar1\tbt-far\nfar2\tbt-far\nfar3\tbt-far\nfar4\tbt-far\r\nfar5\tbt-far\nhere2\tbt-far\n' > "$TEAM_REMOTE"
+  printf '{"state":"idle","open":0,"ctx":"99.5","at":"%s"}\n' "$(iso_ago 60)" > "$TEAM_STATUS_DIR/far1"
+  cp "$TEAM_STATUS_DIR/far1" "$TEAM_STATUS_DIR/far5"
+  # here2: in tools/remote, with a window here but no record (review round 1).
+  tmux new-window -d -t st: -n here2 "sleep 3600"
+  printf '{"state":"idle","open":0,"ctx":"10.0","at":"%s"}\n' "$(iso_ago 60)" > "$TEAM_STATUS_DIR/far2"
+  printf '{"state":"idle","open":0,"ctx":"99.9","at":"%s"}\n' "$(iso_ago 900)" > "$TEAM_STATUS_DIR/far3"
+  out=$(sh "$self" refresh far2 "/refresh far2 remote" "$src" 2>&1) || true
+  check "refresh of a seat on another host asks its bridge, saying so" eval 'printf "%s\n" "$out" | grep -qxF "refresh of far2 queued for bt-far'\''s bridge (topic bridge@bt-far); a report comes once that bridge runs it"'
+  check "... with refresh <seat> in the outbox for topic bridge@<where>, from the lead" outbox_holds to-bridge@bt-far "from=lead" "refresh far2"
+  check "... and logs the request with the user's words" ledgered refresh-requested far2 "/refresh far2 remote"
+  rm -rf "$spool/to-bridge@bt-far"
+  out=$(sh "$self" refresh all --min 99 "/refresh all --min 99 remote" "$src" 2>&1) || true
+  check "all asks a remote seat at or above the threshold, from its status file's ctx" outbox_holds to-bridge@bt-far "from=lead" "refresh far1"
+  check "... skips one below it, naming its percentage" eval 'printf "%s\n" "$out" | grep -qxF "refresh of far2 skipped: context 10.0% is below 99%"'
+  check "... skips one whose status file is stale, saying so" eval 'printf "%s\n" "$out" | grep -qF "refresh of far3 skipped: context unknown (status file stale, 15m old)"'
+  check "... and one with no status file, its tools/remote line ending in CRLF" eval 'printf "%s\n" "$out" | grep -qF "refresh of far4 skipped: context unknown (no status file)"'
+  check "... and a second seat of the same host too, in a file of its own" outbox_holds to-bridge@bt-far "from=lead" "refresh far5"
+  check "... asks nothing for the skipped ones, nor for the lead" eval '[ "$(cat "$spool/to-bridge@bt-far"/out/* | grep -c "^refresh ")" = 2 ]'
+  check "... and skips the local seats below it as before" eval 'printf "%s\n" "$out" | grep -qxF "refresh of b2 skipped: context 35.0% is below 99%"'
+  check "... and leaves out a remote seat with an unrecorded window here, without stopping" eval 'printf "%s\n" "$out" | grep -qF "refresh of far1 queued" && ! printf "%s\n" "$out" | grep -q here2'
+  rm -rf "$spool/to-bridge@bt-far"
+  # A local seat's lock held: nothing starts, the remote ask included.
+  mkdir -p "$spool/refresh/b2.lock" && echo 00:00 > "$spool/refresh/b2.lock/since"
+  out=$(sh "$self" refresh b2 far2 "/refresh b2 far2 locked" "$src" 2>&1) || true
+  check "refresh stopped by a local seat's lock asks no remote bridge" eval '! ls "$spool/to-bridge@bt-far"/out/* > /dev/null 2>&1'
+  rm -rf "$spool/refresh/b2.lock"
+  # The outbox can't be written: the ask fails, loudly, and is not logged.
+  mkdir -p "$spool/to-bridge@bt-far/out" && chmod 555 "$spool/to-bridge@bt-far/out"
+  if [ "$(id -u)" != 0 ]; then
+    out=$(sh "$self" refresh far2 "/refresh far2 unwritable" "$src" 2>&1) && status=0 || status=$?
+    check "an outbox that can't be written fails the ask, exiting non-zero" eval '[ "$status" != 0 ] && printf "%s\n" "$out" | grep -qF "refresh of far2 not asked"'
+    check "... and logs no request" eval '! ledgered refresh-requested far2 "/refresh far2 unwritable"'
+  fi
+  chmod 755 "$spool/to-bridge@bt-far/out"
+  tmux kill-window -t st:here2
+  rm -rf "$spool/to-bridge@bt-far" "$TEAM_STATUS_DIR" "$TEAM_REMOTE"
+  unset TEAM_STATUS_DIR
+  TEAM_REMOTE=$st_dir/remote-none
   tmux respawn-pane -k -t "$lp" "$t/box-pi --session-id lead0"
   sh "$self" refresh lead "/refresh lead" "$src" > /dev/null
   check "the lead is asked for its handoff" waitfor 30 grep -qs "write your handoff to $t/handoffs/handoff-.*-lead.md" "$t/got-lead0"
@@ -1773,9 +1823,12 @@ selftest() {
   st_fails=0
   TEAM_SPOOL=$st_dir/spool TEAM_AGENTS=$st_dir/agents TEAM_POLL=1
   PI_CODING_AGENT_SESSION_DIR=$st_dir/sessions TEAM_QIDS=$st_dir/qids TEAM_CHECKOUTS=$st_dir/checkouts
-  export TEAM_TMUX TEAM_SPOOL TEAM_AGENTS TEAM_POLL PI_CODING_AGENT_SESSION_DIR TEAM_QIDS TEAM_CHECKOUTS
+  # No tools/remote unless a check writes one: the host's own would make refresh
+  # all ask real remote seats' bridges (task 373).
+  TEAM_REMOTE=$st_dir/remote-none
+  export TEAM_TMUX TEAM_SPOOL TEAM_AGENTS TEAM_POLL PI_CODING_AGENT_SESSION_DIR TEAM_QIDS TEAM_CHECKOUTS TEAM_REMOTE
   unset TMUX TMUX_PANE TEAM_ROLE TEAM_WAIT TEAM_PI
-  spool=$TEAM_SPOOL agents=$TEAM_AGENTS poll=1
+  spool=$TEAM_SPOOL agents=$TEAM_AGENTS poll=1 remote=$TEAM_REMOTE
   trap st_cleanup EXIT
   trap 'exit 1' INT TERM HUP
 
@@ -2213,24 +2266,47 @@ refresh)
   for s in $names; do
     case $s in *[!A-Za-z0-9._-]*) die "refresh: bad name '$s'" ;; esac
     if [ "$s" = all ]; then
-      [ -f "$agents" ] || die "refresh: no seat is recorded ($agents is absent)"
-      all=$(cut -f1 "$agents") || die "refresh: cannot read $agents"
-      [ -n "$all" ] || die "refresh: no seat is recorded in $agents"
-      seats="$seats $all"
+      [ -f "$agents" ] || [ -f "$remote" ] || die "refresh: no seat is recorded ($agents is absent)"
+      all=''
+      [ ! -f "$agents" ] || all=$(cut -f1 "$agents") || die "refresh: cannot read $agents"
+      # The seats on another host too (task 373): tools/remote's, but the lead
+      # and a seat with a window here, which all leaves out as the board does.
+      remote_all=''
+      if [ -e "$remote" ]; then
+        [ -r "$remote" ] || die "refresh: cannot read $remote; nothing started"
+        listed=$(awk -F '\t' '$1 != "" && $1 !~ /^#/ && $1 != "lead" { print $1 }' "$remote") ||
+          die "refresh: cannot read $remote; nothing started"
+        for listed_seat in $listed; do
+          p=$(seat_pane "$listed_seat") || die "refresh: cannot read tmux's panes; nothing started"
+          [ -n "$p" ] || remote_all="$remote_all $listed_seat"
+        done
+      fi
+      [ -n "$all$remote_all" ] || die "refresh: no seat is recorded in $agents"
+      seats="$seats $all $remote_all"
     else
       seats="$seats $s"
     fi
   done
   [ ! -e "$agents" ] || [ -r "$agents" ] || die "refresh: cannot read $agents; nothing started"
+  # Each seat is local (a window here, recorded) or on another host (task
+  # 373: tools/remote names it, with no window here); a seat named twice, as
+  # all and by name, is taken once.
+  checked='' far=''
   for s in $seats; do
+    case " $checked $far " in *" $s "* | *" $s@"*) continue ;; esac
     p=$(seat_pane "$s") || die "refresh: cannot read tmux's panes; nothing started"
     if [ "$s" = lead ]; then
       [ -n "$p" ] || die "refresh: no pane has @role=lead; nothing started"
+      checked="$checked $s"
+    elif [ -z "$p" ] && w=$(remote_of "to-$s") && w=${w%"$cr"} && [ -n "$w" ]; then
+      far="$far $s@$w"
     else
       record "$s" > /dev/null || die "refresh: $s is not recorded in $agents; nothing started"
       [ -n "$p" ] || die "refresh: $s has no window; nothing started"
+      checked="$checked $s"
     fi
   done
+  seats=$checked
   if [ -n "$threshold" ]; then
     kept=''
     for s in $seats; do
@@ -2245,8 +2321,35 @@ refresh)
       esac
     done
     seats=$kept
-    [ -n "$seats" ] || exit 0
+    # A remote seat's context comes from its status file (task 346), which
+    # must be current: a stale or unreadable one is skipped, with its reason.
+    kept=''
+    folder=$(status_folder)
+    for seat_where in $far; do
+      s=${seat_where%@*}
+      c=''
+      if [ -z "$folder" ]; then reason='no status folder (TEAM_STATUS_DIR, or its line in board.conf)'
+      elif [ ! -e "$folder/$s" ]; then reason='no status file'
+      elif ! fields=$(read_status_file "$folder/$s") || [ -z "$fields" ]; then reason='status file unreadable'
+      else
+        age=$(printf '%s' "$fields" | cut -d "$separator" -f5) c=$(printf '%s' "$fields" | cut -d "$separator" -f6)
+        if [ "$age" -gt 600 ] 2> /dev/null; then reason="status file stale, $((age / 60))m old" c=''
+        else reason='no ctx in its status file'
+        fi
+      fi
+      case $c in
+      '' | *[!0-9.]* | *.*.*) say "refresh of $s skipped: context unknown ($reason), threshold $threshold%" ;;
+      *)
+        if awk -v c="$c" -v t="$threshold" 'BEGIN { exit !(c + 0 < t + 0) }'; then
+          say "refresh of $s skipped: context $c% is below $threshold%"
+        else kept="$kept $seat_where"; fi
+        ;;
+      esac
+    done
+    far=$kept
+    [ -n "$seats$far" ] || exit 0
   fi
+  [ -n "$seats$far" ] || exit 0
   taken=''
   for s in $seats; do
     if msg=$(refresh_lock "$s"); then taken="$taken $s"; else
@@ -2254,6 +2357,22 @@ refresh)
       die "refresh: $msg; nothing started"
     fi
   done
+  # A remote seat: its own host's bridge refreshes it, on its lifecycle verb
+  # "refresh <seat>" posted to topic bridge@<where> by the lead's bot (task
+  # 373). Asked only once every local lock is held, so a refused run asks
+  # nothing. The refreshed seat's report comes from there, once that bridge
+  # runs it.
+  for seat_where in $far; do
+    s=${seat_where%@*} w=${seat_where#*@}
+    if outbox "to-bridge@$w" "refresh $s" "$w" lead > /dev/null 2>&1; then
+      ledger_add refresh-requested "$s" "" "" "the user, \"$words\", $src; asked of $w's bridge"
+      say "refresh of $s queued for $w's bridge (topic bridge@$w); a report comes once that bridge runs it"
+    else
+      say_err "refresh of $s not asked: its message to $w's bridge could not be queued in $spool/to-bridge@$w"
+      rc_far=1
+    fi
+  done
+  [ -n "$seats" ] || { [ -z "$ledger_err" ] || echo "$ledger_err" >&2; exit "${rc_far:-0}"; }
   rc=0
   for s in $seats; do
     ss=$(session_of "$s" "$(seat_pane "$s" || true)")
@@ -2269,6 +2388,7 @@ refresh)
     fi
   done
   [ -z "$ledger_err" ] || echo "$ledger_err" >&2
+  [ "${rc_far:-0}" = 0 ] || rc=1
   exit $rc
   ;;
 _refresh)
