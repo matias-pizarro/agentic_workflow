@@ -66,7 +66,7 @@ The same on a host and in a sandbox session, in a tmux window in `<root>/wiki`.
 
 9. ⌨️ Type, with `<root>` written out:
    ```
-   /skill:chief-of-staff
+   /skill:ea
    Goal: <one paragraph, in your words>.
    Follow <root>/agentic_workflow/docs/rules.md. The wiki is <root>/wiki; the project is <root>/src; the team script is <root>/agentic_workflow/tools/team.sh. Every brief names the rules by that absolute path.
    Start the wiki (index.md, goal.md), then ask me the sizing question for the first piece of work.
