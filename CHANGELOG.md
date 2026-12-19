@@ -2,6 +2,23 @@
 
 Every release of this repo, newest first, in the [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) format. Versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as `README.md` defines it for this repo: a major release asks a project to act, and its entries say how.
 
+## [2.50.0] - 2026-12-19
+
+### Added
+
+- **`docs/rules.md`, Team mechanics:** a seat with nothing left to work on takes its next work item from its own Ready column, at all times, attended or in a window. `idle` now also means its Ready column is empty (task 386; CS-Q343, the operator, 16 Dec).
+- **Diff pages colour the changed words,** red before and green after (task 394; CS-Q358, the operator, 19 Dec):
+    - **`tools/diff-page`:** in each before and after pair, it matches the lines, then the words of each changed run. It marks the changed words, never inside Markdown syntax, a code span, a link's target, a fence or a table row;
+    - **`tools/md-html`:** shows the marks as `<del>` (red) and `<ins>` (green). `~~struck~~` text renders as `<s>`; any other raw HTML is still shown as text.
+
+### Changed
+
+- Coach's pages are rewritten for `docs/writing.md` item 11 and rule 17: `README.md`, `docs/index.md`, `docs/kickoff.md`, `docs/commands.md`, `docs/zulip-bridge.md`, `docs/unattended-windows.md`, the review-loop skill and its brief template, `tools/handoff.md` and `tools/checkout.md`. Only wording and layout change (task 387; the operator's read, 19 Dec).
+- **Act:**
+    - the lead: install, at the commit the operator named, then send each seat this line;
+    - each sandbox session: install there;
+    - every seat: read the new Ready-column rule in the installed `docs/rules.md`, Team mechanics. A reload doesn't reread `rules.md`; the next session start does. No extension or prompt template changed.
+
 ## [2.49.0] - 2026-12-19
 
 ### Added

@@ -17,6 +17,12 @@
 // indentation kept and nothing rendered. A renamed file says so under its
 // name.
 //
+// The words that changed are marked on both sides, so md-html shows them red
+// before and green after (task 394; CS-Q358, the user, 19 Dec 2026 19:14).
+// The marks are four private-use characters, which no text holds and
+// Markdown leaves alone; a mark never spans a line, Markdown syntax (a list
+// marker, `**`, a link's target) or part of a code span.
+//
 // Exit 1 if git fails or the page cannot be written, 2 on bad usage.
 "use strict";
 const fs = require("node:fs");
@@ -52,7 +58,155 @@ function fenceFor(lines) {
 	return "`".repeat(Math.max(3, longestRun + 1));
 }
 
-const page = [`# ${title}`, "", `Every change between \`${base}\` and \`${head}\`, as it read before and as it reads after: a Markdown file by section, any other file by its changed lines.`, ""];
+// --- the changed words ---
+
+// The marks md-html turns into red and green: removed words open and close,
+// added words open and close. Keep them equal to md-html's.
+const REMOVED_OPEN = "";
+const REMOVED_CLOSE = "";
+const ADDED_OPEN = "";
+const ADDED_CLOSE = "";
+
+// Longest common subsequence of two arrays by equality, as a pair of flags
+// per side: true where an item is kept. Above `limit` cells it gives up, and
+// every item counts as changed.
+function keptItems(before, after, limit) {
+	const keptBefore = new Array(before.length).fill(false);
+	const keptAfter = new Array(after.length).fill(false);
+	if ((before.length + 1) * (after.length + 1) > limit) return { keptBefore, keptAfter };
+	const width = after.length + 1;
+	const lengths = new Uint32Array((before.length + 1) * width);
+	for (let i = before.length - 1; i >= 0; i--)
+		for (let j = after.length - 1; j >= 0; j--)
+			lengths[i * width + j] =
+				before[i] === after[j]
+					? lengths[(i + 1) * width + j + 1] + 1
+					: Math.max(lengths[(i + 1) * width + j], lengths[i * width + j + 1]);
+	let i = 0;
+	let j = 0;
+	while (i < before.length && j < after.length) {
+		if (before[i] === after[j]) {
+			keptBefore[i++] = true;
+			keptAfter[j++] = true;
+		} else if (lengths[(i + 1) * width + j] >= lengths[i * width + j + 1]) i++;
+		else j++;
+	}
+	return { keptBefore, keptAfter };
+}
+
+// A line's tokens, each { text, markable }. Prose keeps its line prefix (a
+// heading's #, a quote's >, a list marker) and its Markdown syntax unmarked,
+// and a code span or a link's target whole, so a mark never splits them.
+// A quote's > needs no space after it (CO-Q328 (a)).
+const prosePrefix = /^\s*(?:>\s*|(?:#{1,6}|[-*+]|\d+[.)])(?:\s+|$))*/;
+// A line that is all syntax: a fence, a rule, a heading's underline, a
+// table's delimiter row, a link's reference definition. A mark in it would
+// break it, so it stays whole.
+const proseSyntaxLine = /^\s*(?:`{3,}.*|~{3,}.*|[-*_=\s]{3,}|[\s:|-]*-[\s:|-]*|\[[^\]]+\]:\s.*)$/;
+// The u flag keeps a character beyond U+FFFF, an emoji, whole (CO-Q330 (a));
+// ![ and ~~ are syntax, so an image and struck text keep their Markdown
+// (CO-Q328 (a), CO-Q329 (a)).
+const proseToken = /`+[^`]*`+|\]\([^)]*\)|\*\*|__|~~|!\[|`+|[*_|[\]]|\s+|[^\s`*_~|![\]]+|[~!]/gu;
+const proseSyntax = /^(?:\]\(.*\)|\*\*|__|~~|!\[|`+|[*_|[\]])$/u;
+const codeToken = /\s+|[A-Za-z0-9_]+|[^\sA-Za-z0-9_]/gu;
+function tokensOf(line, prose) {
+	if (prose && proseSyntaxLine.test(line)) return [{ text: line, markable: false }];
+	const tokens = [];
+	let rest = line;
+	if (prose) {
+		const prefix = line.match(prosePrefix)[0];
+		if (prefix) tokens.push({ text: prefix, markable: false });
+		rest = line.slice(prefix.length);
+	}
+	for (const text of rest.match(prose ? proseToken : codeToken) ?? [])
+		tokens.push({ text, markable: Boolean(text.trim()) && !(prose && proseSyntax.test(text)) });
+	// Every character is in a token; were one ever left out, the line stays
+	// whole and unmarked rather than lose it.
+	if (tokens.map((token) => token.text).join("") !== line) return [{ text: line, markable: false }];
+	return tokens;
+}
+
+// One line written back with its changed tokens marked: a run of changed
+// markable tokens, with the spaces between them, inside one pair of marks.
+function markedLine(tokens, changed, open, close) {
+	let text = "";
+	let inRun = false;
+	let pendingSpace = "";
+	for (let k = 0; k < tokens.length; k++) {
+		const token = tokens[k];
+		if (!token.text.trim() && token.markable === false && inRun) {
+			pendingSpace += token.text;
+			continue;
+		}
+		if (changed[k] && token.markable) {
+			if (!inRun) text += open;
+			text += pendingSpace + token.text;
+			inRun = true;
+		} else {
+			if (inRun) text += close;
+			text += pendingSpace + token.text;
+			inRun = false;
+		}
+		pendingSpace = "";
+	}
+	if (inRun) text += close;
+	return text + pendingSpace;
+}
+
+// Both sides' lines with their changed words marked. Lines are matched first;
+// each run of removed lines and the added lines beside it are then compared
+// word by word.
+function markChanges(beforeLines, afterLines, prose) {
+	const lines = keptItems(beforeLines, afterLines, 4_000_000);
+	const markedBefore = [...beforeLines];
+	const markedAfter = [...afterLines];
+	let i = 0;
+	let j = 0;
+	while (i < beforeLines.length || j < afterLines.length) {
+		if (i < beforeLines.length && j < afterLines.length && lines.keptBefore[i] && lines.keptAfter[j]) {
+			i++;
+			j++;
+			continue;
+		}
+		const removedFrom = i;
+		while (i < beforeLines.length && !lines.keptBefore[i]) i++;
+		const addedFrom = j;
+		while (j < afterLines.length && !lines.keptAfter[j]) j++;
+		markRun(removedFrom, i, addedFrom, j);
+	}
+	return { markedBefore, markedAfter };
+
+	function markRun(removedFrom, removedTo, addedFrom, addedTo) {
+		const side = (lineList, from, to) => {
+			const perLine = [];
+			const flat = [];
+			for (let index = from; index < to; index++) {
+				const tokens = tokensOf(lineList[index], prose);
+				perLine.push(tokens);
+				// One by one: spreading a very long line into push overflows the
+				// stack (CO-Q327 (a)).
+				for (const token of tokens) flat.push(token.text);
+				flat.push("\n");
+			}
+			return { perLine, flat };
+		};
+		const removed = side(beforeLines, removedFrom, removedTo);
+		const added = side(afterLines, addedFrom, addedTo);
+		const words = keptItems(removed.flat, added.flat, 4_000_000);
+		const write = (sideTokens, kept, target, from, open, close) => {
+			let position = 0;
+			sideTokens.perLine.forEach((tokens, offset) => {
+				const changed = tokens.map((token, tokenIndex) => !kept[position + tokenIndex]);
+				position += tokens.length + 1;
+				target[from + offset] = markedLine(tokens, changed, open, close);
+			});
+		};
+		write(removed, words.keptBefore, markedBefore, removedFrom, REMOVED_OPEN, REMOVED_CLOSE);
+		write(added, words.keptAfter, markedAfter, addedFrom, ADDED_OPEN, ADDED_CLOSE);
+	}
+}
+
+const page = [`# ${title}`, "", `Every change between \`${base}\` and \`${head}\`, as it read before and as it reads after: a Markdown file by section, any other file by its changed lines. In the page md-html makes, the words that changed are red before and green after.`, ""];
 // The file's name before and after the change: they differ for a rename.
 let oldName = null;
 let newName = null;
@@ -171,16 +325,26 @@ function writeSections() {
 		}
 		page.push(`*${section.title}*`, "");
 		if (old && sameButWhitespace(old.lines, section.lines)) page.push("Only trailing spaces changed in this section.", "");
-		if (old) page.push("*Before:*", "", ...quoted(old.lines), "");
+		const { markedBefore, markedAfter } = markChanges(old ? old.lines : [], section.lines, true);
+		if (old) addLines("*Before:*", "", quoted(markedBefore), "");
 		else page.push("*Before:* not on the page; this section is new.", "");
-		page.push("*After:*", "", ...quoted(section.lines), "");
+		addLines("*After:*", "", quoted(markedAfter), "");
 	}
 	for (const old of before) {
 		if (afterKeys.has(old.key)) continue;
-		page.push(`*${old.title}*`, "", "*Before:*", "", ...quoted(old.lines), "");
+		addLines(`*${old.title}*`, "", "*Before:*", "", quoted(markChanges(old.lines, [], true).markedBefore), "");
 		page.push("*After:* no section of this name; its text may have moved under another heading.", "");
 	}
 	if (unchanged) page.push(`*${unchanged} unchanged section(s) of this page left out.*`, "");
+}
+
+// Lines onto the page, each argument a line or a list of lines, added one
+// by one: a list spread into push overflows the stack when it is very long.
+function addLines(...parts) {
+	for (const part of parts) {
+		if (Array.isArray(part)) for (const line of part) page.push(line);
+		else page.push(part);
+	}
 }
 
 // --- code, by changed lines ---
@@ -188,12 +352,13 @@ function writeSections() {
 function writeChange() {
 	if (!removedLines.length && !addedLines.length) return;
 	writeHeading();
-	for (const [label, lines] of [["Before", removedLines], ["After", addedLines]]) {
+	const { markedBefore, markedAfter } = markChanges(removedLines, addedLines, false);
+	for (const [label, lines] of [["Before", markedBefore], ["After", markedAfter]]) {
 		page.push(`*${label}:*`, "");
 		if (!lines.length) page.push("> (nothing)");
 		else {
 			const fence = fenceFor(lines);
-			page.push(fence, ...lines, fence);
+			addLines(fence, lines, fence);
 		}
 		page.push("");
 	}
