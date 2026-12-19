@@ -97,13 +97,18 @@ function keptItems(before, after, limit) {
 // A line's tokens, each { text, markable }. Prose keeps its line prefix (a
 // heading's #, a quote's >, a list marker) and its Markdown syntax unmarked,
 // and a code span or a link's target whole, so a mark never splits them.
-const prosePrefix = /^\s*(?:(?:#{1,6}|>|[-*+]|\d+[.)])(?:\s+|$))*/;
+// A quote's > needs no space after it (CO-Q328 (a)).
+const prosePrefix = /^\s*(?:>\s*|(?:#{1,6}|[-*+]|\d+[.)])(?:\s+|$))*/;
 // A line that is all syntax: a fence, a rule, a heading's underline, a
-// table's delimiter row. A mark in it would break it, so it stays whole.
-const proseSyntaxLine = /^\s*(?:`{3,}.*|~{3,}.*|[-*_=\s]{3,}|[\s:|-]*-[\s:|-]*)$/;
-const proseToken = /`+[^`]*`+|\]\([^)]*\)|\*\*|__|`+|[*_|[\]]|\s+|[^\s`*_|[\]]+/g;
-const proseSyntax = /^(?:\]\(.*\)|\*\*|__|`+|[*_|[\]])$/;
-const codeToken = /\s+|[A-Za-z0-9_]+|[^\sA-Za-z0-9_]/g;
+// table's delimiter row, a link's reference definition. A mark in it would
+// break it, so it stays whole.
+const proseSyntaxLine = /^\s*(?:`{3,}.*|~{3,}.*|[-*_=\s]{3,}|[\s:|-]*-[\s:|-]*|\[[^\]]+\]:\s.*)$/;
+// The u flag keeps a character beyond U+FFFF, an emoji, whole (CO-Q330 (a));
+// ![ and ~~ are syntax, so an image and struck text keep their Markdown
+// (CO-Q328 (a), CO-Q329 (a)).
+const proseToken = /`+[^`]*`+|\]\([^)]*\)|\*\*|__|~~|!\[|`+|[*_|[\]]|\s+|[^\s`*_~|![\]]+|[~!]/gu;
+const proseSyntax = /^(?:\]\(.*\)|\*\*|__|~~|!\[|`+|[*_|[\]])$/u;
+const codeToken = /\s+|[A-Za-z0-9_]+|[^\sA-Za-z0-9_]/gu;
 function tokensOf(line, prose) {
 	if (prose && proseSyntaxLine.test(line)) return [{ text: line, markable: false }];
 	const tokens = [];
@@ -178,7 +183,10 @@ function markChanges(beforeLines, afterLines, prose) {
 			for (let index = from; index < to; index++) {
 				const tokens = tokensOf(lineList[index], prose);
 				perLine.push(tokens);
-				flat.push(...tokens.map((token) => token.text), "\n");
+				// One by one: spreading a very long line into push overflows the
+				// stack (CO-Q327 (a)).
+				for (const token of tokens) flat.push(token.text);
+				flat.push("\n");
 			}
 			return { perLine, flat };
 		};
@@ -188,7 +196,7 @@ function markChanges(beforeLines, afterLines, prose) {
 		const write = (sideTokens, kept, target, from, open, close) => {
 			let position = 0;
 			sideTokens.perLine.forEach((tokens, offset) => {
-				const changed = tokens.map((_, k) => !kept[position + k]);
+				const changed = tokens.map((token, tokenIndex) => !kept[position + tokenIndex]);
 				position += tokens.length + 1;
 				target[from + offset] = markedLine(tokens, changed, open, close);
 			});
@@ -318,16 +326,25 @@ function writeSections() {
 		page.push(`*${section.title}*`, "");
 		if (old && sameButWhitespace(old.lines, section.lines)) page.push("Only trailing spaces changed in this section.", "");
 		const { markedBefore, markedAfter } = markChanges(old ? old.lines : [], section.lines, true);
-		if (old) page.push("*Before:*", "", ...quoted(markedBefore), "");
+		if (old) addLines("*Before:*", "", quoted(markedBefore), "");
 		else page.push("*Before:* not on the page; this section is new.", "");
-		page.push("*After:*", "", ...quoted(markedAfter), "");
+		addLines("*After:*", "", quoted(markedAfter), "");
 	}
 	for (const old of before) {
 		if (afterKeys.has(old.key)) continue;
-		page.push(`*${old.title}*`, "", "*Before:*", "", ...quoted(markChanges(old.lines, [], true).markedBefore), "");
+		addLines(`*${old.title}*`, "", "*Before:*", "", quoted(markChanges(old.lines, [], true).markedBefore), "");
 		page.push("*After:* no section of this name; its text may have moved under another heading.", "");
 	}
 	if (unchanged) page.push(`*${unchanged} unchanged section(s) of this page left out.*`, "");
+}
+
+// Lines onto the page, each argument a line or a list of lines, added one
+// by one: a list spread into push overflows the stack when it is very long.
+function addLines(...parts) {
+	for (const part of parts) {
+		if (Array.isArray(part)) for (const line of part) page.push(line);
+		else page.push(part);
+	}
 }
 
 // --- code, by changed lines ---
@@ -341,7 +358,7 @@ function writeChange() {
 		if (!lines.length) page.push("> (nothing)");
 		else {
 			const fence = fenceFor(lines);
-			page.push(fence, ...lines, fence);
+			addLines(fence, lines, fence);
 		}
 		page.push("");
 	}

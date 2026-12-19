@@ -85,6 +85,9 @@ async function loadMarked() {
 // and close. Keep them equal to diff-page's.
 const CHANGE_TAGS = { "": "<del>", "": "</del>", "": "<ins>", "": "</ins>" };
 const markChanges = (html) => html.replace(/[-]/g, (mark) => CHANGE_TAGS[mark]);
+// Text for an attribute or the page's title, where no colour shows: its marks
+// dropped, then escaped.
+const plainText = (s) => escapeHtml(String(s).replace(/[-]/g, ""));
 
 const escapeHtml = (s) =>
 	String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
@@ -121,7 +124,7 @@ function page(title, body, source, hasMermaid) {
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>${escapeHtml(title)}</title>
+<title>${plainText(title)}</title>
 <style>
   :root { color-scheme: light dark; }
   body { font: 15px/1.55 system-ui, sans-serif; margin: 2rem auto; max-width: 60rem; padding: 0 1rem; }
@@ -185,12 +188,12 @@ async function main() {
 					const inner = this.parser.parseInline(tokens);
 					const url = safeUrl(href);
 					if (!url) return inner;
-					return `<a href="${escapeHtml(placeUrl(url, dir))}"${title ? ` title="${escapeHtml(title)}"` : ""}>${inner}</a>`;
+					return `<a href="${escapeHtml(placeUrl(url, dir))}"${title ? ` title="${plainText(title)}"` : ""}>${inner}</a>`;
 				},
 				image({ href, title, text }) {
 					const url = safeUrl(href);
 					if (!url) return escapeHtml(text);
-					return `<img src="${escapeHtml(placeUrl(url, dir))}" alt="${escapeHtml(text)}"${title ? ` title="${escapeHtml(title)}"` : ""}>`;
+					return `<img src="${escapeHtml(placeUrl(url, dir))}" alt="${plainText(text)}"${title ? ` title="${plainText(title)}"` : ""}>`;
 				},
 				// Markdown's ~~struck~~ text, as s: del is kept for diff-page's red.
 				del({ tokens }) {
