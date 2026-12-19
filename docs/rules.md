@@ -289,11 +289,20 @@ STATUS seat=<name> state=<working|waiting-for-PM|waiting-for-seat|ready-for-lead
     - When the lead holds a seat's work on such a step, it tells the seat with `team.sh send`, and the seat asks it in its own pane.
 - **The other states:**
     - `ready-for-lead` only when a deliverable of yours waits for the lead's review or merge authorisation;
-    - `idle` when nobody owes you anything, a report you sent included;
+    - `idle` when nobody owes you anything, a report you sent included, and your Ready column is empty;
     - `done` when your task is finished;
     - `working` while you act;
     - `blocked` when you cannot go on and nobody you can name can unblock you.
 - **The tab:** the seat's tmux tab takes its colour from that line: red, orange or yellow by `worst`, green at `open=0`. "PM" is the operator.
+
+### An idle seat takes its next work from Ready
+
+A seat with nothing left to work on takes its next work item from its own Ready column on the board. This holds at all times, attended or in a window (the operator, "a seat can grab work from its Ready column. That should be the default rule for idle seats during 24/7/365", 16 Dec 2026 23:31; CS-Q343).
+
+- **When:** the seat has no work in hand that it can move on. Waiting on the operator, the lead or another seat for one item doesn't stop it from taking the next.
+- **Taking it:** the seat moves the item to In progress (rule 9) and reports with `team.sh report` that it took it, naming the item.
+- **The rules still apply:** the item keeps the tier its brief records (rule 1). Its live run, review, merge and gos follow their rules, and in a window the terms bind it (rule 15).
+- **An empty Ready column:** the seat's state is `idle`.
 
 ### The signal
 

@@ -2,6 +2,18 @@
 
 Every release of this repo, newest first, in the [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) format. Versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as `README.md` defines it for this repo: a major release asks a project to act, and its entries say how.
 
+## [2.49.0] - 2026-12-19
+
+### Added
+
+- `docs/rules.md` rule 0: a seat running the `wizard` skill reads only the key names in `.env` and `.env.*`, never a value, with the command the bullet gives (task 392; CO-Q320 to CO-Q322, the operator, 19 Dec):
+    - **the command:** a quote-aware `awk` that skips the lines of a quoted value, then a filter keeping names of capitals, digits and `_`;
+    - **why:** `cut -d= -f1` and a single `grep` print part of a PEM key; this command printed only names for 80 of 80 test keys, and heimdall read it.
+- **Act:**
+    - the lead: install, at the commit the operator named, then send each seat this line;
+    - each sandbox session: install there;
+    - every seat: read rule 0's new `wizard` bullet in the installed `docs/rules.md`. A reload doesn't reread `rules.md`; the next session start does.
+
 ## [2.48.0] - 2026-12-19
 
 ### Changed
