@@ -2,6 +2,18 @@
 
 Every release of this repo, newest first, in the [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) format. Versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as `README.md` defines it for this repo: a major release asks a project to act, and its entries say how.
 
+## [2.48.0] - 2026-12-19
+
+### Changed
+
+- The lead's skill is named `ea`, upstream's new name for `chief-of-staff` (`mattpocock/skills@4cf254e`, 15 Dec), which a fresh host can no longer install (task 391; CO-Q316, the operator, 19 Dec):
+    - **the kickoff:** step 3 installs `--skill ea`, and step 9 types `/skill:ea`;
+    - **the lead's refresh prompt** (`team.sh refresh lead`) says "Load the ea skill.";
+    - **unchanged:** "chief of staff" as the lead's role, and the skill's procedures, which upstream left as they were.
+- **Act:**
+    - the lead: install `ea` on each host where a lead runs, before installing this release (`npx -y skills@latest add mattpocock/skills -g -a pi -y --skill ea`), then install, at the commit the operator named. The next lead refresh loads `ea`; remove `chief-of-staff` once the lead runs on `ea`;
+    - each sandbox session: install there. No seat reloads: no extension or prompt template changed.
+
 ## [2.47.0] - 2026-12-17
 
 ### Added
