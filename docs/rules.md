@@ -304,24 +304,24 @@ A seat with nothing left to work on takes its next work item from its own Ready 
 - **The rules still apply:** the item keeps the tier its brief records (rule 1). Its live run, review, merge and gos follow their rules, and in a window the terms bind it (rule 15).
 - **An empty Ready column:** the seat's state is `idle`.
 
-### A seat delegates its work to sub-agents
+### A seat delegates its work to subagents
 
-A seat hands the building of each work item to a background sub-agent. Its pane stays free for the operator's and other seats' questions, and its context stays light (the operator, "from now on, in general, seat tasks should be delegated to sub-agents. Seat's pane stays free for operator and other seats' questions, and its context window stays light", 20 Dec 2026 16:24 UTC; CO-Q334).
+A seat hands the building of each work item to a background subagent. Its pane stays free for the operator's and other seats' questions, and its context stays light (the operator, "from now on, in general, seat tasks should be delegated to sub-agents. Seat's pane stays free for operator and other seats' questions, and its context window stays light", 20 Dec 2026 16:24 UTC; CO-Q334).
 
 - **The seat:** keeps every step that is its own:
     - the brief and the report;
     - the live checks (rule 2) and the tier's review (rule 6);
     - the push once its checks pass, merges and other outward steps (rule 13);
     - questions to the operator, replies to seats, and single reads.
-- **The sub-agent:** works in a worktree of its own on the work item's branch (rule 9). It is that worktree's only writer, and commits as the brief says.
-- **Its questions:** the sub-agent sends each question for the operator to the seat. The seat asks it in its own pane, under its own ID (rule 4), and relays the answer back in the operator's words. Facts it can read, and choices that are its own, the seat answers itself.
+- **The subagent:** works in a worktree of its own on the work item's branch (rule 9). It is that worktree's only writer, and commits as the brief says.
+- **Its questions:** the subagent sends each question for the operator to the seat. The seat asks it in its own pane, under its own ID (rule 4), and relays the answer back in the operator's words. Facts it can read, and choices that are its own, the seat answers itself.
 - **The brief:** written to `.scratch/<seat>/` in that worktree, it names:
     - the ceremony line (rule 1);
     - this file's path;
     - the path of each skill the work uses (rule 0), such as `implement` or `tdd`;
     - the scope;
     - the checks to run;
-    - whether the sub-agent commits.
+    - whether the subagent commits.
 
 ### The signal
 
