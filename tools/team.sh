@@ -153,7 +153,7 @@ input_empty() { # pane
 # A pane is busy while pi's "Working" line shows near its bottom.
 busy() { tmux capture-pane -p -J -t "$1" 2> /dev/null | tail -8 | grep -q 'Working'; }
 
-# Text from a seat or another host, for status, waiting and queue to print
+# Text from a seat or another host, for status and queue to print
 # (task 365): read as UTF-8 (a bad byte becomes U+FFFD), its control
 # characters (C0, DEL, C1) made spaces as the board's clean() does, cut to at
 # most that many characters, never inside one. Plain printable ASCII, the
@@ -178,12 +178,13 @@ is_host_name() { # name
 # Seconds since a file was last changed (GNU stat, else BSD stat).
 mtime() { stat -c %Y "$1" 2> /dev/null || stat -f %m "$1"; }
 
-# The remote seats' status files (task 346; CS-Q309 (a)), for status and
-# waiting: each seat tools/remote lists, but the lead and a seat with a window
-# here, as the board shows it. The folder is TEAM_STATUS_DIR, else its line in
-# board.conf beside tools/agents, as the board reads it: the variable when set,
-# even empty, else board.conf's first such line, trimmed. A file whose time is
-# over 10 minutes old is stale: its pi wrote no heartbeat (task 320), so it is
+# The remote seats' status files (task 346; CS-Q309 (a)), for status;
+# team-waiting.ts reads them the same way for waiting. Each seat tools/remote
+# lists, but the lead and a seat with a window here, as the board shows it.
+# The folder is TEAM_STATUS_DIR, else its line in board.conf beside
+# tools/agents, as the board reads it: the variable when set, even empty, else
+# board.conf's first such line, trimmed. A file whose time is over 10 minutes
+# old is stale: its pi wrote no heartbeat (task 320), so it is
 # likely gone. One line per seat, fields split by the unit separator:
 # seat@where, mark (current, stale <minutes>m, no status file, status file
 # unreadable), state, open, worst, ask; or REMOTE and "cannot read <file>"
@@ -2097,54 +2098,10 @@ _box) # pane: show what the delivery check sees
   fi
   ;;
 waiting)
-  # From the windows' options, which only each seat's last STATUS line sets
-  # (open-questions.ts): @status-open, @worst, @state and @ask; not @open,
-  # which the operator's typing clears (CO-Q4). The lead's window is left out.
-  # A failed read of tmux exits 1, never an empty table (CO-Q7).
-  lead=$(lead_pane)
-  leadwin=''
-  [ -z "$lead" ] || leadwin=$(tmux display -p -t "$lead" '#{window_id}')
-  # A unit separator, not a tab: read joins runs of a whitespace IFS, so an
-  # empty field would shift the rest.
-  us=$(printf '\037')
-  # A seat whose extension predates @status-open (not reloaded since 2.20.0),
-  # or with no STATUS line since, has none: its count is @open if set, else
-  # unknown; only an explicit @status-open of 0 makes a "no ID" row.
-  rows=$(tmux list-windows -a -F "#{window_id}$us#{window_name}$us#{@status-open}$us#{@open}$us#{@worst}$us#{@state}$us#{@ask}") ||
-    die "waiting: cannot read the tmux server's windows"
-  printf '%s\n' "$rows" |
-    while IFS="$us" read -r wid name open tabopen worst state ask; do
-      [ "$wid" = "$leadwin" ] && continue
-      # The ask is a seat's own text: no control character reaches the
-      # terminal (task 365); printf, not echo, which may read a backslash.
-      [ -z "$ask" ] || ask=$(printf '%s' "$ask" | printable 1000 | sed 's/|/\\|/g')
-      count=${open:-$tabopen} # the STATUS line's count, else the tab's (CO-Q16)
-      if [ -n "$count" ] && [ "$count" -gt 0 ] 2> /dev/null; then
-        printf '| %s | %s open%s%s |\n' "$name" "$count" "${worst:+, worst $worst}" "${ask:+: $ask}"
-      elif [ "$state" != waiting-for-PM ]; then
-        :
-      elif [ "$open" = 0 ]; then
-        printf '| %s | no ID: %s |\n' "$name" "${ask:-(no ask)}"
-      else
-        printf '| %s | open unknown: %s |\n' "$name" "${ask:-(no ask)}"
-      fi
-    done
-  # The remote seats (task 346): waiting as their status files say; a stale,
-  # missing or unreadable file always, since that seat may be gone (CO-Q270).
-  # printf, not echo, which may read a backslash in the ask (CO-Q272).
-  remote_rows | while IFS="$separator" read -r seat mark state open worst ask; do
-    ask=$(printf '%s' "$ask" | sed 's/|/\\|/g')
-    case $mark in
-    current)
-      if [ -n "$open" ] && [ "$open" -gt 0 ] 2> /dev/null; then
-        printf '| %s | %s open%s%s |\n' "$seat" "$open" "${worst:+, worst $worst}" "${ask:+: $ask}"
-      elif [ "$state" = waiting-for-PM ]; then
-        printf '| %s | no ID: %s |\n' "$seat" "${ask:-(no ask)}"
-      fi ;;
-    stale*) printf '| %s | STALE %s: no heartbeat, its pi is likely gone (last: %s, %s open) |\n' "$seat" "${mark#stale }" "$state" "${open:-?}" ;;
-    *) printf '| %s | %s |\n' "$seat" "$mark" ;;
-    esac
-  done
+  # In TypeScript on Node (task 402). It gets the paths of tools/remote and
+  # tools/agents from here: tools/ is where team.sh was invoked from, and the
+  # .ts file sits beside team.sh's resolved target.
+  TEAM_REMOTE=$remote TEAM_AGENTS=$agents node "$(dirname "$(realpath "$self")")/team-waiting.ts" "$@"
   ;;
 queue)
   for f in "$spool"/*/q/* "$spool"/*/failed/*; do

@@ -2,6 +2,24 @@
 
 Every release of this repo, newest first, in the [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) format. Versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as `README.md` defines it for this repo: a major release asks a project to act, and its entries say how.
 
+## [2.51.0] - 2026-12-20
+
+### Added
+
+- **`docs/rules.md`, Team mechanics:** a seat delegates its work to subagents. The seat keeps the brief, the checks, the review, the push and every outward step, and relays a subagent's questions to the operator. Each subagent writes in a worktree of its own, from a brief in `.scratch/<seat>/` (task 408; CO-Q334, CS-Q377, the operator, 20 Dec).
+
+### Changed
+
+- **`team.sh waiting` runs as TypeScript on Node,** `tools/team-waiting.ts`, the first step of the `team.sh` pilot (task 402; AR-Q113, CS-Q372, the operator, 20 Dec):
+    - **the output** is the same table, byte for byte;
+    - **a bad status file** marks only its seat;
+    - **a failed read** is a row, and a line on stderr naming the file and the error;
+    - **it needs Node 24.12 or later,** to run a `.ts` file with no build step.
+- **Act:**
+    - the lead: check `node --version` is 24.12 or later where seats run, install at the commit the operator named, then send each seat this line;
+    - each sandbox session: install there;
+    - every seat: read the new delegation rule in the installed `docs/rules.md`, Team mechanics. A reload doesn't reread `rules.md`; the next session start does. No extension or prompt template changed.
+
 ## [2.50.0] - 2026-12-19
 
 ### Added
