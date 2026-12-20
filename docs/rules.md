@@ -306,7 +306,7 @@ A seat with nothing left to work on takes its next work item from its own Ready 
 
 ### A seat delegates its work to subagents
 
-A seat hands the building of each work item to a background subagent. Its pane stays free for the operator's and other seats' questions, and its context stays light (the operator, "from now on, in general, seat tasks should be delegated to sub-agents. Seat's pane stays free for operator and other seats' questions, and its context window stays light", 20 Dec 2026 16:24 UTC; CO-Q334).
+A seat hands the building of each work item to a background subagent. Its pane stays free for the operator's and other seats' questions, and its context stays light.
 
 - **The seat:** keeps every step that is its own:
     - the brief and the report;
