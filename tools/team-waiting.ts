@@ -11,19 +11,26 @@
 // out. A failed read of tmux exits 1, never an empty table (CO-Q7).
 // Remote seats (task 346): from their status files, read as team.sh's
 // remote_rows reads them for status; a stale, missing or unreadable file
-// always gets a row, since that seat may be gone (CO-Q270).
+// always gets a row, since that seat may be gone (CO-Q270). Each file is read
+// once, with no check before it: only ENOENT is taken as absent, and any other
+// failure gets team.sh's row and a line on stderr naming the file and its code
+// (CO-Q338 (a); the user, 20 Dec 2026).
 //
 // Text is held as byte strings (latin1, one character per byte), as sh holds
 // it, so a byte that is not UTF-8 passes through unchanged; a status file and
 // a local seat's ask alone are read as UTF-8.
 import { spawnSync } from "node:child_process";
-import { accessSync, constants, existsSync, readFileSync, statSync, writeSync } from "node:fs";
+import { readFileSync, writeSync } from "node:fs";
 import { dirname } from "node:path";
 
 const unitSeparator = "\x1f";
 const blanks = "[ \\t\\n\\v\\f\\r]"; // sh's [[:space:]]
 
 type RemoteRow = { seat: string; mark: string; state: string; open: string; worst: string; ask: string };
+const noFields = { state: "", open: "", worst: "", ask: "" };
+
+type FailedRead = { status: "failed"; code: string };
+type FileRead = { status: "read"; bytes: Buffer } | { status: "absent" } | FailedRead;
 
 function bytesFromText(text: string): string {
   return Buffer.from(text, "utf8").toString("latin1");
@@ -40,15 +47,34 @@ function die(message: string): never {
   process.exit(1);
 }
 
+function errorCode(error: unknown): string {
+  const code = (error as { code?: unknown } | null)?.code;
+  return typeof code === "string" ? code : "unknown error";
+}
+
+// A file read once: absent only on ENOENT, any other failure kept with its code.
+function readFileOnce(file: string): FileRead {
+  try {
+    return { status: "read", bytes: readFileSync(pathFromBytes(file)) };
+  } catch (error) {
+    const code = errorCode(error);
+    return code === "ENOENT" ? { status: "absent" } : { status: "failed", code };
+  }
+}
+
+function reportFailedRead(file: string, read: FailedRead): void {
+  writeSync(2, Buffer.from(`waiting: cannot read ${file}: ${read.code}\n`, "latin1"));
+}
+
 // As sh's $(…) leaves a command's output: without its trailing newlines.
 function withoutTrailingNewlines(bytes: string): string {
   return bytes.replace(/\n+$/, "");
 }
 
 // tmux on the server TEAM_TMUX names (tmux -L), as team.sh's tmux().
-function runTmux(tmuxArguments: string[], stderr: "inherit" | "ignore" = "inherit"): { status: number; output: string } {
+function runTmux(tmuxArguments: string[]): { status: number; output: string } {
   const server = process.env.TEAM_TMUX ? ["-L", process.env.TEAM_TMUX] : [];
-  const result = spawnSync("tmux", [...server, ...tmuxArguments], { stdio: ["inherit", "pipe", stderr], maxBuffer: Infinity });
+  const result = spawnSync("tmux", [...server, ...tmuxArguments], { stdio: ["inherit", "pipe", "inherit"], maxBuffer: Infinity });
   return { status: result.status ?? 1, output: result.stdout ? result.stdout.toString("latin1") : "" };
 }
 
@@ -105,75 +131,77 @@ function findLeadPane(): string {
 }
 
 // The status folder, as team.sh's status_folder(): TEAM_STATUS_DIR when set,
-// even empty, else the first TEAM_STATUS_DIR= line of board.conf beside
-// tools/agents, trimmed.
-function statusFolder(agents: string): string {
+// even empty, else the first TEAM_STATUS_DIR= line of board.conf, trimmed;
+// "" when there is none, and the failed read when board.conf can't be read.
+function statusFolder(boardConf: string): string | FailedRead {
   const fromEnvironment = process.env.TEAM_STATUS_DIR;
   if (fromEnvironment !== undefined) return withoutTrailingNewlines(bytesFromText(fromEnvironment));
-  let boardConf: string;
-  try {
-    boardConf = readFileSync(pathFromBytes(`${dirname(agents)}/board.conf`)).toString("latin1");
-  } catch {
-    return "";
-  }
+  const read = readFileOnce(boardConf);
+  if (read.status === "absent") return "";
+  if (read.status === "failed") return read;
   const settingLine = new RegExp(`^${blanks}*TEAM_STATUS_DIR=`);
-  for (const line of boardConf.split("\n")) {
+  for (const line of read.bytes.toString("latin1").split("\n")) {
     const match = settingLine.exec(line);
     if (match) return line.slice(match[0].length).replace(new RegExp(`^${blanks}+|${blanks}+$`, "g"), "");
   }
   return "";
 }
 
-function isReadableFile(path: Buffer): boolean {
-  try {
-    accessSync(path, constants.R_OK);
-    return statSync(path).isFile();
-  } catch {
-    return false;
-  }
-}
-
 // One status file, as team.sh's read_status_file() (CO-Q272 (a)): unreadable
 // unless it is one JSON object with a string state and a time Date.parse
-// reads; stale when that time is over 10 minutes old.
+// reads; stale when that time is over 10 minutes old. Any failure in reading
+// or converting it, such as String() of {"toString":null}, marks this seat
+// alone unreadable (CO-Q337 (a)).
 function readStatusFile(file: string): Omit<RemoteRow, "seat"> {
-  const path = pathFromBytes(file);
-  const noFields = { state: "", open: "", worst: "", ask: "" };
-  if (!existsSync(path)) return { mark: "no status file", ...noFields };
   const unreadable = { mark: "status file unreadable", ...noFields };
-  let parsed: unknown;
   try {
-    parsed = JSON.parse(readFileSync(path, "utf8"));
+    const read = readFileOnce(file);
+    if (read.status === "absent") return { mark: "no status file", ...noFields };
+    if (read.status === "failed") {
+      reportFailedRead(file, read);
+      return unreadable;
+    }
+    const parsed: unknown = JSON.parse(read.bytes.toString("utf8"));
+    if (parsed === null || typeof parsed !== "object") return unreadable;
+    const record = parsed as Record<string, unknown>;
+    if (typeof record.state !== "string") return unreadable;
+    const at = Date.parse(typeof record.at === "string" ? record.at : "");
+    if (Number.isNaN(at)) return unreadable;
+    const field = (value: unknown) => bytesFromText(String(value ?? "").replace(/[\x00-\x1f\x7f]/g, " "));
+    const ageSeconds = Math.round((Date.now() - at) / 1000);
+    return {
+      mark: ageSeconds > 600 ? `stale ${Math.trunc(ageSeconds / 60)}m` : "current",
+      state: field(record.state),
+      open: field(record.open),
+      worst: field(record.worst),
+      ask: field(record.ask),
+    };
   } catch {
     return unreadable;
   }
-  if (parsed === null || typeof parsed !== "object") return unreadable;
-  const record = parsed as Record<string, unknown>;
-  if (typeof record.state !== "string") return unreadable;
-  const at = Date.parse(typeof record.at === "string" ? record.at : "");
-  if (Number.isNaN(at)) return unreadable;
-  const field = (value: unknown) => bytesFromText(String(value ?? "").replace(/[\x00-\x1f\x7f]/g, " "));
-  const ageSeconds = Math.round((Date.now() - at) / 1000);
-  return {
-    mark: ageSeconds > 600 ? `stale ${Math.trunc(ageSeconds / 60)}m` : "current",
-    state: field(record.state),
-    open: field(record.open),
-    worst: field(record.worst),
-    ask: field(record.ask),
-  };
+}
+
+function cannotReadRow(file: string, read: FailedRead): RemoteRow {
+  reportFailedRead(file, read);
+  return { seat: "REMOTE", mark: `cannot read ${file}`, ...noFields };
 }
 
 // The remote seats, as team.sh's remote_rows(): each seat tools/remote lists,
-// but the lead and a seat with a window here; a REMOTE row when tools/remote
-// can't be read; none without a status folder or tools/remote.
-function remoteRows(remote: string, agents: string): RemoteRow[] {
-  const folder = statusFolder(agents);
-  const remotePath = pathFromBytes(remote);
-  if (folder === "" || !existsSync(remotePath)) return [];
-  if (!isReadableFile(remotePath)) return [{ seat: "REMOTE", mark: `cannot read ${remote}`, state: "", open: "", worst: "", ask: "" }];
-  const localWindows = runTmux(["list-windows", "-a", "-F", "#{window_name}"], "ignore");
-  const localNames = new Set(localWindows.status === 0 ? withoutTrailingNewlines(localWindows.output).split("\n") : []);
-  const lines = readFileSync(remotePath).toString("latin1").split("\n");
+// but the lead and a seat with a window here (localNames, from the main
+// loop's one read of tmux, CO-Q339 (a)); a REMOTE row for each of
+// tools/remote and board.conf that can't be read; none without a status
+// folder or tools/remote.
+function remoteRows(remote: string, agents: string, localNames: Set<string>): RemoteRow[] {
+  const boardConf = `${dirname(agents)}/board.conf`;
+  const folder = statusFolder(boardConf);
+  if (folder === "") return [];
+  const remoteRead = readFileOnce(remote);
+  if (remoteRead.status === "absent") return [];
+  const failedRows: RemoteRow[] = [];
+  if (typeof folder !== "string") failedRows.push(cannotReadRow(boardConf, folder));
+  if (remoteRead.status === "failed") failedRows.push(cannotReadRow(remote, remoteRead));
+  if (typeof folder !== "string" || remoteRead.status === "failed") return failedRows;
+  const lines = remoteRead.bytes.toString("latin1").split("\n");
   if (lines.at(-1) === "") lines.pop();
   const rows: RemoteRow[] = [];
   for (const line of lines) {
@@ -211,8 +239,10 @@ const windows = runTmux(["list-windows", "-a", "-F", windowFormat]);
 if (windows.status !== 0) die("waiting: cannot read the tmux server's windows");
 
 let table = "";
+const localNames = new Set<string>(); // every window's, the lead's included, as remote_rows took them
 for (const row of withoutTrailingNewlines(windows.output).split("\n")) {
   const [windowId, name, statusOpen, tabOpen, worst, state, seatAsk] = readFields(row, unitSeparator, 7);
+  localNames.add(name);
   if (windowId === leadWindow) continue;
   const ask = seatAsk === "" ? "" : escapeTableBars(printableText(seatAsk, 1000));
   const count = statusOpen !== "" ? statusOpen : tabOpen; // the STATUS line's count, else the tab's (CO-Q16)
@@ -222,7 +252,7 @@ for (const row of withoutTrailingNewlines(windows.output).split("\n")) {
   else table += `| ${name} | open unknown: ${ask || "(no ask)"} |\n`;
 }
 
-for (const row of remoteRows(bytesFromText(remote), bytesFromText(agents))) {
+for (const row of remoteRows(bytesFromText(remote), bytesFromText(agents), localNames)) {
   const ask = escapeTableBars(row.ask);
   if (row.mark === "current") {
     if (isShellIntegerAboveZero(row.open)) table += `| ${row.seat} | ${row.open} open${row.worst ? `, worst ${row.worst}` : ""}${ask ? `: ${ask}` : ""} |\n`;
@@ -234,4 +264,12 @@ for (const row of remoteRows(bytesFromText(remote), bytesFromText(agents))) {
   }
 }
 
-if (table !== "") writeSync(1, Buffer.from(table, "latin1"));
+// Written whole; a reader that closed early (team.sh waiting | head -1) ends
+// it quietly with sh's status for SIGPIPE, 141 (CO-Q340 (a)).
+const tableBytes = Buffer.from(table, "latin1");
+try {
+  for (let written = 0; written < tableBytes.length; ) written += writeSync(1, tableBytes, written);
+} catch (error) {
+  if (errorCode(error) === "EPIPE") process.exit(141);
+  throw error;
+}
