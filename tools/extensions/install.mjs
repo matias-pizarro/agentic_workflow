@@ -20,8 +20,8 @@
 // and any other text in that file is kept; it is written through a symlink,
 // keeps the file's mode, and is left alone when nothing changes; it warns when
 // another context file in ~/.pi/agent would hide it. settings.json's
-// subagents.defaultInheritGlobalContext is set true, so subagents and workers,
-// which pi-subagents otherwise strips of global context, get it too (CO-Q53).
+// subagents.defaultInheritGlobalContext is set true, so subagents, which
+// pi-subagents otherwise strips of global context, get it too (CO-Q53).
 //
 // It adds the Read deny rules of claude-read-deny.json, beside this file, to
 // permissions.deny in ~/.claude/settings.json, keeping every other setting
