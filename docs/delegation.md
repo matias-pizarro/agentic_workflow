@@ -6,14 +6,14 @@ The section between the two markers below sums up the delegation rule of [rules.
 
 **How agents see it:** `tools/extensions/install.mjs` copies the section into Pi's global context file, `~/.pi/agent/AGENTS.md`, beside the layout guideline of [writing.md](writing.md), the same way.
 
-**Keep it short:** every word between the markers is sent to the model with each turn of every session, worker and subagent. It changes with the rule, and is reviewed with it on 5 Jan 2027.
+**Keep it short:** every word between the markers is sent to the model with each turn of every session and subagent. It changes with the rule, and is reviewed with it on 5 Jan 2027.
 
 <!-- agentic_workflow:delegation:start -->
 ## Delegating to subagents (experimental)
 
 **Who:** every seat and the lead. The operator has asked you to delegate, as this section says.
 
-**The test:** hand to a subagent any task you expect to keep you busy for more than 30 s of wall-clock time.
+**The test:** hand to a subagent any task you expect to keep you busy for more than 30 s of wall-clock time. A guess that runs long goes out at its next step.
 
 **You keep:**
 - questions to the operator;
