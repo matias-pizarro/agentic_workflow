@@ -100,7 +100,7 @@ The reasons behind two of the roles:
 5. **Build and run.** The seat builds the work, with `implement` for one work item, or with `implement-spec` for a spec, one subagent per work item in parallel. It runs the work live on an expendable host, by trial and error, until it works.
 6. **Review**, as the tier says: none, one pass, or the review loop. Each round's summary comes to you through the lead.
 7. **Merge.**
-    - The seat merges the integration branch into its own, and resolves any conflict there. Code changed since its last live run runs live again.
+    - The seat's subagent merges the integration branch into the work branch, and resolves any conflict there. Code changed since its last live run runs live again.
     - Its ready report, in the `pr` skill's shape, is the page you read.
     - Then the branch merges into the integration branch, and pushing waits for your go.
     - The seat closes the work item and tells its owner.
