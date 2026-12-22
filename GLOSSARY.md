@@ -51,4 +51,8 @@ In prose, the name stands alone: "the coach", "heimdall".
 
 **Brief**: the lead's written instructions to a seat for one piece of work. Its first line is the Ceremony line. Not "task file".
 
+**Subagent**: a child agent that a seat or the lead launches to do one task, of any agent type.
+
+**Worker**: only the name of one Pi agent type (pi-subagents' `worker`), not a role.
+
 **Decider**: who a Ceremony line or a recorded choice quotes: the operator, or, for a fully agentic work item, the seat, by its name (rules.md rules 1 and 5).
