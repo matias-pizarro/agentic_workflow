@@ -1,6 +1,6 @@
 # Playbook: running a project with a team of Pi agents
 
-This is how to run software work with a team of [Pi](https://github.com/earendil-works/pi) agents, one lead and several workers, with you deciding everything that matters. It keeps what worked on a multi-day project and guards against what went wrong there. Reading it takes about 20 minutes.
+This is how to run software work with a team of [Pi](https://github.com/earendil-works/pi) agents, one lead and several seats with their subagents, with you deciding everything that matters. It keeps what worked on a multi-day project and guards against what went wrong there. Reading it takes about 20 minutes.
 
 This playbook is a blueprint: one methodology for many projects.
 
@@ -71,7 +71,7 @@ The scope grew through the lead's recommendations, which the operator accepted 5
 | **Operator** | you | the goal and every decision (below the table) | is asked for a fact an agent could look up |
 | **Lead** | one Pi session running the `ea` skill, its working directory in the wiki | the wiki and briefs; asking you questions, relaying answers, recording decisions | edits project files or commits in the project repo; grows scope |
 | **Seat** | one Pi session per workflow, in its own tmux window, started by the lead: a coordinator or a builder (below the table) | every edit and commit for its task, its review loop, its report | decides for you; claims a choice of its own was yours |
-| **Worker** | a subagent a seat starts (with `pi-subagents`), e.g. one implementer per work item in its own git worktree | one work item or one investigation | outlives its task |
+| **Subagent** | a background agent a seat starts (with `pi-subagents`) for any task it expects to take over 30 s, e.g. one implementer per work item in its own git worktree | one task from its seat's brief: a build, an investigation, a fix, a merge of the integration branch | outlives its task; asks you a question itself, instead of through its seat |
 | **Reviewer** | a different model from the writer's (e.g. GPT reviewing Claude's code), started by the `review-loop` or `code-review` skill | a findings report | edits files |
 
 **The operator decides:**
@@ -98,10 +98,10 @@ The reasons behind two of the roles:
 2. **Sizing.** For each piece of work the lead asks `❓ CS-Q1 – Size <work> as <tier>?`, quoting your words and saying what each tier would build. It recommends the lowest tier your words allow. You answer.
 3. **Brief.** The lead writes a short brief, a file whose first line records your choice, `Ceremony: script (the operator, "yes", 14 Nov 09:57)`. The team script refuses a brief without that line. The lead then starts a seat on it.
 4. **Plan, if the work is big.** The seat runs `grill-with-docs` with you to settle the design, then `to-spec` and `to-tickets`, which write a spec and one work item per slice in the project's tracker (`docs/agents/issue-tracker.md`), each with the work items blocking it. Small work skips this.
-5. **Build and run.** The seat builds the work, with `implement` for one work item, or with `implement-spec` for a spec, one worker per work item in parallel. It runs the work live on an expendable host, by trial and error, until it works.
+5. **Build and run.** The seat builds the work, with `implement` for one work item, or with `implement-spec` for a spec, one subagent per work item in parallel. It runs the work live on an expendable host, by trial and error, until it works.
 6. **Review**, as the tier says: none, one pass, or the review loop. Each round's summary comes to you through the lead.
 7. **Merge.**
-    - The seat merges the integration branch into its own, and resolves any conflict there. Code changed since its last live run runs live again.
+    - The seat's subagent merges the integration branch into the work branch, and resolves any conflict there. Code changed since its last live run runs live again.
     - Its ready report, in the `pr` skill's shape, is the page you read.
     - Then the branch merges into the integration branch, and pushing waits for your go.
     - The seat closes the work item and tells its owner.
