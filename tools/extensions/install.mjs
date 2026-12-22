@@ -19,6 +19,7 @@
 // delegation paragraph, docs/delegation.md's section between its own two
 // markers, after it (task 428): each block between the same markers there is
 // replaced, or appended when absent, and any other text in that file is kept;
+// blocks that overlap there are refused, and the file left as it was;
 // it is written through a symlink,
 // keeps the file's mode, and is left alone when nothing changes; it warns when
 // another context file in ~/.pi/agent would hide it. settings.json's
@@ -75,19 +76,16 @@ mkdirSync(join(agent, "prompts"), { recursive: true });
 const templates = readdirSync(prompts).filter((name) => name.endsWith(".md"));
 for (const name of templates) copyFileSync(join(prompts, name), join(agent, "prompts", name));
 
-// Each block AGENTS.md gets, in this order: its source in docs/ and its markers' name.
-const contextBlocks = [
-	{ source: "writing.md", markerName: "writing" },
-	{ source: "delegation.md", markerName: "delegation" },
-];
-const markersOf = (markerName) => [`<!-- agentic_workflow:${markerName}:start -->`, `<!-- agentic_workflow:${markerName}:end -->`];
-const between = (text, where, markerName) => {
-	const [start, end] = markersOf(markerName);
-	const a = text.indexOf(start);
-	const b = text.indexOf(end);
-	if (a < 0 || b < a || text.indexOf(start, a + 1) >= 0 || text.indexOf(end, b + 1) >= 0)
-		throw new Error(`install: ${where} must hold each ${markerName} marker exactly once, start before end`);
-	return [a, b + end.length];
+// Each block AGENTS.md gets, in this order, from docs/<name>.md, between the markers of its name.
+const contextBlockNames = ["writing", "delegation"];
+const markersOf = (blockName) => [`<!-- agentic_workflow:${blockName}:start -->`, `<!-- agentic_workflow:${blockName}:end -->`];
+const between = (text, where, blockName) => {
+	const [start, end] = markersOf(blockName);
+	const startOffset = text.indexOf(start);
+	const endOffset = text.indexOf(end);
+	if (startOffset < 0 || endOffset < startOffset || text.indexOf(start, startOffset + 1) >= 0 || text.indexOf(end, endOffset + 1) >= 0)
+		throw new Error(`install: ${where} must hold each ${blockName} marker exactly once, start before end`);
+	return [startOffset, endOffset + end.length];
 };
 const named = join(agent, "AGENTS.md");
 // Through a symlink, the file it points to is rewritten, and the link kept.
@@ -104,16 +102,31 @@ try {
 	} catch (error) {
 		if (error.code !== "ENOENT") throw error;
 	}
+	const hasBlock = (text, blockName) => markersOf(blockName).some((marker) => text.includes(marker));
+	// A block inside or across another would be lost in the replacing, so overlaps are refused first.
+	const currentRanges = contextBlockNames
+		.filter((blockName) => hasBlock(current, blockName))
+		.map((blockName) => {
+			const [startOffset, endOffset] = between(current, context, blockName);
+			return { blockName, startOffset, endOffset };
+		})
+		.sort((first, second) => first.startOffset - second.startOffset);
+	for (let i = 1; i < currentRanges.length; i++)
+		if (currentRanges[i].startOffset < currentRanges[i - 1].endOffset)
+			throw new Error(`install: ${context} has its ${currentRanges[i - 1].blockName} and ${currentRanges[i].blockName} blocks overlapping; each block's markers must stand apart`);
 	let next = current;
-	for (const { source, markerName } of contextBlocks) {
-		const sourceText = readFileSync(join(dirname(fileURLToPath(import.meta.url)), "..", "..", "docs", source), "utf8");
-		const [ws, we] = between(sourceText, `docs/${source}`, markerName);
-		const block = sourceText.slice(ws, we);
-		const [start, end] = markersOf(markerName);
-		if (next.includes(start) || next.includes(end)) {
-			const [cs, ce] = between(next, context, markerName);
-			next = next.slice(0, cs) + block + next.slice(ce);
-		} else next = next ? `${next.replace(/\n*$/, "\n\n")}${block}\n` : `${block}\n`;
+	for (const blockName of contextBlockNames) {
+		const sourceText = readFileSync(join(dirname(fileURLToPath(import.meta.url)), "..", "..", "docs", `${blockName}.md`), "utf8");
+		const [sourceStart, sourceEnd] = between(sourceText, `docs/${blockName}.md`, blockName);
+		const block = sourceText.slice(sourceStart, sourceEnd);
+		if (hasBlock(next, blockName)) {
+			const [contextStart, contextEnd] = between(next, context, blockName);
+			next = next.slice(0, contextStart) + block + next.slice(contextEnd);
+		} else {
+			// Only the missing part of a blank line before the block is added; trailing blank lines are kept.
+			const separator = !next || next.endsWith("\n\n") ? "" : next.endsWith("\n") ? "\n" : "\n\n";
+			next = `${next}${separator}${block}\n`;
+		}
 	}
 	if (next === current) contextReport = `${contextBlocksName} already in ${named}`;
 	else {

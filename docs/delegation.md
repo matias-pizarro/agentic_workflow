@@ -11,7 +11,7 @@ The section between the two markers below sums up the delegation rule of [rules.
 <!-- agentic_workflow:delegation:start -->
 ## Delegating to subagents (experimental)
 
-**Who:** every seat and the lead. The operator has asked you to delegate, as this section says.
+**Who:** every seat and the lead. The operator has asked you to delegate.
 
 **The test:** hand to a subagent any task you expect to keep you busy for more than 30 s of wall-clock time. A guess that runs long goes out at its next step.
 
@@ -20,11 +20,12 @@ The section between the two markers below sums up the delegation rule of [rules.
 - gos, and production steps with no undo;
 - the merge into `integration`, and the push;
 - your check before a push;
-- replies to seats.
+- replies to seats;
+- if you are the lead, rule 10's gate steps.
 
 **A subagent** delegates only to run parts of its task in parallel, one level deep.
 
 **Experimental:** from 22 Dec 2026, reviewed on 5 Jan 2027.
 
-**The full rule:** `rules.md`, Team mechanics, "A seat delegates its work to subagents (experimental, from 22 Dec 2026)".
+**The full rule:** `rules.md`, "A seat delegates its work to subagents".
 <!-- agentic_workflow:delegation:end -->
