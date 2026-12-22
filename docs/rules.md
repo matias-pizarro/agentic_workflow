@@ -341,7 +341,7 @@ A seat with nothing left to work on takes its next work item from its own Ready 
 
 **The red commit:** a subagent building code works test-first where it applies:
 
-1. it commits the failing test on its own, the subject ending `(red)` and the failure output in the message; this shows rule 14's first failure;
+1. it commits the failing test on its own, the subject ending `(red)` and the failure output in the message. This shows rule 14's first failure.
 2. then it commits the fix separately.
 
 Where a repo's hooks refuse a commit whose tests fail, the subagent keeps the failing run's output as a log, names that log in its report, and never skips a hook.
