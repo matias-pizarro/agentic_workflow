@@ -29,6 +29,7 @@ The repo holds:
 - **[unattended-windows.md](unattended-windows.md)**: how the lead runs work while you are away (rule 15).
 - **[commands.md](commands.md)**: the commands you type in a pane, and the extensions and prompt templates behind them.
 - **[writing.md](writing.md)**: the layout guideline every agent sees in its system prompt (rule 17).
+- **[delegation.md](delegation.md)**: the delegation paragraph every agent sees in its system prompt beside it (task 428).
 - **`tools/`**, the scripts:
     - **`team.sh`**: the team script;
     - **`src-pre-commit`**: the lead's commit guard;
