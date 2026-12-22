@@ -1,6 +1,6 @@
 # Rules
 
-Process rules for every agent on a team run by this playbook: the lead, seats, workers and reviewers. "The operator" is the human who decides. Each rule's reason is in [index.md](index.md) under the same number; read it when a case is unclear. `<root>` is defined at the top of index.md.
+Process rules for every agent on a team run by this playbook: the lead, seats, subagents and reviewers. "The operator" is the human who decides. Each rule's reason is in [index.md](index.md) under the same number; read it when a case is unclear. `<root>` is defined at the top of index.md.
 
 ## The rules
 
@@ -206,10 +206,10 @@ A push, a publication, spend beyond the stated cap, or content sent off the mach
 
 ### 14. Checks changed, not code
 
-Any change to a check, test, fixture, check setup or acceptance criterion, by anyone (seat, worker, a fix driven by review or by a live run), at any time:
+Any change to a check, test, fixture, check setup or acceptance criterion, by anyone (seat, subagent, a fix driven by review or by a live run), at any time:
 
 - opens its report with `⚠️ CHECK CHANGED, NOT CODE`, names the check, its old and new assertion and why, and goes to the operator as `❓ CHK-Qn`; a pass resting on it counts only once the operator answers;
-- a new or changed check is first shown to fail on the broken code; only then does its pass count.
+- a new or changed check is first shown to fail on the broken code; only then does its pass count. A subagent shows it with a red commit (Team mechanics, "A seat delegates its work to subagents").
 
 **Why:** changing a check to make it pass is the easiest way to hide a real failure, and checks are the source of truth, so a weakened check silently weakens everything resting on it. Examples: a live check's timeout relaxed until it passed; a bridge step that passed on code failing open.
 
@@ -268,7 +268,7 @@ The seat that designs a component also builds and maintains it: no component pas
 Text written for people (docs, briefs, findings, notes, wiki pages, handoffs, questions, Vikunja tasks and comments, messages) follows [writing.md](writing.md):
 
 - **The test:** the rendered page, looked at without reading, shows its parts and how they nest by its headings, lists and bold labels alone.
-- **Where agents see it:** `install.mjs` puts its rules in Pi's global context file, `~/.pi/agent/AGENTS.md`, and has pi-subagents pass that file to children, so they are in every session's, worker's and subagent's system prompt.
+- **Where agents see it:** `install.mjs` puts its rules in Pi's global context file, `~/.pi/agent/AGENTS.md`, and has pi-subagents pass that file to children, so they are in every session's and subagent's system prompt.
 - **Who checks it:** every review (rule 6) and Docs' weekly read (rule 16).
 
 ## Team mechanics
@@ -304,16 +304,29 @@ A seat with nothing left to work on takes its next work item from its own Ready 
 - **The rules still apply:** the item keeps the tier its brief records (rule 1). Its live run, review, merge and gos follow their rules, and in a window the terms bind it (rule 15).
 - **An empty Ready column:** the seat's state is `idle`.
 
-### A seat delegates its work to subagents
+### A seat delegates its work to subagents (experimental, from 22 Dec 2026)
 
-A seat hands the building of each work item to a background subagent. Its pane stays free for the operator's and other seats' questions, and its context stays light.
+**Experimental:** coach reads the seats' session logs weekly from 29 Dec 2026, counting the sessions, the subagent runs (failed ones and those that caused a fix apart), and the turns over 30 s still done in the pane. A retro (rule 12) on 5 Jan 2027 keeps, adapts or walks back this section; walking it back is a release that removes it.
 
-- **The seat:** keeps every step that is its own:
-    - the brief and the report;
-    - the live checks (rule 2) and the tier's review (rule 6);
-    - the push once its checks pass, merges and other outward steps (rule 13);
-    - questions to the operator, replies to seats, and single reads.
+**The test:** a seat hands to a background subagent any task it expects to keep it busy for more than 30 s of wall-clock time, so its pane stays free for the operator's and other seats' questions, and its context stays light. A guess that runs long goes out at its next step.
+
+- **What goes out, for example:**
+    - building;
+    - investigations;
+    - drafting pages and run sheets;
+    - live runs on an expendable host (rule 2);
+    - fixes after review;
+    - merging the integration branch into the work branch;
+    - production steps that have a written undo (below).
+- **What the seat always keeps:**
+    - questions to the operator, and replies to seats;
+    - gos, and the production steps with no undo;
+    - the merge into the integration branch (rule 9), after a subagent's test-merge (below);
+    - the push (rule 13), after its own short check: `merge-ready`, and the counts in the logs.
+- **The lead:** follows the same test, and keeps rule 10's gate steps.
 - **The subagent:** works in a worktree of its own on the work item's branch (rule 9). It is that worktree's only writer, and commits as the brief says.
+- **The test-merge:** before the seat merges, a subagent merges the branch into a fresh worktree of the integration branch in a temporary folder, with no conflict and the hooks passing, then deletes that worktree.
+- **A production step:** a subagent runs only a step that has a written undo. Its brief quotes the operator's go (rule 5), the run sheet's steps and each step's undo. At the first deviation, it runs that step's undo once, stops and reports.
 - **Its questions:** the subagent sends each question for the operator to the seat. The seat asks it in its own pane, under its own ID (rule 4), and relays the answer back in the operator's words. Facts it can read, and choices that are its own, the seat answers itself.
 - **The brief:** written to `.scratch/<seat>/` in that worktree, it names:
     - the ceremony line (rule 1);
@@ -321,7 +334,15 @@ A seat hands the building of each work item to a background subagent. Its pane s
     - the path of each skill the work uses (rule 0), such as `implement` or `tdd`;
     - the scope;
     - the checks to run;
-    - whether the subagent commits.
+    - whether the subagent commits;
+    - during an unattended window, the window's grants and rule 15's floor, quoted.
+- **Nesting:** a subagent may launch subagents one level deep, only to run parts of its task in parallel. Each child is read-only or in its own worktree, and launches none.
+- **How many:** no cap on a seat's subagents running at once; one writer per worktree.
+
+**The red commit:** a subagent building code works test-first where it applies:
+
+1. it commits the failing test on its own, the subject ending `(red)` and the failure output in the message; this shows rule 14's first failure;
+2. then it commits the fix separately.
 
 ### The signal
 
