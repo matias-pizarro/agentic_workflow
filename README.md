@@ -18,7 +18,7 @@ A way to run software work with a team of [Pi](https://github.com/earendil-works
 Clone it beside the project, at a release tag, and point your agents at it by path ([docs/kickoff.md](docs/kickoff.md) has every step):
 
 ```sh
-git clone --branch v2.51.0 https://github.com/matias-pizarro/agentic_workflow.git <root>/agentic_workflow
+git clone --branch v2.52.0 https://github.com/matias-pizarro/agentic_workflow.git <root>/agentic_workflow
 ```
 
 Install a skill globally with the [skills CLI](https://github.com/vercel-labs/skills), which asks which agents to install it for:
@@ -40,7 +40,7 @@ npx skills@latest add mattpocock/skills -g --skill grilling domain-modeling
 `node tools/extensions/install.mjs` (below) does three things in `~/.pi/agent/`:
 
 - installs the team's extensions and prompt templates;
-- writes the layout guideline ([docs/writing.md](docs/writing.md)) into `~/.pi/agent/AGENTS.md`;
+- writes the layout guideline ([docs/writing.md](docs/writing.md)) and the delegation paragraph ([docs/delegation.md](docs/delegation.md)) into `~/.pi/agent/AGENTS.md`;
 - sets `subagents.defaultInheritGlobalContext` in `settings.json`, so subagents get it too.
 
 It also adds the `Read` deny rules of `tools/extensions/claude-read-deny.json` to `permissions.deny` in Claude Code's `~/.claude/settings.json`, keeping everything already there.

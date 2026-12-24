@@ -69,7 +69,7 @@ export function timeStamp(event: { text: string; source: string }) {
 // Bash ends a heredoc at the first line that is exactly its delimiter (after
 // leading tabs are removed, under <<-). A body that quotes text holding the
 // same delimiter, such as a test fixture, closes early, and bash runs the rest
-// of the body as shell. On 13 Nov a worker's `python3 - <<'EOF'` did so and
+// of the body as shell. On 13 Nov a subagent's `python3 - <<'EOF'` did so and
 // ran pw, tee and zfs lines in a jail where doas asks no password.
 //
 // Every operator in the command counts, wherever it stands: one inside a

@@ -2,6 +2,35 @@
 
 Every release of this repo, newest first, in the [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) format. Versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as `README.md` defines it for this repo: a major release asks a project to act, and its entries say how.
 
+## [2.52.0] - 2026-12-22
+
+### Changed
+
+**`docs/rules.md`, Team mechanics:** "A seat delegates its work to subagents" is widened, experimental from 22 Dec 2026 until a retro on 5 Jan 2027.
+
+- **The test:** a seat or the lead hands to a subagent any task it expects to keep it busy for more than 30 s of wall-clock time.
+- **What it keeps:** questions, gos, production steps with no undo, the merge into `integration` after a subagent's test-merge, and the push after its own check.
+- **Also:** nesting one level deep; rule 9's keeping-up done by the subagent.
+- **Source:** task 427; CO-Q348 to CO-Q366 and CO-Q372, the operator, 22 Dec.
+
+### Added
+
+- **The red commit** (`docs/rules.md`, experimental): a subagent commits the failing test on its own, its subject ending `(red)` with the failure output in the message, then the fix. Where hooks refuse it, it keeps the failing run as a log and skips no hook (task 427; CO-Q348).
+- **`install.mjs` writes the delegation paragraph** (`docs/delegation.md`) into `~/.pi/agent/AGENTS.md`, between its own markers, beside the writing block. It refuses duplicated or overlapping markers, and leaves the file unchanged (task 428; CO-Q362, CO-Q367 to CO-Q371).
+- **"Subagent" is the one term,** in `GLOSSARY.md` (task 430) and across the docs.
+
+### Act
+
+- **The lead:** install at the commit the operator names, then send each seat this line.
+- **Each sandbox session:** install there.
+- **Every seat and the lead:**
+    - read the changed section in the installed `docs/rules.md`, Team mechanics, "A seat delegates its work to subagents (experimental, from 22 Dec 2026)". A reload doesn't reread `rules.md`;
+    - reload (`reload_runtime`), so `AGENTS.md`'s new block is in your system prompt.
+
+### Walking it back
+
+Reverting doesn't remove the block from hosts that installed it. Delete the lines from `<!-- agentic_workflow:delegation:start -->` to `<!-- agentic_workflow:delegation:end -->` in each host's `~/.pi/agent/AGENTS.md`, or install the release that removes it.
+
 ## [2.51.0] - 2026-12-20
 
 ### Added
