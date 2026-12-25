@@ -23,6 +23,7 @@ Steps 0 to 7 are drawn in [kickoff-setup.svg](kickoff-setup.svg), each step with
 
 - **Three repositories:** `src`, `wiki` and `agentic_workflow` are three separate git repositories.
 - **`worktrees/`** holds linked worktrees of `src`, one per branch. Seats make them with `git worktree add`.
+- **The project's name:** `src` names the folder, not the project. A seat calls the project by its own name, such as "the freebsd-sandbox project", never "src".
 
 ```
 <root>/
