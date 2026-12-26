@@ -2,6 +2,26 @@
 
 Every release of this repo, newest first, in the [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) format. Versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as `README.md` defines it for this repo: a major release asks a project to act, and its entries say how.
 
+## [2.53.0] - 2026-12-26
+
+### Changed
+
+- **A blocked seat's tab turns red,** whatever `open=` says (`tools/extensions/open-questions.ts`, `tabFor`). Until now a seat that wrote `state=blocked` with `open=0` showed green. `docs/rules.md` ("The tab") and `README.md` say so (task 441; CO-Q392, the operator, 26 Dec).
+- **The test-merge runs the tests** (`docs/rules.md`, Team mechanics, "A seat delegates its work to subagents"): where the hooks skip a clean merge, the subagent runs the tests of the files the merge changes on the merged tree (task 440; CO-Q388, the operator, 26 Dec).
+- **A project is called by its own name,** never "src": `docs/kickoff.md`'s layout says `src` names the folder only (task 436; CO-Q382, the operator, 25 Dec). The folder's own rename is part of the project's task 264.
+
+### Added
+
+- **`tests/open-questions/run.mjs`:** the first test of the tab colour, five cases of `tabFor` (CHK-CO-Q26, the operator, 26 Dec).
+
+### Act
+
+- **The lead:** install at the commit the operator names, then send each seat this line.
+- **Each sandbox session:** install there.
+- **Every seat and the lead:**
+    - read the two changed passages in the installed `docs/rules.md`, Team mechanics: "The STATUS line" ("The tab") and "A seat delegates its work to subagents" ("The test-merge"). A reload doesn't reread `rules.md`;
+    - reload (`reload_runtime`), so the changed extension colours your tab.
+
 ## [2.52.0] - 2026-12-22
 
 ### Changed
