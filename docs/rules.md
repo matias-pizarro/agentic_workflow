@@ -325,7 +325,7 @@ A seat with nothing left to work on takes its next work item from its own Ready 
     - the push (rule 13), after its own short check: `merge-ready`, and the counts in the logs.
 - **The lead:** follows the same test, and keeps rule 10's gate steps.
 - **The subagent:** works in a worktree of its own on the work item's branch (rule 9). It is that worktree's only writer, and commits as the brief says.
-- **The test-merge:** before the seat merges, a subagent merges the branch into a fresh worktree of the integration branch in a temporary folder, with no conflict and the hooks passing, then deletes that worktree.
+- **The test-merge:** before the seat merges, a subagent merges the branch into a fresh worktree of the integration branch in a temporary folder, with no conflict and the hooks passing, then deletes that worktree. Where the hooks skip a clean merge, the subagent runs the tests of the files the merge changes on the merged tree.
 - **A production step:** a subagent runs only a step that has a written undo. Its brief quotes the operator's go (rule 5), the run sheet's steps and each step's undo. At the first deviation, it runs that step's undo once, stops and reports.
 - **Its questions:** the subagent sends each question for the operator to the seat. The seat asks it in its own pane, under its own ID (rule 4), and relays the answer back in the operator's words. Facts it can read, and choices that are its own, the seat answers itself.
 - **The brief:** written to `.scratch/<seat>/` in that worktree, it names:
