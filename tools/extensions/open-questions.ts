@@ -222,13 +222,15 @@ export function relativePaths(text: string): string[] {
 	return found;
 }
 
-// The tab's colour a reply's last STATUS line asks for: "green" at open=0,
-// its worst= ("low" without one) above 0, or undefined to leave the tab as is.
+// The tab's colour a reply's last STATUS line asks for: "high" (red) at
+// state=blocked whatever open= says, else "green" at open=0, its worst= ("low"
+// without one) above 0, or undefined to leave the tab as is.
 export function tabFor(reply: string): string | undefined {
-	const open = openFor(reply);
-	if (open === undefined) return undefined;
-	if (open === 0) return "green";
-	return [...reply.matchAll(STATUS_LINE)].at(-1)![4] ?? "low";
+	const last = [...reply.matchAll(STATUS_LINE)].at(-1);
+	if (!last) return undefined;
+	if (last[1] === "blocked") return "high";
+	if (Number(last[3]) === 0) return "green";
+	return last[4] ?? "low";
 }
 
 // The open= count of a reply's last STATUS line, or undefined without one.
