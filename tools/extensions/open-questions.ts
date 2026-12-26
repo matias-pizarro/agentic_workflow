@@ -16,8 +16,9 @@
 //   to this pane: it waits for an empty input box. The rows' text is not
 //   coloured: the coloured marker is enough (the user, 16 Nov).
 // - The seat's tmux window tab is coloured from the last STATUS line of each
-//   turn (rules.md, Team mechanics; PA-Q52, the user, 16 Nov): open=0 green;
-//   open above 0 red, orange or yellow by worst= (yellow without it); a turn
+//   turn (rules.md, Team mechanics; PA-Q52, the user, 16 Nov): state=blocked
+//   red, whatever open= says (CO-Q392, the user, 26 Dec 2026); else open=0
+//   green; open above 0 red, orange or yellow by worst= (yellow without it); a turn
 //   without a STATUS line, or without open=, leaves it as it is. The tab also
 //   turns green once the operator types in the pane (not a "Lead:" message,
 //   not a /command), until the seat's next STATUS line says otherwise.
