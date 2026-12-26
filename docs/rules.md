@@ -293,7 +293,7 @@ STATUS seat=<name> state=<working|waiting-for-PM|waiting-for-seat|ready-for-lead
     - `done` when your task is finished;
     - `working` while you act;
     - `blocked` when you cannot go on and nobody you can name can unblock you.
-- **The tab:** the seat's tmux tab takes its colour from that line: red, orange or yellow by `worst`, green at `open=0`. "PM" is the operator.
+- **The tab:** the seat's tmux tab takes its colour from that line: red, orange or yellow by `worst`, green at `open=0`, and red at `state=blocked`, whatever `open` says. "PM" is the operator.
 
 ### An idle seat takes its next work from Ready
 

@@ -16,8 +16,9 @@
 //   to this pane: it waits for an empty input box. The rows' text is not
 //   coloured: the coloured marker is enough (the user, 16 Nov).
 // - The seat's tmux window tab is coloured from the last STATUS line of each
-//   turn (rules.md, Team mechanics; PA-Q52, the user, 16 Nov): open=0 green;
-//   open above 0 red, orange or yellow by worst= (yellow without it); a turn
+//   turn (rules.md, Team mechanics; PA-Q52, the user, 16 Nov): state=blocked
+//   red, whatever open= says (CO-Q392, the user, 26 Dec 2026); else open=0
+//   green; open above 0 red, orange or yellow by worst= (yellow without it); a turn
 //   without a STATUS line, or without open=, leaves it as it is. The tab also
 //   turns green once the operator types in the pane (not a "Lead:" message,
 //   not a /command), until the seat's next STATUS line says otherwise.
@@ -222,13 +223,15 @@ export function relativePaths(text: string): string[] {
 	return found;
 }
 
-// The tab's colour a reply's last STATUS line asks for: "green" at open=0,
-// its worst= ("low" without one) above 0, or undefined to leave the tab as is.
+// The tab's colour a reply's last STATUS line asks for: "high" (red) at
+// state=blocked whatever open= says, else "green" at open=0, its worst= ("low"
+// without one) above 0, or undefined to leave the tab as is.
 export function tabFor(reply: string): string | undefined {
-	const open = openFor(reply);
-	if (open === undefined) return undefined;
-	if (open === 0) return "green";
-	return [...reply.matchAll(STATUS_LINE)].at(-1)![4] ?? "low";
+	const last = [...reply.matchAll(STATUS_LINE)].at(-1);
+	if (!last) return undefined;
+	if (last[1] === "blocked") return "high";
+	if (Number(last[3]) === 0) return "green";
+	return last[4] ?? "low";
 }
 
 // The open= count of a reply's last STATUS line, or undefined without one.

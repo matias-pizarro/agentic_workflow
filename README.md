@@ -113,7 +113,7 @@ Its pane side, `tools/extensions/open-questions.ts` (installed by the same step)
 - **Colours** each question's criticality line (🔴 high, 🟠 medium, 🟡 low).
 - **Answer rows:** then fills the empty input box with one row per question, `<marker> <criticality> · <ID>: Yes`, to edit and send. Messages from `team.sh` wait while the box holds those rows.
 - **The tab:** it colours the seat's tmux window tab from the STATUS line that ends each turn (`docs/rules.md`, Team mechanics).
-    - The tab is green at `open=0`. When questions are open, it is red, orange or yellow by `worst=`.
+    - The tab is green at `open=0`. When questions are open, it is red, orange or yellow by `worst=`. It is red at `state=blocked`, whatever `open` says.
     - A turn without that line leaves the colour as it is.
     - The tab turns green once you type in the pane, until the seat's next STATUS line. A `Lead:` message or a `/command` doesn't count as typing.
 - **Question IDs:** at the end of each turn, it registers each new `❓ <ID>` of the reply to the seat in the question-ID registry `team.sh` names (the tmux option `@team-qids`), and warns in the pane of an ID another seat holds.
