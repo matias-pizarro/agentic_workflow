@@ -239,8 +239,8 @@
   <g font-size="12px">
   <text x="54" y="3218.2" fill="#d9d9d9" text-anchor="start">⌨️ Install the lead's commit guard:</text>
   </g>
-  <path d="M54 3246 H847 V3293 H54 Z" fill="#000000" stroke="#555555"/>
-  <text x="450.5" y="3274.4" fill="#e8e8e8" text-anchor="middle">ln -s ../../../agentic_workflow/tools/src-pre-commit &lt;root&gt;/&lt;project&gt;/.git/hooks/pre-commit</text>
+  <path d="M54 3246 H880 V3293 H54 Z" fill="#000000" stroke="#555555"/>
+  <text x="467" y="3274.4" fill="#e8e8e8" text-anchor="middle">ln -s ../../../agentic_workflow/tools/project-pre-commit &lt;root&gt;/&lt;project&gt;/.git/hooks/pre-commit</text>
   <g font-size="12px">
   <text x="54" y="3329.2" fill="#d9d9d9" text-anchor="start">⌨️ If it says "File exists", the pre-commit tool already</text>
   <text x="54" y="3345.2" fill="#d9d9d9" text-anchor="start">installed its hook there: keep that hook as</text>

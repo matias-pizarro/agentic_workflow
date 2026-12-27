@@ -32,7 +32,7 @@ The repo holds:
 - **[delegation.md](delegation.md)**: the delegation paragraph every agent sees in its system prompt beside it (task 428).
 - **`tools/`**, the scripts:
     - **`team.sh`**: the team script;
-    - **`src-pre-commit`**: the lead's commit guard;
+    - **`project-pre-commit`**: the lead's commit guard;
     - **`wiki-pre-commit`**: the wiki's, refusing a file emptied by accident;
     - **`merge-ready`**: the check before a branch merges (rule 9);
     - **`cron-pickup`**: installs the wiki's `crontab` into a marked block of a crontab, each command wrapped to run inside a sandbox when the host's cron runs it.
