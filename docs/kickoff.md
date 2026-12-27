@@ -75,7 +75,7 @@ The same on a host and in a sandbox session, in a tmux window in `<root>/wiki`.
    tmux set -p @role lead
    ```
 
-9. ⌨️ Type, with `<root>` written out:
+9. ⌨️ Type, with `<root>` and `<project>` written out:
    ```
    /skill:ea
    Goal: <one paragraph, in your words>.
