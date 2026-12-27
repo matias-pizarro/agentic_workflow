@@ -1,6 +1,7 @@
 #!/usr/bin/env sh
-# Tests for heredoc-guard, a handler of tools/extensions/guards.ts (src
-# chores ticket 14; moved here from src's tests/heredoc_guard).
+# Tests for heredoc-guard, a handler of tools/extensions/guards.ts (the
+# freebsd-sandbox project's chores ticket 14; moved here from its
+# tests/heredoc_guard).
 #
 # Each file in cases/ is one tool call's command, verbatim, named
 # refused-<delimiter>-<name>.<tool> or allowed-<name>.<tool>: the
