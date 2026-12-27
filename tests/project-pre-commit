@@ -3,8 +3,8 @@
 # a scratch repository, linked as the project repo's pre-commit hook (docs/
 # kickoff.md step 6): a commit made with TEAM_ROLE=lead is refused; any other
 # commit goes through and runs pre-commit.generated. The same holds through
-# tools/src-pre-commit, the guard's old name, which links to it until the
-# sandbox project's sandbox-team-root links the new one (task 462). No network.
+# tools/src-pre-commit, the guard's old name, which links to it, so a hook
+# linked by that name keeps guarding (task 462; CO-Q397 (a)). No network.
 # Run: tests/project-pre-commit
 set -eu
 set -o pipefail
