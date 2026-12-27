@@ -138,9 +138,9 @@ The lead's commit guard needs nothing: its hook keeps working after the move, wh
    ```
 3. ⌨️ List the files where a tool wrote the old path, then change `<root>/src` to `<root>/<project>` in each:
    ```sh
-   grep -rlF <root>/src <root>/<project>/.git/hooks <root>/agentic_workflow/tools/agents
+   grep -rlF <root>/src <root>/<project>/.git/hooks <agents file>
    ```
     - **The hooks** the `pre-commit` tool wrote name its Python by full path.
-    - **`tools/agents`** names the folder each seat starts in at `team.sh revive` and `refresh`.
+    - **`<agents file>`** names the folder each seat starts in at `team.sh revive` and `refresh`. It is the file `TEAM_AGENTS` names, when set; else `agents` beside the `team.sh` the session runs, such as `<root>/wiki/tools/agents` when the lead runs `<root>/wiki/tools/team.sh`.
 4. ⌨️ Make a Python virtual environment in the folder (`.venv`) again, since it names its old path: remove it, then run its tool, such as `uv sync`.
 5. ⌨️ Start the lead as steps 8 and 9 say, the prompt naming `<root>/<project>`.
