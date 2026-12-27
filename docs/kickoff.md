@@ -21,16 +21,16 @@ Steps 0 to 7 are drawn in [kickoff-setup.svg](kickoff-setup.svg), each step with
 
 **The layout (step 4).** Every project gets the same layout and tools, filled with its own content. It has its own wiki and its own docs tooling, never shared with another project.
 
-- **Three repositories:** `src`, `wiki` and `agentic_workflow` are three separate git repositories.
-- **`worktrees/`** holds linked worktrees of `src`, one per branch. Seats make them with `git worktree add`.
-- **The project's name:** `src` names the folder, not the project. A seat calls the project by its own name, such as "the freebsd-sandbox project", never "src".
+- **Three repositories:** `<project>`, `wiki` and `agentic_workflow` are three separate git repositories.
+- **`<project>/`** is the project's repo, in a folder named for the project, such as `<root>/freebsd-sandbox`. A seat calls the project by that name, such as "the freebsd-sandbox project".
+- **`worktrees/`** holds linked worktrees of the project's repo, one per branch. Seats make them with `git worktree add`.
 
 ```
 <root>/
-  src/               the project repo
-  wiki/              the lead's memory: private, never inside src
+  <project>/         the project repo, its folder named for the project
+  wiki/              the lead's memory: private, never inside the project repo
   agentic_workflow/  a clone of this repo, at a release tag
-  worktrees/         linked worktrees of src
+  worktrees/         linked worktrees of the project repo
   html/              the pages named to the operator (rules.md, Team mechanics), outside every repo
 ```
 
@@ -78,7 +78,7 @@ The same on a host and in a sandbox session, in a tmux window in `<root>/wiki`.
    ```
    /skill:ea
    Goal: <one paragraph, in your words>.
-   Follow <root>/agentic_workflow/docs/rules.md. The wiki is <root>/wiki; the project is <root>/src; the team script is <root>/agentic_workflow/tools/team.sh. Every brief names the rules by that absolute path.
+   Follow <root>/agentic_workflow/docs/rules.md. The wiki is <root>/wiki; the project is <root>/<project>; the team script is <root>/agentic_workflow/tools/team.sh. Every brief names the rules by that absolute path.
    Start the wiki (index.md, goal.md), then ask me the sizing question for the first piece of work.
    ```
 

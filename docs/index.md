@@ -9,7 +9,7 @@ This playbook is a blueprint: one methodology for many projects.
 
 **`<root>`** in all paths here is the directory holding the project's three repositories side by side, plus two directories:
 
-- `<root>/src`: the project;
+- `<root>/<project>`: the project, in a folder named for it, such as `<root>/freebsd-sandbox`;
 - `<root>/wiki`: the lead's memory;
 - `<root>/agentic_workflow`: a clone of this repo, at a release tag;
 - `<root>/worktrees`: the project's branch worktrees;

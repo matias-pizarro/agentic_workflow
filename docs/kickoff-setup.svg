@@ -1,10 +1,10 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1901" height="4038" viewBox="0 0 1901 4038" font-family="'DejaVu Sans Mono', 'Menlo', 'Consolas', 'Liberation Mono', 'Courier New', monospace" font-size="14px">
+<svg xmlns="http://www.w3.org/2000/svg" width="1935" height="4070" viewBox="0 0 1935 4070" font-family="'DejaVu Sans Mono', 'Menlo', 'Consolas', 'Liberation Mono', 'Courier New', monospace" font-size="14px">
   <title>Kickoff: before the lead starts</title>
   <defs>
   </defs>
-  <rect x="0" y="0" width="1901" height="4038" fill="#111111"/>
+  <rect x="0" y="0" width="1935" height="4070" fill="#111111"/>
   <g font-size="17px">
-  <text x="909.5" y="57.45" fill="#d9d9d9" text-anchor="start">0. Enter</text>
+  <text x="926.5" y="57.45" fill="#d9d9d9" text-anchor="start">0. Enter</text>
   </g>
   <path d="M40 106 H1037 V150 H40 Z" fill="#142814" stroke="#486544"/>
   <g font-size="17px">
@@ -13,16 +13,16 @@
   <g font-size="12px">
   <text x="54" y="132.2" fill="#d9d9d9" text-anchor="start">⌨️ Open a shell on your host.</text>
   </g>
-  <path d="M1133 106 H1861 V874 H1133 Z" fill="#142814" stroke="#486544"/>
+  <path d="M1133 106 H1895 V874 H1133 Z" fill="#142814" stroke="#486544"/>
   <g font-size="17px">
-  <text x="1395" y="90.45" fill="#d9d9d9" text-anchor="start">In a sandbox session</text>
+  <text x="1412" y="90.45" fill="#d9d9d9" text-anchor="start">In a sandbox session</text>
   </g>
   <g font-size="12px">
   <text x="1147" y="132.2" fill="#d9d9d9" text-anchor="start">⌨️ Once per project, on the sandbox host, create the</text>
   <text x="1147" y="148.2" fill="#d9d9d9" text-anchor="start">project:</text>
   </g>
-  <path d="M1147 176 H1789 V223 H1147 Z" fill="#000000" stroke="#555555"/>
-  <text x="1468" y="204.4" fill="#e8e8e8" text-anchor="middle">sandbox project create &lt;project&gt; --repo &lt;src remote&gt; --repo &lt;wiki remote&gt;</text>
+  <path d="M1147 176 H1822 V223 H1147 Z" fill="#000000" stroke="#555555"/>
+  <text x="1484.5" y="204.4" fill="#e8e8e8" text-anchor="middle">sandbox project create &lt;project&gt; --repo &lt;project remote&gt; --repo &lt;wiki remote&gt;</text>
   <g font-size="12px">
   <text x="1147" y="259.2" fill="#8b8b8b" text-anchor="start">It prints one deploy key per repository.</text>
   </g>
@@ -60,7 +60,7 @@
   <text x="1147" y="856.2" fill="#8b8b8b" text-anchor="start">&lt;root&gt; in every step below.</text>
   </g>
   <g font-size="17px">
-  <text x="797.5" y="939.45" fill="#d9d9d9" text-anchor="start">1. Pi, its packages, git, tmux</text>
+  <text x="814.5" y="939.45" fill="#d9d9d9" text-anchor="start">1. Pi, its packages, git, tmux</text>
   </g>
   <path d="M40 988 H1037 V1159 H40 Z" fill="#142814" stroke="#486544"/>
   <g font-size="17px">
@@ -75,16 +75,16 @@
   </g>
   <path d="M54 1098 H309 V1145 H54 Z" fill="#000000" stroke="#555555"/>
   <text x="181.5" y="1126.4" fill="#e8e8e8" text-anchor="middle">pi install npm:pi-subagents</text>
-  <path d="M1133 988 H1861 V1048 H1133 Z" fill="#142814" stroke="#486544"/>
+  <path d="M1133 988 H1895 V1048 H1133 Z" fill="#142814" stroke="#486544"/>
   <g font-size="17px">
-  <text x="1395" y="972.45" fill="#d9d9d9" text-anchor="start">In a sandbox session</text>
+  <text x="1412" y="972.45" fill="#d9d9d9" text-anchor="start">In a sandbox session</text>
   </g>
   <g font-size="12px">
   <text x="1147" y="1014.2" fill="#8b8b8b" text-anchor="start">⚙️ Nothing to do: the sandbox comes with pi, its packages, git and</text>
   <text x="1147" y="1030.2" fill="#8b8b8b" text-anchor="start">tmux.</text>
   </g>
   <g font-size="17px">
-  <text x="817.5" y="1224.45" fill="#d9d9d9" text-anchor="start">2. Logins and the reviewer</text>
+  <text x="834.5" y="1224.45" fill="#d9d9d9" text-anchor="start">2. Logins and the reviewer</text>
   </g>
   <path d="M40 1273 H1037 V1666 H40 Z" fill="#142814" stroke="#486544"/>
   <g font-size="17px">
@@ -109,9 +109,9 @@
   <text x="144" y="1562.4" fill="#e8e8e8" text-anchor="middle">codex login status</text>
   <path d="M54 1605 H250 V1652 H54 Z" fill="#000000" stroke="#555555"/>
   <text x="152" y="1633.4" fill="#e8e8e8" text-anchor="middle">echo $OPENAI_API_KEY</text>
-  <path d="M1133 1273 H1861 V1587 H1133 Z" fill="#142814" stroke="#486544"/>
+  <path d="M1133 1273 H1895 V1587 H1133 Z" fill="#142814" stroke="#486544"/>
   <g font-size="17px">
-  <text x="1395" y="1257.45" fill="#d9d9d9" text-anchor="start">In a sandbox session</text>
+  <text x="1412" y="1257.45" fill="#d9d9d9" text-anchor="start">In a sandbox session</text>
   </g>
   <g font-size="12px">
   <text x="1147" y="1299.2" fill="#8b8b8b" text-anchor="start">⚙️ Nothing to do for Claude: step 0 put its token in the team's env</text>
@@ -130,7 +130,7 @@
   <path d="M1147 1526 H1226 V1573 H1147 Z" fill="#000000" stroke="#555555"/>
   <text x="1186.5" y="1554.4" fill="#e8e8e8" text-anchor="middle">/login</text>
   <g font-size="17px">
-  <text x="904.5" y="1731.45" fill="#d9d9d9" text-anchor="start">3. Skills</text>
+  <text x="921.5" y="1731.45" fill="#d9d9d9" text-anchor="start">3. Skills</text>
   </g>
   <path d="M40 1780 H1037 V2183 H40 Z" fill="#142814" stroke="#486544"/>
   <g font-size="17px">
@@ -152,152 +152,154 @@
   </g>
   <path d="M54 2122 H511 V2169 H54 Z" fill="#000000" stroke="#555555"/>
   <text x="282.5" y="2150.4" fill="#e8e8e8" text-anchor="middle">grep -c DRIFT ~/.agents/skills/review-loop/SKILL.md</text>
-  <path d="M1133 1780 H1861 V1840 H1133 Z" fill="#142814" stroke="#486544"/>
+  <path d="M1133 1780 H1895 V1840 H1133 Z" fill="#142814" stroke="#486544"/>
   <g font-size="17px">
-  <text x="1395" y="1764.45" fill="#d9d9d9" text-anchor="start">In a sandbox session</text>
+  <text x="1412" y="1764.45" fill="#d9d9d9" text-anchor="start">In a sandbox session</text>
   </g>
   <g font-size="12px">
   <text x="1147" y="1806.2" fill="#8b8b8b" text-anchor="start">⚙️ Nothing to do: the first sandbox start installs the skills listed</text>
   <text x="1147" y="1822.2" fill="#8b8b8b" text-anchor="start">in the sandbox tooling's skills-lock.json.</text>
   </g>
   <g font-size="17px">
-  <text x="863.5" y="2248.45" fill="#d9d9d9" text-anchor="start">4. Lay out &lt;root&gt;</text>
+  <text x="880.5" y="2248.45" fill="#d9d9d9" text-anchor="start">4. Lay out &lt;root&gt;</text>
   </g>
-  <path d="M40 2297 H1037 V2888 H40 Z" fill="#142814" stroke="#486544"/>
+  <path d="M40 2297 H1037 V2904 H40 Z" fill="#142814" stroke="#486544"/>
   <g font-size="17px">
   <text x="456.5" y="2281.45" fill="#d9d9d9" text-anchor="start">On your own host</text>
   </g>
   <g font-size="12px">
-  <text x="54" y="2323.2" fill="#d9d9d9" text-anchor="start">⌨️ In &lt;root&gt;, with src already cloned there, run these,</text>
-  <text x="54" y="2339.2" fill="#d9d9d9" text-anchor="start">&lt;tag&gt; being the release README.md's clone command names:</text>
+  <text x="54" y="2323.2" fill="#d9d9d9" text-anchor="start">⌨️ In &lt;root&gt;, with the project repo already cloned there as</text>
+  <text x="54" y="2339.2" fill="#d9d9d9" text-anchor="start">&lt;project&gt;, run these, &lt;tag&gt; being the release README.md's</text>
+  <text x="54" y="2355.2" fill="#d9d9d9" text-anchor="start">clone command names:</text>
   </g>
-  <path d="M54 2367 H746 V2414 H54 Z" fill="#000000" stroke="#555555"/>
-  <text x="400" y="2395.4" fill="#e8e8e8" text-anchor="middle">git clone --branch &lt;tag&gt; https://github.com/matias-pizarro/agentic_workflow.git</text>
-  <path d="M54 2438 H250 V2485 H54 Z" fill="#000000" stroke="#555555"/>
-  <text x="152" y="2466.4" fill="#e8e8e8" text-anchor="middle">mkdir worktrees html</text>
-  <path d="M54 2509 H192 V2556 H54 Z" fill="#000000" stroke="#555555"/>
-  <text x="123" y="2537.4" fill="#e8e8e8" text-anchor="middle">git init wiki</text>
+  <path d="M54 2383 H746 V2430 H54 Z" fill="#000000" stroke="#555555"/>
+  <text x="400" y="2411.4" fill="#e8e8e8" text-anchor="middle">git clone --branch &lt;tag&gt; https://github.com/matias-pizarro/agentic_workflow.git</text>
+  <path d="M54 2454 H250 V2501 H54 Z" fill="#000000" stroke="#555555"/>
+  <text x="152" y="2482.4" fill="#e8e8e8" text-anchor="middle">mkdir worktrees html</text>
+  <path d="M54 2525 H192 V2572 H54 Z" fill="#000000" stroke="#555555"/>
+  <text x="123" y="2553.4" fill="#e8e8e8" text-anchor="middle">git init wiki</text>
   <g font-size="12px">
-  <text x="54" y="2592.2" fill="#8b8b8b" text-anchor="start">Or clone the wiki's private remote in place of git init.</text>
-  </g>
-  <g font-size="12px">
-  <text x="54" y="2632.2" fill="#d9d9d9" text-anchor="start">⌨️ Install the wiki's commit guard:</text>
-  </g>
-  <path d="M54 2660 H754 V2707 H54 Z" fill="#000000" stroke="#555555"/>
-  <text x="404" y="2688.4" fill="#e8e8e8" text-anchor="middle">ln -s ../../../agentic_workflow/tools/wiki-pre-commit wiki/.git/hooks/pre-commit</text>
-  <g font-size="12px">
-  <text x="54" y="2743.2" fill="#8b8b8b" text-anchor="start">It refuses a commit that empties a file by accident.</text>
+  <text x="54" y="2608.2" fill="#8b8b8b" text-anchor="start">Or clone the wiki's private remote in place of git init.</text>
   </g>
   <g font-size="12px">
-  <text x="54" y="2783.2" fill="#d9d9d9" text-anchor="start">⌨️ Later, to move to a newer release once its CHANGELOG.md</text>
-  <text x="54" y="2799.2" fill="#d9d9d9" text-anchor="start">says what it asks:</text>
+  <text x="54" y="2648.2" fill="#d9d9d9" text-anchor="start">⌨️ Install the wiki's commit guard:</text>
   </g>
-  <path d="M54 2827 H402 V2874 H54 Z" fill="#000000" stroke="#555555"/>
-  <text x="228" y="2855.4" fill="#e8e8e8" text-anchor="middle">git -C agentic_workflow checkout &lt;tag&gt;</text>
-  <path d="M1133 2297 H1861 V2500 H1133 Z" fill="#142814" stroke="#486544"/>
+  <path d="M54 2676 H754 V2723 H54 Z" fill="#000000" stroke="#555555"/>
+  <text x="404" y="2704.4" fill="#e8e8e8" text-anchor="middle">ln -s ../../../agentic_workflow/tools/wiki-pre-commit wiki/.git/hooks/pre-commit</text>
+  <g font-size="12px">
+  <text x="54" y="2759.2" fill="#8b8b8b" text-anchor="start">It refuses a commit that empties a file by accident.</text>
+  </g>
+  <g font-size="12px">
+  <text x="54" y="2799.2" fill="#d9d9d9" text-anchor="start">⌨️ Later, to move to a newer release once its CHANGELOG.md</text>
+  <text x="54" y="2815.2" fill="#d9d9d9" text-anchor="start">says what it asks:</text>
+  </g>
+  <path d="M54 2843 H402 V2890 H54 Z" fill="#000000" stroke="#555555"/>
+  <text x="228" y="2871.4" fill="#e8e8e8" text-anchor="middle">git -C agentic_workflow checkout &lt;tag&gt;</text>
+  <path d="M1133 2297 H1895 V2500 H1133 Z" fill="#142814" stroke="#486544"/>
   <g font-size="17px">
-  <text x="1395" y="2281.45" fill="#d9d9d9" text-anchor="start">In a sandbox session</text>
+  <text x="1412" y="2281.45" fill="#d9d9d9" text-anchor="start">In a sandbox session</text>
   </g>
   <g font-size="12px">
   <text x="1147" y="2323.2" fill="#d9d9d9" text-anchor="start">⌨️ In the session's tmux, run this once, with your project's</text>
   <text x="1147" y="2339.2" fill="#d9d9d9" text-anchor="start">two repository addresses:</text>
   </g>
-  <path d="M1147 2367 H1847 V2414 H1147 Z" fill="#000000" stroke="#555555"/>
-  <text x="1497" y="2395.4" fill="#e8e8e8" text-anchor="middle">/sandbox/agent-defaults/src/scripts/sandbox-team-root &lt;src remote&gt; &lt;wiki remote&gt;</text>
+  <path d="M1147 2367 H1881 V2414 H1147 Z" fill="#000000" stroke="#555555"/>
+  <text x="1514" y="2395.4" fill="#e8e8e8" text-anchor="middle">/sandbox/agent-defaults/src/scripts/sandbox-team-root &lt;project remote&gt; &lt;wiki remote&gt;</text>
   <g font-size="12px">
-  <text x="1147" y="2450.2" fill="#8b8b8b" text-anchor="start">It clones src, the wiki and agentic_workflow into &lt;root&gt;, makes</text>
-  <text x="1147" y="2466.2" fill="#8b8b8b" text-anchor="start">worktrees/ and html/, and installs both commit guards: step 6's guard</text>
-  <text x="1147" y="2482.2" fill="#8b8b8b" text-anchor="start">is done too.</text>
+  <text x="1147" y="2450.2" fill="#8b8b8b" text-anchor="start">It clones the project repo, the wiki and agentic_workflow into &lt;root&gt;,</text>
+  <text x="1147" y="2466.2" fill="#8b8b8b" text-anchor="start">makes worktrees/ and html/, and installs both commit guards: step 6's</text>
+  <text x="1147" y="2482.2" fill="#8b8b8b" text-anchor="start">guard is done too.</text>
   </g>
   <g font-size="17px">
-  <text x="853.5" y="2953.45" fill="#d9d9d9" text-anchor="start">5. src's agent docs</text>
+  <text x="829.5" y="2969.45" fill="#d9d9d9" text-anchor="start">5. The project's agent docs</text>
   </g>
-  <path d="M40 3002 H1037 V3062 H40 Z" fill="#142814" stroke="#486544"/>
+  <path d="M40 3018 H1037 V3078 H40 Z" fill="#142814" stroke="#486544"/>
   <g font-size="17px">
-  <text x="456.5" y="2986.45" fill="#d9d9d9" text-anchor="start">On your own host</text>
+  <text x="456.5" y="3002.45" fill="#d9d9d9" text-anchor="start">On your own host</text>
   </g>
   <g font-size="12px">
-  <text x="54" y="3028.2" fill="#d9d9d9" text-anchor="start">⌨️ Write src's agent docs, which kickoff.md lists, or have a</text>
-  <text x="54" y="3044.2" fill="#d9d9d9" text-anchor="start">seat draft them once the lead runs.</text>
+  <text x="54" y="3044.2" fill="#d9d9d9" text-anchor="start">⌨️ Write the project's agent docs, which kickoff.md lists,</text>
+  <text x="54" y="3060.2" fill="#d9d9d9" text-anchor="start">or have a seat draft them once the lead runs.</text>
   </g>
-  <path d="M1133 3002 H1861 V3062 H1133 Z" fill="#142814" stroke="#486544"/>
+  <path d="M1133 3018 H1895 V3078 H1133 Z" fill="#142814" stroke="#486544"/>
   <g font-size="17px">
-  <text x="1395" y="2986.45" fill="#d9d9d9" text-anchor="start">In a sandbox session</text>
+  <text x="1412" y="3002.45" fill="#d9d9d9" text-anchor="start">In a sandbox session</text>
   </g>
   <g font-size="12px">
-  <text x="1147" y="3028.2" fill="#d9d9d9" text-anchor="start">⌨️ Write src's agent docs, which kickoff.md lists, or have a</text>
-  <text x="1147" y="3044.2" fill="#d9d9d9" text-anchor="start">seat draft them once the lead runs.</text>
-  </g>
-  <g font-size="17px">
-  <text x="777" y="3127.45" fill="#d9d9d9" text-anchor="start">6. The guards and prompt templates</text>
-  </g>
-  <path d="M40 3176 H1037 V3728 H40 Z" fill="#142814" stroke="#486544"/>
-  <g font-size="17px">
-  <text x="456.5" y="3160.45" fill="#d9d9d9" text-anchor="start">On your own host</text>
-  </g>
-  <g font-size="12px">
-  <text x="54" y="3202.2" fill="#d9d9d9" text-anchor="start">⌨️ Install the lead's commit guard:</text>
-  </g>
-  <path d="M54 3230 H796 V3277 H54 Z" fill="#000000" stroke="#555555"/>
-  <text x="425" y="3258.4" fill="#e8e8e8" text-anchor="middle">ln -s ../../../agentic_workflow/tools/src-pre-commit &lt;root&gt;/src/.git/hooks/pre-commit</text>
-  <g font-size="12px">
-  <text x="54" y="3313.2" fill="#d9d9d9" text-anchor="start">⌨️ If it says "File exists", the pre-commit tool already</text>
-  <text x="54" y="3329.2" fill="#d9d9d9" text-anchor="start">installed its hook there: keep that hook as</text>
-  <text x="54" y="3345.2" fill="#d9d9d9" text-anchor="start">pre-commit.generated, which the guard runs, then run the</text>
-  <text x="54" y="3361.2" fill="#d9d9d9" text-anchor="start">link again:</text>
-  </g>
-  <path d="M54 3389 H763 V3436 H54 Z" fill="#000000" stroke="#555555"/>
-  <text x="408.5" y="3417.4" fill="#e8e8e8" text-anchor="middle">mv -n &lt;root&gt;/src/.git/hooks/pre-commit &lt;root&gt;/src/.git/hooks/pre-commit.generated</text>
-  <g font-size="12px">
-  <text x="54" y="3472.2" fill="#8b8b8b" text-anchor="start">If the pre-commit tool installed no hooks in src, copy the file</text>
-  <text x="54" y="3488.2" fill="#8b8b8b" text-anchor="start">instead of linking it, make it executable, and delete its last line.</text>
-  </g>
-  <g font-size="12px">
-  <text x="54" y="3528.2" fill="#d9d9d9" text-anchor="start">⌨️ Install the agents' guards and prompt templates:</text>
-  </g>
-  <path d="M54 3556 H654 V3603 H54 Z" fill="#000000" stroke="#555555"/>
-  <text x="354" y="3584.4" fill="#e8e8e8" text-anchor="middle">cp -n ~/.pi/agent/settings.json ~/.pi/agent/settings.json.bak-guards</text>
-  <path d="M54 3627 H561 V3674 H54 Z" fill="#000000" stroke="#555555"/>
-  <text x="307.5" y="3655.4" fill="#e8e8e8" text-anchor="middle">node &lt;root&gt;/agentic_workflow/tools/extensions/install.mjs</text>
-  <g font-size="12px">
-  <text x="54" y="3710.2" fill="#8b8b8b" text-anchor="start">Run the second command again after each new release.</text>
-  </g>
-  <path d="M1133 3176 H1861 V3236 H1133 Z" fill="#142814" stroke="#486544"/>
-  <g font-size="17px">
-  <text x="1395" y="3160.45" fill="#d9d9d9" text-anchor="start">In a sandbox session</text>
-  </g>
-  <g font-size="12px">
-  <text x="1147" y="3202.2" fill="#8b8b8b" text-anchor="start">⚙️ Nothing to do: step 4's command installed the commit guards, and</text>
-  <text x="1147" y="3218.2" fill="#8b8b8b" text-anchor="start">every sandbox start installs the agents' guards and templates.</text>
+  <text x="1147" y="3044.2" fill="#d9d9d9" text-anchor="start">⌨️ Write the project's agent docs, which kickoff.md lists,</text>
+  <text x="1147" y="3060.2" fill="#d9d9d9" text-anchor="start">or have a seat draft them once the lead runs.</text>
   </g>
   <g font-size="17px">
-  <text x="807.5" y="3793.45" fill="#d9d9d9" text-anchor="start">7. An expendable environment</text>
+  <text x="794" y="3143.45" fill="#d9d9d9" text-anchor="start">6. The guards and prompt templates</text>
   </g>
-  <path d="M40 3842 H1037 V3998 H40 Z" fill="#142814" stroke="#486544"/>
+  <path d="M40 3192 H1037 V3760 H40 Z" fill="#142814" stroke="#486544"/>
   <g font-size="17px">
-  <text x="456.5" y="3826.45" fill="#d9d9d9" text-anchor="start">On your own host</text>
+  <text x="456.5" y="3176.45" fill="#d9d9d9" text-anchor="start">On your own host</text>
   </g>
   <g font-size="12px">
-  <text x="54" y="3868.2" fill="#d9d9d9" text-anchor="start">⌨️ Have a place ready where seats run their tests and throw</text>
-  <text x="54" y="3884.2" fill="#d9d9d9" text-anchor="start">it away after: a disposable container or jail, a test VM, or</text>
-  <text x="54" y="3900.2" fill="#d9d9d9" text-anchor="start">a cloud sandbox.</text>
+  <text x="54" y="3218.2" fill="#d9d9d9" text-anchor="start">⌨️ Install the lead's commit guard:</text>
+  </g>
+  <path d="M54 3246 H847 V3293 H54 Z" fill="#000000" stroke="#555555"/>
+  <text x="450.5" y="3274.4" fill="#e8e8e8" text-anchor="middle">ln -s ../../../agentic_workflow/tools/src-pre-commit &lt;root&gt;/&lt;project&gt;/.git/hooks/pre-commit</text>
+  <g font-size="12px">
+  <text x="54" y="3329.2" fill="#d9d9d9" text-anchor="start">⌨️ If it says "File exists", the pre-commit tool already</text>
+  <text x="54" y="3345.2" fill="#d9d9d9" text-anchor="start">installed its hook there: keep that hook as</text>
+  <text x="54" y="3361.2" fill="#d9d9d9" text-anchor="start">pre-commit.generated, which the guard runs, then run the</text>
+  <text x="54" y="3377.2" fill="#d9d9d9" text-anchor="start">link again:</text>
+  </g>
+  <path d="M54 3405 H864 V3452 H54 Z" fill="#000000" stroke="#555555"/>
+  <text x="459" y="3433.4" fill="#e8e8e8" text-anchor="middle">mv -n &lt;root&gt;/&lt;project&gt;/.git/hooks/pre-commit &lt;root&gt;/&lt;project&gt;/.git/hooks/pre-commit.generated</text>
+  <g font-size="12px">
+  <text x="54" y="3488.2" fill="#8b8b8b" text-anchor="start">If the pre-commit tool installed no hooks in the project repo, copy</text>
+  <text x="54" y="3504.2" fill="#8b8b8b" text-anchor="start">the file instead of linking it, make it executable, and delete its</text>
+  <text x="54" y="3520.2" fill="#8b8b8b" text-anchor="start">last line.</text>
   </g>
   <g font-size="12px">
-  <text x="54" y="3940.2" fill="#d9d9d9" text-anchor="start">⌨️ Decide a spending cap you accept for it.</text>
+  <text x="54" y="3560.2" fill="#d9d9d9" text-anchor="start">⌨️ Install the agents' guards and prompt templates:</text>
   </g>
+  <path d="M54 3588 H654 V3635 H54 Z" fill="#000000" stroke="#555555"/>
+  <text x="354" y="3616.4" fill="#e8e8e8" text-anchor="middle">cp -n ~/.pi/agent/settings.json ~/.pi/agent/settings.json.bak-guards</text>
+  <path d="M54 3659 H561 V3706 H54 Z" fill="#000000" stroke="#555555"/>
+  <text x="307.5" y="3687.4" fill="#e8e8e8" text-anchor="middle">node &lt;root&gt;/agentic_workflow/tools/extensions/install.mjs</text>
   <g font-size="12px">
-  <text x="54" y="3980.2" fill="#8b8b8b" text-anchor="start">The first ticket runs there.</text>
+  <text x="54" y="3742.2" fill="#8b8b8b" text-anchor="start">Run the second command again after each new release.</text>
   </g>
-  <path d="M1133 3842 H1861 V3958 H1133 Z" fill="#142814" stroke="#486544"/>
+  <path d="M1133 3192 H1895 V3252 H1133 Z" fill="#142814" stroke="#486544"/>
   <g font-size="17px">
-  <text x="1395" y="3826.45" fill="#d9d9d9" text-anchor="start">In a sandbox session</text>
+  <text x="1412" y="3176.45" fill="#d9d9d9" text-anchor="start">In a sandbox session</text>
   </g>
   <g font-size="12px">
-  <text x="1147" y="3868.2" fill="#d9d9d9" text-anchor="start">⌨️ Decide a spending cap you accept for the seats' cloud</text>
-  <text x="1147" y="3884.2" fill="#d9d9d9" text-anchor="start">sandboxes.</text>
+  <text x="1147" y="3218.2" fill="#8b8b8b" text-anchor="start">⚙️ Nothing to do: step 4's command installed the commit guards, and</text>
+  <text x="1147" y="3234.2" fill="#8b8b8b" text-anchor="start">every sandbox start installs the agents' guards and templates.</text>
+  </g>
+  <g font-size="17px">
+  <text x="824.5" y="3825.45" fill="#d9d9d9" text-anchor="start">7. An expendable environment</text>
+  </g>
+  <path d="M40 3874 H1037 V4030 H40 Z" fill="#142814" stroke="#486544"/>
+  <g font-size="17px">
+  <text x="456.5" y="3858.45" fill="#d9d9d9" text-anchor="start">On your own host</text>
   </g>
   <g font-size="12px">
-  <text x="1147" y="3924.2" fill="#8b8b8b" text-anchor="start">Seats run their tests in a child jail or a cloud sandbox, never in the</text>
-  <text x="1147" y="3940.2" fill="#8b8b8b" text-anchor="start">session itself.</text>
+  <text x="54" y="3900.2" fill="#d9d9d9" text-anchor="start">⌨️ Have a place ready where seats run their tests and throw</text>
+  <text x="54" y="3916.2" fill="#d9d9d9" text-anchor="start">it away after: a disposable container or jail, a test VM, or</text>
+  <text x="54" y="3932.2" fill="#d9d9d9" text-anchor="start">a cloud sandbox.</text>
+  </g>
+  <g font-size="12px">
+  <text x="54" y="3972.2" fill="#d9d9d9" text-anchor="start">⌨️ Decide a spending cap you accept for it.</text>
+  </g>
+  <g font-size="12px">
+  <text x="54" y="4012.2" fill="#8b8b8b" text-anchor="start">The first ticket runs there.</text>
+  </g>
+  <path d="M1133 3874 H1895 V3990 H1133 Z" fill="#142814" stroke="#486544"/>
+  <g font-size="17px">
+  <text x="1412" y="3858.45" fill="#d9d9d9" text-anchor="start">In a sandbox session</text>
+  </g>
+  <g font-size="12px">
+  <text x="1147" y="3900.2" fill="#d9d9d9" text-anchor="start">⌨️ Decide a spending cap you accept for the seats' cloud</text>
+  <text x="1147" y="3916.2" fill="#d9d9d9" text-anchor="start">sandboxes.</text>
+  </g>
+  <g font-size="12px">
+  <text x="1147" y="3956.2" fill="#8b8b8b" text-anchor="start">Seats run their tests in a child jail or a cloud sandbox, never in the</text>
+  <text x="1147" y="3972.2" fill="#8b8b8b" text-anchor="start">session itself.</text>
   </g>
 </svg>
