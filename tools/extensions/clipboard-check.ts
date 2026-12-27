@@ -28,7 +28,7 @@ const SITES = [
 	'let image;if(platform3==="linux"||platform3==="freebsd")',
 ];
 
-const FIX = "run sh <src>/scripts/freebsd-clipboard-patch.sh; if it reports FAIL, the patch needs updating (warden)";
+const FIX = "run sh scripts/freebsd-clipboard-patch.sh from the freebsd-sandbox project's repo; if it reports FAIL, the patch needs updating (warden)";
 
 // The check's outcome: null when patched, else the warning's text.
 function check(cli: string): string | null {
