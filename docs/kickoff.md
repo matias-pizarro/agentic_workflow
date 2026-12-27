@@ -123,6 +123,8 @@ The same on a host and in a sandbox session, but for what rules.md's Team mechan
 
 A session laid out before 2.54.0 moves its project repo to `<root>/<project>` at a session restart, with the lead and every seat stopped. Until then it keeps working at `<root>/src`: `tools/src-pre-commit`, the guard's old name, still links to the guard.
 
+The lead's commit guard needs nothing: its hook keeps working after the move, whether linked by `src-pre-commit`, which links to `project-pre-commit`, or copied.
+
 1. ⌨️ Move the folder:
    ```sh
    mv <root>/src <root>/<project>
@@ -134,15 +136,11 @@ A session laid out before 2.54.0 moves its project repo to `<root>/<project>` at
    ```sh
    git -C <root>/<project> worktree list
    ```
-3. ⌨️ Link the lead's commit guard by its new name:
-   ```sh
-   ln -sfn ../../../agentic_workflow/tools/project-pre-commit <root>/<project>/.git/hooks/pre-commit
-   ```
-4. ⌨️ List the files where a tool wrote the old path, then change `<root>/src` to `<root>/<project>` in each:
+3. ⌨️ List the files where a tool wrote the old path, then change `<root>/src` to `<root>/<project>` in each:
    ```sh
    grep -rlF <root>/src <root>/<project>/.git/hooks <root>/agentic_workflow/tools/agents
    ```
     - **The hooks** the `pre-commit` tool wrote name its Python by full path.
     - **`tools/agents`** names the folder each seat starts in at `team.sh revive` and `refresh`.
-5. ⌨️ Make a Python virtual environment in the folder (`.venv`) again, since it names its old path: remove it, then run its tool, such as `uv sync`.
-6. ⌨️ Start the lead as steps 8 and 9 say, the prompt naming `<root>/<project>`.
+4. ⌨️ Make a Python virtual environment in the folder (`.venv`) again, since it names its old path: remove it, then run its tool, such as `uv sync`.
+5. ⌨️ Start the lead as steps 8 and 9 say, the prompt naming `<root>/<project>`.
