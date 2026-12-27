@@ -141,7 +141,7 @@ The lead's commit guard needs nothing: its hook keeps working after the move, wh
    grep -rlF <root>/src <root>/<project>/.git/hooks <agents file>
    ```
     - **The hooks** the `pre-commit` tool wrote name its Python by full path.
-    - **`<agents file>`** names the folder each seat starts in at `team.sh revive` and `refresh`. It is the file `TEAM_AGENTS` names, when set; else `agents` beside the `team.sh` the session runs, such as `<root>/wiki/tools/agents` when the lead runs `<root>/wiki/tools/team.sh`.
+    - **`<agents file>`** names the folder each seat starts in at `team.sh revive` and `refresh`. It is the file `TEAM_AGENTS` names, when not empty; else `agents` beside the `team.sh` the session runs, such as `<root>/wiki/tools/agents` when the lead runs `<root>/wiki/tools/team.sh`.
 4. ⌨️ Make a Python virtual environment in the folder (`.venv`) again, since it names its old path: remove it, then run its tool, such as `uv sync`.
 5. ⌨️ Start the lead as step 8 says. Then tell it, with `<root>` and `<project>` written out:
    ```
