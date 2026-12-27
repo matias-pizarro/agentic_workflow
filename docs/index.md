@@ -9,7 +9,7 @@ This playbook is a blueprint: one methodology for many projects.
 
 **`<root>`** in all paths here is the directory holding the project's three repositories side by side, plus two directories:
 
-- `<root>/src`: the project;
+- `<root>/<project>`: the project, in a folder named for it, such as `<root>/freebsd-sandbox`;
 - `<root>/wiki`: the lead's memory;
 - `<root>/agentic_workflow`: a clone of this repo, at a release tag;
 - `<root>/worktrees`: the project's branch worktrees;
@@ -32,7 +32,7 @@ The repo holds:
 - **[delegation.md](delegation.md)**: the delegation paragraph every agent sees in its system prompt beside it (task 428).
 - **`tools/`**, the scripts:
     - **`team.sh`**: the team script;
-    - **`src-pre-commit`**: the lead's commit guard;
+    - **`project-pre-commit`**: the lead's commit guard;
     - **`wiki-pre-commit`**: the wiki's, refusing a file emptied by accident;
     - **`merge-ready`**: the check before a branch merges (rule 9);
     - **`cron-pickup`**: installs the wiki's `crontab` into a marked block of a crontab, each command wrapped to run inside a sandbox when the host's cron runs it.

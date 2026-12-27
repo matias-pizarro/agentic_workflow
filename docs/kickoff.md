@@ -21,16 +21,17 @@ Steps 0 to 7 are drawn in [kickoff-setup.svg](kickoff-setup.svg), each step with
 
 **The layout (step 4).** Every project gets the same layout and tools, filled with its own content. It has its own wiki and its own docs tooling, never shared with another project.
 
-- **Three repositories:** `src`, `wiki` and `agentic_workflow` are three separate git repositories.
-- **`worktrees/`** holds linked worktrees of `src`, one per branch. Seats make them with `git worktree add`.
-- **The project's name:** `src` names the folder, not the project. A seat calls the project by its own name, such as "the freebsd-sandbox project", never "src".
+- **Three repositories:** `<project>`, `wiki` and `agentic_workflow` are three separate git repositories.
+- **`<project>/`** is the project's repo, in a folder named for the project, such as `<root>/freebsd-sandbox`. A seat calls the project by that name, such as "the freebsd-sandbox project".
+- **`worktrees/`** holds linked worktrees of the project's repo, one per branch. Seats make them with `git worktree add`.
+- **A session laid out before 2.54.0** has its project repo at `<root>/src`. It keeps working there until it is moved, as "Moving a project's folder from `<root>/src`" below says.
 
 ```
 <root>/
-  src/               the project repo
-  wiki/              the lead's memory: private, never inside src
+  <project>/         the project repo, its folder named for the project
+  wiki/              the lead's memory: private, never inside the project repo
   agentic_workflow/  a clone of this repo, at a release tag
-  worktrees/         linked worktrees of src
+  worktrees/         linked worktrees of the project repo
   html/              the pages named to the operator (rules.md, Team mechanics), outside every repo
 ```
 
@@ -74,11 +75,11 @@ The same on a host and in a sandbox session, in a tmux window in `<root>/wiki`.
    tmux set -p @role lead
    ```
 
-9. ⌨️ Type, with `<root>` written out:
+9. ⌨️ Type, with `<root>` and `<project>` written out:
    ```
    /skill:ea
    Goal: <one paragraph, in your words>.
-   Follow <root>/agentic_workflow/docs/rules.md. The wiki is <root>/wiki; the project is <root>/src; the team script is <root>/agentic_workflow/tools/team.sh. Every brief names the rules by that absolute path.
+   Follow <root>/agentic_workflow/docs/rules.md. The wiki is <root>/wiki; the project is <root>/<project>; the team script is <root>/agentic_workflow/tools/team.sh. Every brief names the rules by that absolute path.
    Start the wiki (index.md, goal.md), then ask me the sizing question for the first piece of work.
    ```
 
@@ -117,3 +118,32 @@ The same on a host and in a sandbox session, but for what rules.md's Team mechan
 - A request of yours to make something reusable turned into a framework, with no question about who else uses it.
 - Round after round of findings in code the previous round wrote, with no `❓ DRIFT` question.
 - A test or check standing in for a live run, with no question asking your approval.
+
+## Moving a project's folder from `<root>/src`
+
+A session laid out before 2.54.0 moves its project repo to `<root>/<project>` at a session restart, with the lead and every seat stopped. Until then it keeps working at `<root>/src`: `tools/src-pre-commit`, the guard's old name, still links to the guard.
+
+The lead's commit guard needs nothing: its hook keeps working after the move, whether linked by `src-pre-commit`, which links to `project-pre-commit`, or copied.
+
+1. ⌨️ Move the folder:
+   ```sh
+   mv <root>/src <root>/<project>
+   ```
+2. ⌨️ Reconnect the worktrees, which still point at `<root>/src`. The list shows each worktree, none of them `prunable`:
+   ```sh
+   git -C <root>/<project> worktree repair
+   ```
+   ```sh
+   git -C <root>/<project> worktree list
+   ```
+3. ⌨️ List the files where a tool wrote the old path, then change `<root>/src` to `<root>/<project>` in each:
+   ```sh
+   grep -rlF <root>/src <root>/<project>/.git/hooks <agents file>
+   ```
+    - **The hooks** the `pre-commit` tool wrote name its Python by full path.
+    - **`<agents file>`** names the folder each seat starts in at `team.sh revive` and `refresh`. It is the file `TEAM_AGENTS` names, when not empty; else `agents` beside the `team.sh` the session runs, such as `<root>/wiki/tools/agents` when the lead runs `<root>/wiki/tools/team.sh`.
+4. ⌨️ Make a Python virtual environment in the folder (`.venv`) again, since it names its old path: remove it, then run its tool, such as `uv sync`.
+5. ⌨️ Start the lead as step 8 says. Then tell it, with `<root>` and `<project>` written out:
+   ```
+   The project's repo moved from <root>/src to <root>/<project>. Resume with the existing wiki, <root>/wiki, and use the new path from now on.
+   ```

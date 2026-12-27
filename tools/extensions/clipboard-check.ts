@@ -8,7 +8,7 @@
 // - What it reads: the bundle chunk pi runs, the one under its dist/bundle/
 //   chunks/ holding readClipboardText, found from the running pi's own path.
 //   The patch is there when every one of SITES is in it: the replacement
-//   texts of the project's src scripts/freebsd-clipboard-patch.sh for that
+//   texts of the freebsd-sandbox project's scripts/freebsd-clipboard-patch.sh for that
 //   chunk (warden's, from task 246; its "already patched" test).
 // - What it says: nothing when patched. Otherwise a warning naming the chunk,
 //   how many sites it lacks, and the fix: run that script; if it reports FAIL,
@@ -18,7 +18,7 @@ import { readdirSync, readFileSync, realpathSync } from "node:fs";
 import { dirname, join } from "node:path";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 
-// src scripts/freebsd-clipboard-patch.sh, lines 64 to 68 at ea7af766, as
+// The freebsd-sandbox project's scripts/freebsd-clipboard-patch.sh, lines 64 to 68 at ea7af766, as
 // replaced. They change with that script, which names this file (CO-Q181).
 const SITES = [
 	'(platform2()==="linux"||platform2()==="freebsd")&&(process.env.WAYLAND_DISPLAY',
@@ -28,7 +28,7 @@ const SITES = [
 	'let image;if(platform3==="linux"||platform3==="freebsd")',
 ];
 
-const FIX = "run sh <src>/scripts/freebsd-clipboard-patch.sh; if it reports FAIL, the patch needs updating (warden)";
+const FIX = "run sh scripts/freebsd-clipboard-patch.sh from the freebsd-sandbox project's repo; if it reports FAIL, the patch needs updating (warden)";
 
 // The check's outcome: null when patched, else the warning's text.
 function check(cli: string): string | null {

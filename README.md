@@ -8,7 +8,7 @@ A way to run software work with a team of [Pi](https://github.com/earendil-works
     - [docs/rules.md](docs/rules.md): the rules worded for agents.
 - **`tools/`**:
     - `team.sh`: the team script;
-    - `src-pre-commit`: the lead's commit guard;
+    - `project-pre-commit`: the lead's commit guard;
     - `extensions/guards.ts`: a pi extension refusing tool calls known to go wrong (below).
 - **`skills/`**: agent skills, one directory each.
 - **`CHANGELOG.md`**: what each release changed, and what a project must do to take it.

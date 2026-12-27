@@ -1,0 +1,52 @@
+#!/usr/bin/env sh
+# Test tools/project-pre-commit, the lead's commit guard, with real commits in
+# a scratch repository, linked as the project repo's pre-commit hook (docs/
+# kickoff.md step 6): a commit made with TEAM_ROLE=lead is refused; any other
+# commit goes through and runs pre-commit.generated. The same holds through
+# tools/src-pre-commit, the guard's old name, which links to it, so a hook
+# linked by that name keeps guarding (task 462; CO-Q397 (a)). No network.
+# Run: tests/project-pre-commit
+set -eu
+set -o pipefail
+unset GIT_DIR GIT_COMMON_DIR GIT_WORK_TREE GIT_INDEX_FILE \
+  GIT_OBJECT_DIRECTORY GIT_ALTERNATE_OBJECT_DIRECTORIES GIT_NAMESPACE \
+  GIT_CEILING_DIRECTORIES GIT_PREFIX GIT_CONFIG GIT_CONFIG_PARAMETERS \
+  GIT_CONFIG_COUNT TEAM_ROLE
+repo=$(CDPATH='' cd -- "$(dirname -- "$0")/.." && pwd -P)
+tmp=$(mktemp -d)
+trap 'rm -rf "$tmp"' EXIT
+
+fails=0
+expect() { # <0|1> <case> <TEAM_ROLE value>
+  echo "$2" >> page.md
+  git add page.md
+  rm -f generated-ran
+  rc=0
+  TEAM_ROLE=$3 git -c core.hooksPath="$PWD/.git/hooks" commit -q -m "$2" > out 2>&1 || rc=$?
+  [ "$rc" = "$1" ] || { echo "FAIL: $guard_name: $2: expected exit $1, got $rc: $(cat out)" >&2; fails=$((fails + 1)); }
+  if [ "$1" = 0 ] && [ ! -e generated-ran ]; then
+    echo "FAIL: $guard_name: $2: pre-commit.generated did not run" >&2
+    fails=$((fails + 1))
+  fi
+  [ "$rc" = 0 ] || git checkout -q HEAD -- page.md
+}
+
+for guard_name in project-pre-commit src-pre-commit; do
+  scratch=$tmp/$guard_name
+  git init -q "$scratch"
+  cd "$scratch"
+  git config user.email test@example.invalid
+  git config user.name test
+  git config commit.gpgsign false
+  printf '#!/bin/sh\ntouch generated-ran\n' > .git/hooks/pre-commit.generated
+  chmod +x .git/hooks/pre-commit.generated
+  ln -s "$repo/tools/$guard_name" .git/hooks/pre-commit
+  echo '# page' > page.md
+  git add page.md && git -c core.hooksPath="$PWD/.git/hooks" commit -q --no-verify -m base
+
+  expect 1 "a commit by the lead" lead
+  expect 0 "a commit by a seat" ''
+  expect 0 "a commit by another role" coach
+done
+
+if [ "$fails" -eq 0 ]; then echo "project-pre-commit: all cases passed"; else echo "project-pre-commit: $fails failed"; exit 1; fi

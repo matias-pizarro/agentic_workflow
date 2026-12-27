@@ -62,7 +62,7 @@ export function timeStamp(event: { text: string; source: string }) {
 	return { action: "transform" as const, text: stamp(event.text) };
 }
 
-// heredoc-guard (src chores ticket 14, moved here unchanged): refuse a bash tool
+// heredoc-guard (the freebsd-sandbox project's chores ticket 14, moved here unchanged): refuse a bash tool
 // call when a heredoc's delimiter is not a plain name, or its delimiter line
 // appears more than once in the command.
 //

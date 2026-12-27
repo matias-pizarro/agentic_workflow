@@ -1,7 +1,7 @@
 #!/usr/bin/env sh
 # Team script of the chief of staff (the lead). One tmux window per agent; the
 # window name is the agent's identity. Mechanics follow
-# src/chief-of-staff-communication.md (11 Nov 2026).
+# the freebsd-sandbox project's chief-of-staff-communication.md (11 Nov 2026).
 #   team.sh spawn <name> <cwd> <task file>   start an interactive pi agent with its own session id;
 #                                            the task file's first line is the ceremony the user chose:
 #                                            Ceremony: <research|write-up|retro|docs|vg|checklist|script|full|none> (the user, "<words>", <date> hh:mm)
@@ -56,7 +56,7 @@
 # spawn records each agent as "name<TAB>cwd<TAB>task file<TAB>session id" in
 # tools/agents (git-ignored; TEAM_AGENTS overrides), and starts it without
 # TEAM_ROLE in its environment (the lead runs with TEAM_ROLE=lead, which the
-# untracked pre-commit hook of src refuses).
+# untracked pre-commit hook of the project repo refuses).
 #
 # Model map (CS-Q161): spawn, refresh and revive start a seat's pi with
 # --model <model> from it.
